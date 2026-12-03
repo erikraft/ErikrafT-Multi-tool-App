@@ -950,7 +950,7 @@
     <string name="lan_scanner_log_audit_wps">Checking WPS status...</string>
     <string name="lan_scanner_log_audit_warn_wps">WARN: WPS V1 Enabled</string>
     <string name="welcome_dialog_title">Welcome to ErikrafT Multi-tool</string>
-    <string name="welcome_dialog_text">Your ErikrafT Multi-tool reached Level 1 !\n\nErikrafT Multi-tool is a free Android app for mobile pentesting that doesn\'t require Root rights. We recommend subscribing to the developer\'s Telegram channel so you don\'t miss updates!</string>
+    <string name="welcome_dialog_text">ErikrafT Multi-tool is an Android toolkit for wireless protocols, electronics, and hardware diagnostics. Some features require compatible accessories or system support.</string>
     <string name="welcome_dialog_btn_tg">Subscribe to TG</string>
     <string name="welcome_dialog_btn_support">Support</string>
     <string name="welcome_dialog_btn_ok">Got it</string>
