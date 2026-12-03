@@ -1,8 +1,51 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item>
-        <bitmap
-            android:gravity="fill"
-            android:src="@drawable/ic_launcher_monochrome_art" />
-    </item>
-</layer-list>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Simple single-colour mark for Android 13+ themed icons. -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M37,23 L71,23 L85,47 L85,61 L71,85 L37,85 L23,61 L23,47 Z"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="4" />
+
+    <!-- Central electronics chip. -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M43,42 L65,42 L65,66 L43,66 Z"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="3.5" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M48,49 L60,49 M48,55 L60,55 M48,61 L60,61"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="3" />
+
+    <!-- Wireless signal arcs. -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M67,31 C73,29 79,32 82,37 M69,39 C75,38 79,42 80,47"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="3.5" />
+
+    <!-- Circuit connections. -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M54,23 L54,34 M43,54 L33,54 L28,49 M65,54 L75,54 L80,59 M54,66 L54,79"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="3.5" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M51,18 A3,3 0 1,0 57,18 A3,3 0 1,0 51,18 M25,46 A3,3 0 1,0 31,46 A3,3 0 1,0 25,46 M77,62 A3,3 0 1,0 83,62 A3,3 0 1,0 77,62 M51,82 A3,3 0 1,0 57,82 A3,3 0 1,0 51,82" />
+</vector>
