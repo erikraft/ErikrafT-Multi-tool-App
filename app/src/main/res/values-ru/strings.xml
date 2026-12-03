@@ -955,7 +955,7 @@
     <string name="lan_scanner_log_audit_warn_wps">ВНИМАНИЕ: WPS V1 включен</string>
     <string name="brand_unknown">Неизвестно</string>
     <string name="welcome_dialog_title">Добро пожаловать в ErikrafT Multi-tool</string>
-    <string name="welcome_dialog_text">Ваш ErikrafT Multi-tool получил уровень 1 !\n\nErikrafT Multi-tool - бесплатное Андроид-приложение для мобильного пентестинга, не требующее Root-прав. Советуем подписаться на Telegram-канал разработчика, чтобы не пропустить обновления!</string>
+    <string name="welcome_dialog_text">ErikrafT Multi-tool — это Android-инструмент для работы с беспроводными протоколами, электроникой и диагностикой оборудования. Для некоторых функций требуются совместимые аксессуары или поддержка системы.</string>
     <string name="welcome_dialog_btn_tg">Подписаться на TG</string>
     <string name="welcome_dialog_btn_support">Поддержать</string>
     <string name="welcome_dialog_btn_ok">Понятно</string>
