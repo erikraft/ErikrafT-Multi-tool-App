@@ -19,6 +19,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Dolphy"
+rootProject.name = "ErikrafT Multi-tool"
 include(":app")
  
