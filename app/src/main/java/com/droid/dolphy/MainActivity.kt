@@ -413,10 +413,10 @@ fun MainScreen(
             WelcomeDialog(
                 onDismiss = { spamViewModel.completeWelcomeDialog() },
                 onSubscribe = {
-                    runCatching { uriHandler.openUri("https://t.me/Dolphy_app_official") }
+                    runCatching { uriHandler.openUri("https://github.com/erikraft/ErikrafT-Multi-tool-App/releases") }
                 },
                 onSupport = {
-                    runCatching { uriHandler.openUri("https://yoomoney.ru/fundraise/1GT6KC59M2D.260402") }
+                    runCatching { uriHandler.openUri("https://ko-fi.com/erikraft") }
                 }
             )
         }
