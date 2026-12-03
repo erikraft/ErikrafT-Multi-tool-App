@@ -956,7 +956,7 @@
     <string name="brand_unknown">Неизвестно</string>
     <string name="welcome_dialog_title">Добро пожаловать в ErikrafT Multi-tool</string>
     <string name="welcome_dialog_text">ErikrafT Multi-tool — это Android-инструмент для работы с беспроводными протоколами, электроникой и диагностикой оборудования. Для некоторых функций требуются совместимые аксессуары или поддержка системы.</string>
-    <string name="welcome_dialog_btn_tg">Подписаться на TG</string>
+    <string name="welcome_dialog_btn_tg">Получить обновления</string>
     <string name="welcome_dialog_btn_support">Поддержать</string>
     <string name="welcome_dialog_btn_ok">Понятно</string>
 
