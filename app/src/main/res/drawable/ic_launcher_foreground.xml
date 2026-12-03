@@ -30,7 +30,7 @@
         android:strokeWidth="3" />
     <path
         android:fillColor="#23D5F2"
-        android:pathData="M50,18 A4,4 0 1,0 58,18 A4,4 0 1,0 50,18" />
+        android:pathData="M50,29 A4,4 0 1,0 58,29 A4,4 0 1,0 50,29" />
 
     <!-- Wireless signal arcs. -->
     <path
