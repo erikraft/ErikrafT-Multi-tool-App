@@ -6,6 +6,11 @@
     android:viewportHeight="108">
 
     <!-- Simple single-colour mark for Android 13+ themed icons. -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.94"
+        android:scaleY="0.94">
     <path
         android:fillColor="@android:color/transparent"
         android:pathData="M37,23 L71,23 L85,47 L85,61 L71,85 L37,85 L23,61 L23,47 Z"
@@ -48,4 +53,5 @@
     <path
         android:fillColor="#FFFFFFFF"
         android:pathData="M51,29 A3,3 0 1,0 57,29 A3,3 0 1,0 51,29 M25,46 A3,3 0 1,0 31,46 A3,3 0 1,0 25,46 M77,62 A3,3 0 1,0 83,62 A3,3 0 1,0 77,62 M51,82 A3,3 0 1,0 57,82 A3,3 0 1,0 51,82" />
+    </group>
 </vector>
