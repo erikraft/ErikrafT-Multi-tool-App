@@ -39,7 +39,7 @@ base64 -w 0 ErikrafT-Multi-tool-release.jks > ErikrafT-Multi-tool-release.jks.ba
 
 Abra o arquivo `ErikrafT-Multi-tool-release.jks.base64` localmente e copie todo o conteúdo para o secret `KEYSTORE_FILE`. Use o alias informado no comando como valor de `KEY_ALIAS`, e cadastre as duas senhas nos secrets correspondentes.
 
-O keystore e sua cópia de segurança devem ser guardados em local privado e seguro. **Não perca essa chave:** futuras atualizações instaláveis do mesmo `applicationId` precisam ser assinadas com a mesma chave, salvo uma migração de assinatura suportada pela plataforma.
+O keystore e sua cópia de segurança devem ser guardados em local privado e seguro. **Não perca essa chave:** futuras atualizações de `com.erikraft.tool` precisam ser assinadas com a mesma chave, salvo uma migração de assinatura suportada pela plataforma. O novo ID `com.erikraft.tool` é um pacote Android separado de versões antigas instaladas como `com.droid.dolphy`; Android não transfere automaticamente os dados privados entre esses pacotes.
 
 O `.gitignore` do projeto exclui arquivos `.jks` e `.keystore`; o arquivo Base64 também deve permanecer fora do Git e ser apagado da máquina de trabalho depois de cadastrar o secret, se não precisar mais dele.
 
