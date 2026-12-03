@@ -94,7 +94,7 @@ For a debug APK:
 
     ./gradlew assembleDebug
 
-The current release configuration uses the Gradle debug signing key. Production signing has not been configured by this roadmap PR. Unit tests and lint do not replace validation on real phones, tags, radios, or adapters.
+Release builds use a dedicated keystore supplied through GitHub Actions secrets. See [docs/RELEASE_SIGNING.md](docs/RELEASE_SIGNING.md) for key generation, secret setup, manual builds, and tagged releases. Unit tests and lint do not replace validation on real phones, tags, radios, or adapters.
 
 ## Repository layout
 
