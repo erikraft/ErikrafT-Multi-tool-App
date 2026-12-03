@@ -1,0 +1,132 @@
+# Architecture Notes
+
+This document records the repository baseline verified for the ErikrafT Multi-tool fork and proposes boundaries for future expansion. It does not claim that the proposed services already exist.
+
+## Current repository baseline
+
+The project is an Android Kotlin application using Jetpack Compose. The existing source tree is under app/src/main/java/com/droid/dolphy.
+
+Verified feature packages include:
+
+- chat: nearby BLE chat.
+- nfc: NFC tag operations and Android host card emulation.
+- nrf: BLE scanner and device inspection.
+- hid: human-interface-device features.
+- network: local-network utilities.
+- printer: IPP/IPPS printer support.
+- qr: QR and local-page features.
+- tvcast: media casting.
+- plugin: Python plugin runtime and extension integration.
+
+Infrared functionality is implemented through root-level files including IrRepository.kt, IrBackend.kt, IRRemotesScreen.kt, and UsbIrManager.kt. Shared app/UI code includes MainActivity.kt, AppTheme.kt, and SpamViewModel.kt.
+
+The build currently uses Kotlin, Jetpack Compose, Gradle 8.11.1, Android Gradle Plugin 8.9.1, Chaquopy/Python 3.11, compile/target SDK 36, and minSdk 26.
+
+## Target architecture
+
+New capabilities should be introduced behind reusable contracts. Keep UI screens focused on presentation and user intent; transport, protocol parsing, device state, and permission handling belong in testable components.
+
+### 1. Capability catalog
+
+A typed catalog should describe what the current phone and attached accessories can actually do.
+
+A capability record should include:
+
+- Stable capability identifier and module.
+- Requirement class: MOBILE_NATIVE, EXTERNAL_HARDWARE, or PRIVILEGED.
+- Required Android API level and permissions.
+- Required hardware roles, transports, and optional accessory identifiers.
+- Supported operations (for example receive, transmit, read, write, inspect).
+- Detection status, unsupported reason, and evidence level.
+- Safety category and whether confirmation is required.
+
+Avoid relying on display-name checks or assumptions such as "USB-C means OTG."
+
+### 2. Device and transport layer
+
+A future Universal Device Manager should own discovery, permission requests, connection lifecycle, and diagnostics.
+
+Suggested boundaries:
+
+- **DeviceProvider:** enumerates devices from one transport.
+- **DeviceDescriptor:** stable identity and descriptive metadata.
+- **CapabilityProbe:** checks exact operations supported by a discovered device.
+- **DeviceSession:** owns an active connection and exposes cancellation/close.
+- **TransportBackend:** implements USB, BLE, serial, or other transport operations.
+- **ProtocolAdapter:** parses/encodes a specific protocol above the transport.
+
+A module must not assume that discovering a device means every protocol or operation is supported. Reconnect and permission revocation must be handled as normal state transitions.
+
+### 3. Protocol and domain layer
+
+Keep protocol parsing independent from Compose and Android UI. Parsers should accept bounded byte arrays or typed input models, validate lengths and formats, and return structured results or explicit errors.
+
+Use deterministic tests for:
+
+- Malformed and truncated packets.
+- Unsupported protocol versions.
+- Invalid lengths and numeric ranges.
+- Timeout, cancellation, and disconnect behavior.
+- State transitions and duplicate messages.
+- Resource cleanup after interrupted sessions.
+
+Never treat bytes received from USB, BLE, NFC, serial, network, plugins, or imported files as trusted instructions.
+
+### 4. Session model and exports
+
+Session Recorder should store event metadata and structured results rather than unbounded raw traffic by default.
+
+A session may include app version, phone/Android details, device/accessory identity, operation, configuration, timestamps, annotations, and parser version. Sensitive fields should be excluded or redacted by default. Before sharing, users should be able to preview and remove data.
+
+Start with versioned JSON and CSV schemas. Add Markdown/PDF report rendering after the event model and redaction behavior stabilize.
+
+### 5. Plugin boundary and security
+
+The current README documents that Python plugins execute in the application process and can access capabilities available to that process. Safe mode is a recovery aid, not an OS sandbox.
+
+Before building an open plugin marketplace:
+
+1. Write a threat model for malicious and compromised plugins.
+2. Define a typed manifest with plugin identity, version, publisher, entry points, requested permissions, and declared capabilities.
+3. Validate package size, paths, metadata, and all imported content.
+4. Introduce enforceable isolation, preferably a separate process with a narrow IPC API, or keep third-party marketplace installation disabled.
+5. Add signing/integrity checks, revocation, audit history, and clear publisher identity.
+6. Ensure sensitive operations require explicit host-side confirmation; a plugin must not grant itself permissions.
+7. Add fuzzing and regression fixtures for package parsing and API boundaries.
+
+A signature proves package origin/integrity, not that plugin code is safe. A permission manifest is useful only when the host enforces it.
+
+Keep the existing .dolphyplugin identifier and format compatible until a versioned migration is designed.
+
+### 6. Presentation layer
+
+The UI should derive availability from capability state, not duplicate hardware detection in every screen.
+
+Each module should explain:
+- What the feature does.
+- Which operations are available on the current device.
+- What accessory, permission, or privilege is missing.
+- Whether the current operation receives, transmits, reads, writes, or modifies a target.
+- What data is stored or exported.
+
+Do not display active controls for unsupported hardware. Keep an explanatory disabled state and an exact reason.
+
+## Branding and compatibility boundaries
+
+This initial rebrand changes the user-visible application label and project documentation to **ErikrafT Multi-tool**. It intentionally does not change:
+
+- Kotlin package: com.droid.dolphy.
+- Android application ID: com.droid.dolphy.
+- Existing .dolphyplugin extension and MIME type.
+- Existing class names, manifest action strings, or plugin API identifiers.
+- Inherited launcher art and third-party notices.
+
+Changing identifiers can break upgrades, app data continuity, intent integrations, widgets, plugin loading, and existing package consumers. Handle those changes in a separate migration with an explicit compatibility and rollback plan.
+
+## Implementation order
+
+1. Add capability/status contracts and hardware compatibility records.
+2. Move device discovery/connection ownership into shared provider interfaces.
+3. Add session metadata and redacted export.
+4. Harden plugin boundaries before expanding plugin distribution.
+5. Add one hardware backend at a time with unit tests and a real-device compatibility record.

@@ -192,9 +192,9 @@ private fun MatrixSplashContent() {
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "Dolphy",
+                text = "ErikrafT Multi-tool",
                 color = Color.White.copy(alpha = titleAlpha),
-                fontSize = 38.sp,
+                fontSize = 28.sp,
                 fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.headlineLarge.merge(
                     TextStyle(
