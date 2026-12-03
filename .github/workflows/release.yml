@@ -40,7 +40,7 @@ jobs:
             exit 1
           fi
 
-          SDKMANAGER="$(find "${ANDROID_HOME}/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          SDKMANAGER="$(find -L "${ANDROID_HOME}/cmdline-tools" -type f -name sdkmanager -print -quit)"
           if [[ -z "${SDKMANAGER}" || ! -x "${SDKMANAGER}" ]]; then
             echo "Android sdkmanager was not found under ANDROID_HOME/cmdline-tools." >&2
             exit 1
@@ -162,6 +162,44 @@ jobs:
           cp "${AAB_PATH}" ErikrafT-Multi-tool-release.aab
 
           "${APKSIGNER_PATH}" verify --verbose ErikrafT-Multi-tool-release.apk
+
+          if ! unzip -Z1 ErikrafT-Multi-tool-release.aab \
+            | grep -Eiq '^META-INF/[^/]+\.(RSA|DSA|EC)
+          if [[ "${{ steps.meta.outputs.is_tag }}" == "true" ]]; then
+            TAG_NAME="${{ steps.meta.outputs.tag_name }}"
+            cp ErikrafT-Multi-tool-release.apk "ErikrafT-Multi-tool-${TAG_NAME}.apk"
+            cp ErikrafT-Multi-tool-release.aab "ErikrafT-Multi-tool-${TAG_NAME}.aab"
+          fi
+
+      - name: Upload signed APK and AAB artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ErikrafT-Multi-tool-release
+          path: |
+            ErikrafT-Multi-tool-release.apk
+            ErikrafT-Multi-tool-release.aab
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Create GitHub release with signed APK and AAB
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            ErikrafT-Multi-tool-${{ steps.meta.outputs.tag_name }}.apk
+            ErikrafT-Multi-tool-${{ steps.meta.outputs.tag_name }}.aab
+
+      - name: Remove temporary signing keystore
+        if: always()
+        shell: bash
+        run: rm -f "${RUNNER_TEMP}/erikraft-multitool-release.jks"
+; then
+            echo "The AAB does not contain a JAR signing certificate." >&2
+            exit 1
+          fi
+
           jarsigner -verify ErikrafT-Multi-tool-release.aab
 
           if [[ "${{ steps.meta.outputs.is_tag }}" == "true" ]]; then
