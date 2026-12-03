@@ -40,6 +40,7 @@ The following describes the inherited baseline in this repository. Availability 
 - Wi-Fi monitor mode is not universally available on stock Android. It depends on chipset, kernel/driver support, and sometimes root or an external adapter.
 - USB-C does not guarantee USB Host/OTG, enough power, or driver compatibility.
 - Plugins currently run inside the app process. The plugin system is **not** an operating-system sandbox; install only code from sources you trust.
+- The launcher uses Android adaptive icon layers and a dedicated monochrome layer for Themed Icons on Android 13+ (API 33+). Themed tinting still depends on launcher support and the user's system setting.
 - The installed Android application ID is `com.erikraft.tool`. The Kotlin namespace and existing component classes remain under `com.droid.dolphy` as an internal compatibility boundary. The `.dolphyplugin` extension, plugin MIME type, and legacy manifest action identifiers are preserved.
 
 See [Hardware compatibility](docs/HARDWARE_COMPATIBILITY.md) for capability classes and [the roadmap](docs/ROADMAP.md) for proposed work.
