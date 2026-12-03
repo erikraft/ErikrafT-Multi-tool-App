@@ -40,7 +40,7 @@ The following describes the inherited baseline in this repository. Availability 
 - Wi-Fi monitor mode is not universally available on stock Android. It depends on chipset, kernel/driver support, and sometimes root or an external adapter.
 - USB-C does not guarantee USB Host/OTG, enough power, or driver compatibility.
 - Plugins currently run inside the app process. The plugin system is **not** an operating-system sandbox; install only code from sources you trust.
-- The current application ID and .dolphyplugin extension are inherited identifiers. They are intentionally kept stable during this initial visual rebrand to avoid breaking installs, stored data, and plugin compatibility.
+- The installed Android application ID is `com.erikraft.tool`. The Kotlin namespace and existing component classes remain under `com.droid.dolphy` as an internal compatibility boundary. The `.dolphyplugin` extension, plugin MIME type, and legacy manifest action identifiers are preserved.
 
 See [Hardware compatibility](docs/HARDWARE_COMPATIBILITY.md) for capability classes and [the roadmap](docs/ROADMAP.md) for proposed work.
 
@@ -108,7 +108,7 @@ Release builds use a dedicated keystore supplied through GitHub Actions secrets.
 - **com/droid/dolphy/printer, qr, and tvcast:** printing, QR/local pages, and media casting.
 - **docs:** project, architecture, hardware compatibility, and plugin documentation.
 
-The Kotlin package and application ID remain unchanged in this first rebrand. Renaming them requires a dedicated migration plan for Android installs, stored data, integrations, and plugin/API compatibility.
+The installed Android application ID is `com.erikraft.tool`; the Gradle namespace and Kotlin source package remain `com.droid.dolphy` so existing component class names, generated resource references, and internal integrations do not need a broad package migration. Because the installed application ID changed, Android treats this as a separate app: it can coexist with an older `com.droid.dolphy` installation, but it will not update that app or automatically inherit its private data. Export or back up data before switching.
 
 ## License and acknowledgements
 
