@@ -13,3 +13,5 @@
 **/app/.cxx/
 /.kotlin/
 /plugin-test-suite/dex-build/
+*.jks.base64
+*.keystore.base64
