@@ -442,7 +442,7 @@ private suspend fun sampleEthernetTraffic(interfaceName: String): EthernetTraffi
 
         val receiveBefore = TrafficStats.getRxBytes(interfaceName)
         val transmitBefore = TrafficStats.getTxBytes(interfaceName)
-        if (receiveBefore == TrafficStats.UNSUPPORTED || transmitBefore == TrafficStats.UNSUPPORTED) {
+        if (receiveBefore == TrafficStats.UNSUPPORTED.toLong() || transmitBefore == TrafficStats.UNSUPPORTED.toLong()) {
             return@withContext null
         }
 
@@ -451,7 +451,7 @@ private suspend fun sampleEthernetTraffic(interfaceName: String): EthernetTraffi
         val elapsed = (SystemClock.elapsedRealtime() - startedAt).coerceAtLeast(1L)
         val receiveAfter = TrafficStats.getRxBytes(interfaceName)
         val transmitAfter = TrafficStats.getTxBytes(interfaceName)
-        if (receiveAfter == TrafficStats.UNSUPPORTED || transmitAfter == TrafficStats.UNSUPPORTED) {
+        if (receiveAfter == TrafficStats.UNSUPPORTED.toLong() || transmitAfter == TrafficStats.UNSUPPORTED.toLong()) {
             return@withContext null
         }
 
