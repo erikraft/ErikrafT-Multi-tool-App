@@ -33,6 +33,7 @@ Requires a supported accessory, the Android USB Host API or another supported tr
 | IR receive/learn | USB IR receiver | Actual receive support, carrier/timing resolution, and driver/protocol. |
 | SDR | RTL-SDR or another supported receiver | USB support, sample rate, tuners, bandwidth, firmware, and power draw. |
 | Serial | USB-UART / CDC bridge | USB interfaces, chipset driver, baud rates, and voltage level. |
+| Arduino boards | USB-Serial driver supported by the app | USB Host, Android USB permission, recognized USB-UART interface, and a board-specific protocol. |
 | Logic analysis | USB logic analyzer | Supported protocol, channel count, sample rate, and transfer bandwidth. |
 | I²C / SPI / GPIO | Supported bridge or development board | Pinout, voltage, bus speed, firmware, and safe power limits. |
 | Automotive | OBD-II adapter | Adapter protocol, ELM/STN compatibility, transport, and vehicle support. |
