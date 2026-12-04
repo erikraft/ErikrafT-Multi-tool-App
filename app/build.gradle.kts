@@ -13,7 +13,7 @@ plugins {
 }
 
 android {
-    namespace = "com.droid.dolphy"
+    namespace = "com.erikraft.tool"
     compileSdk = 36
 
     defaultConfig {

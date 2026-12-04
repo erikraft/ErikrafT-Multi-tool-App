@@ -4,7 +4,7 @@ This document records the repository baseline verified for the ErikrafT Multi-to
 
 ## Current repository baseline
 
-The project is an Android Kotlin application using Jetpack Compose. The existing source tree is under app/src/main/java/com/droid/dolphy.
+The project is an Android Kotlin application using Jetpack Compose. The existing source tree is under app/src/main/java/com/erikraft/tool.
 
 Verified feature packages include:
 
@@ -113,19 +113,19 @@ Do not display active controls for unsupported hardware. Keep an explanatory dis
 
 ## Branding and compatibility boundaries
 
-The installed Android application ID is now **`com.erikraft.tool`**. The Gradle `namespace` and Kotlin source packages intentionally remain **`com.droid.dolphy`**. This separates the new install identity from inherited internal component/resource names without rewriting the entire Android source package tree in this migration.
+The installed Android application ID is now **`com.erikraft.tool`**. The Gradle `namespace` and Kotlin source packages intentionally remain **`com.erikraft.tool`**. This separates the new install identity from inherited internal component/resource names without rewriting the entire Android source package tree in this migration.
 
 The following identifiers are preserved:
 
-- Kotlin namespace and source package: `com.droid.dolphy`.
+- Kotlin namespace and source package: `com.erikraft.tool`.
 - Existing component class names and relative manifest component declarations.
-- Legacy manifest action names under `com.droid.dolphy.action.*`.
+- Legacy manifest action names under `com.erikraft.tool.action.*`.
 - Plugin extension `.dolphyplugin`, intent filters, and plugin MIME type.
 - Existing plugin API identifiers and class entry points.
 
 Authorities built from the Gradle `${applicationId}` placeholder resolve to the new application ID. They are app-local provider identifiers rather than the legacy broadcast action names.
 
-**Installation impact:** Android uses the application ID as the installed package identity. A build with `com.erikraft.tool` is a separate app from an older `com.droid.dolphy` build. It can coexist with the old app, but it will not update it or automatically inherit its private app data. Users should export or back up data before changing to the new package.
+**Installation impact:** Android uses the application ID as the installed package identity. A build with `com.erikraft.tool` is a separate app from an older `com.erikraft.tool` build. It can coexist with the old app, but it will not update it or automatically inherit its private app data. Users should export or back up data before changing to the new package.
 
 The release signing key must remain consistent for future updates of `com.erikraft.tool`. This change does not require renaming `.dolphyplugin` files or changing the legacy action strings.
 

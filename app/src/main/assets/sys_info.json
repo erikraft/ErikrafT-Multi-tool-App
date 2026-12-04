@@ -3,7 +3,7 @@ import material.icons.SettingsBluetooth
 import material.icons.Security
 
 {
-  "id": "com.droid.dolphy.sysinfo",
+  "id": "com.erikraft.tool.sysinfo",
   "name": "System Info",
   "version": "1.0.0",
   "description": "Shows system information and root status",
