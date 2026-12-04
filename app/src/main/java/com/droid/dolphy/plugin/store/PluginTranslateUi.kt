@@ -13,7 +13,9 @@ import androidx.compose.ui.platform.LocalContext
 fun rememberTranslated(text: String): String {
     if (text.isBlank()) return text
     val context = LocalContext.current
-    remember { PluginStoreRepository.initialize(context.applicationContext) }
+    LaunchedEffect(context.applicationContext) {
+        PluginStoreRepository.initialize(context.applicationContext)
+    }
     val enabled by PluginStoreRepository.translateEnabled.collectAsState()
     if (!enabled) return text
 
