@@ -119,11 +119,14 @@ h1 {
 }
 h2 { font-size: clamp(36px, 5vw, 62px); line-height: 1.04; letter-spacing: -.045em; font-weight: 800; }
 .gradient-text {
-  background: linear-gradient(100deg, #ff8a00, #c85300 58%, #8d5200);
+  background: linear-gradient(100deg, #ff8a00, #c85300 58%, #8d5200, #ff8a00);
+  background-size: 200% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  animation: gradient-shift 10s ease-in-out infinite alternate;
 }
+@keyframes gradient-shift { to { background-position: 100% 50%; } }
 .eyebrow {
   display: inline-flex;
   align-items: center;
