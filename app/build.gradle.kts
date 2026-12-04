@@ -146,6 +146,7 @@ dependencies {
     implementation(libs.zxing.core)
     implementation(libs.shizuku.api)
     implementation(libs.shizuku.provider)
+    implementation(libs.usb.serial)
 
     implementation("org.mozilla:rhino:1.7.15")
     implementation("org.nanohttpd:nanohttpd:2.3.1")

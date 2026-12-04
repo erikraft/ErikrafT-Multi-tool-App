@@ -43,7 +43,7 @@ The following describes the inherited baseline in this repository. Availability 
 - The launcher uses Android adaptive icon layers and a dedicated monochrome layer for Themed Icons on Android 13+ (API 33+). Themed tinting still depends on launcher support and the user's system setting.
 - The installed Android application ID is `com.erikraft.tool`. The Kotlin namespace and existing component classes remain under `com.droid.dolphy` as an internal compatibility boundary. The `.dolphyplugin` extension, plugin MIME type, and legacy manifest action identifiers are preserved.
 
-See [Hardware compatibility](docs/HARDWARE_COMPATIBILITY.md) for capability classes and [the roadmap](docs/ROADMAP.md) for proposed work.
+See [Hardware compatibility](docs/HARDWARE_COMPATIBILITY.md), [device interoperability](docs/DEVICE_INTEROPERABILITY.md) for Arduino/USB, Flipper boundaries, removable storage and network adapters, and [the roadmap](docs/ROADMAP.md) for proposed work.
 
 ## Planned laboratories
 

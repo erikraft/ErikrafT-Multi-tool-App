@@ -33,6 +33,7 @@ Requires a supported accessory, the Android USB Host API or another supported tr
 | IR receive/learn | USB IR receiver | Actual receive support, carrier/timing resolution, and driver/protocol. |
 | SDR | RTL-SDR or another supported receiver | USB support, sample rate, tuners, bandwidth, firmware, and power draw. |
 | Serial | USB-UART / CDC bridge | USB interfaces, chipset driver, baud rates, and voltage level. |
+| Arduino boards | USB-Serial driver supported by the app | USB Host, Android USB permission, recognized USB-UART interface, and a board-specific protocol. |
 | Logic analysis | USB logic analyzer | Supported protocol, channel count, sample rate, and transfer bandwidth. |
 | I²C / SPI / GPIO | Supported bridge or development board | Pinout, voltage, bus speed, firmware, and safe power limits. |
 | Automotive | OBD-II adapter | Adapter protocol, ELM/STN compatibility, transport, and vehicle support. |
@@ -58,6 +59,10 @@ Before advertising USB compatibility, verify all of the following:
 - The operation respects electrical limits, pinout, and voltage levels.
 
 USB-C is a connector shape, not a compatibility guarantee.
+
+### Removable storage and network adapters
+
+USB mass-storage and microSD files should be selected through Android's Storage Access Framework. USB Ethernet must appear through Android's Ethernet network transport. USB Wi-Fi adapters and mobile broadband modems require a compatible chipset, kernel driver and device-specific integration; the USB-Serial backend does not provide modem management or arbitrary Wi-Fi driver support. See [Device interoperability](DEVICE_INTEROPERABILITY.md) for the detailed boundary.
 
 ## Required compatibility record
 
