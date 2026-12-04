@@ -3,96 +3,54 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#fff8f3">
-  <meta name="description" content="Como se proteger contra golpes que pedem para colar códigos no Console do navegador.">
   <meta name="robots" content="noindex, follow">
+  <meta name="theme-color" content="#fff8f3">
   <title>Segurança do Console | ErikrafT Multi-tool</title>
   <link rel="icon" type="image/svg+xml" href="assets/erikraft-logo.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,500,0,0&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/site.css">
-  <script src="assets/site.js" defer></script>
   <style>
-    .security-hero { padding-block: clamp(64px, 10vw, 120px) 48px; }
-    .security-hero h1 { max-width: 900px; }
-    .security-hero p { max-width: 720px; margin: 24px 0 0; color: var(--on-surface-variant); font-size: clamp(17px, 2vw, 20px); }
-    .security-grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 20px; padding-bottom: 96px; }
-    .security-card { padding: clamp(24px, 4vw, 40px); border: 1px solid rgba(139, 113, 98, .2); border-radius: var(--round-lg); background: white; box-shadow: var(--shadow); }
-    .security-card h2 { margin: 0 0 14px; font-size: clamp(26px, 3vw, 38px); }
-    .security-card p, .security-card li { color: var(--on-surface-variant); line-height: 1.75; }
-    .security-card p:last-child { margin-bottom: 0; }
-    .security-alert { background: #fff0e7; border-color: #ffd1b2; }
-    .security-alert .material-symbols-rounded { color: #b42318; font-size: 34px; }
-    .security-list { display: grid; gap: 12px; margin: 18px 0 0; padding-left: 22px; }
-    .security-english { grid-column: 1 / -1; background: var(--on-surface); color: var(--surface); }
-    .security-english h2, .security-english p { color: inherit; }
-    .security-english p { opacity: .8; }
-    @media (max-width: 720px) {
-      .security-grid { grid-template-columns: 1fr; }
-      .security-english { grid-column: auto; }
-      .security-hero { padding-top: 56px; }
-    }
+    .selfxss-main{width:min(920px,calc(100% - 48px));margin:clamp(48px,9vw,100px) auto}
+    .selfxss-panel{padding:clamp(24px,5vw,56px);border:1px solid rgba(139,113,98,.2);border-radius:var(--round-xl);background:rgba(255,255,255,.78);box-shadow:var(--shadow)}
+    .selfxss-tag{display:inline-flex;align-items:center;gap:8px;padding:8px 13px;border-radius:999px;background:var(--surface-low);color:var(--primary);font-size:.75rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+    .selfxss-panel h1{margin:20px 0 14px;font-size:clamp(2rem,6vw,3.5rem);line-height:1.08;letter-spacing:-.06em}
+    .selfxss-panel h2{margin:30px 0 9px;font-size:1.2rem;letter-spacing:-.03em}
+    .selfxss-panel p,.selfxss-panel li{color:var(--on-surface-variant);line-height:1.8}
+    .selfxss-alert{padding:18px 20px;border-radius:var(--round-md);border:1px solid rgba(255,138,0,.3);background:#fff0dc;color:var(--on-surface)!important}
+    .selfxss-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:28px}
+    .selfxss-actions .button{display:inline-flex;align-items:center;gap:8px}
+    @media(max-width:640px){.selfxss-main{width:calc(100% - 28px)}.selfxss-panel{border-radius:var(--round-lg)}}
   </style>
 </head>
-<body data-page="selfxss">
+<body>
   <a class="skip-link" href="#main">Pular para o conteúdo</a>
   <header class="site-header">
-    <a class="brand" href="index.html" aria-label="ErikrafT Multi-tool — início">
-      <img src="assets/erikraft-logo.svg" alt="" width="44" height="44">
-      <span>ErikrafT Multi-tool</span>
-    </a>
+    <a class="brand" href="index.html"><img src="assets/erikraft-logo.svg" alt="" width="44" height="44"><span>ErikrafT Multi-tool</span></a>
     <nav class="top-nav" aria-label="Navegação principal">
       <a class="nav-item" href="index.html"><span class="material-symbols-rounded" aria-hidden="true">home</span><span>Início</span></a>
       <a class="nav-item" href="plugins.html"><span class="material-symbols-rounded" aria-hidden="true">extension</span><span>Docs de plugins</span></a>
     </nav>
+    <a class="button button-tonal" href="https://github.com/erikraft/ErikrafT-Multi-tool-App" target="_blank" rel="noopener noreferrer">GitHub</a>
   </header>
-
-  <main id="main">
-    <section class="section-shell security-hero">
-      <div class="eyebrow"><span class="material-symbols-rounded" aria-hidden="true">gpp_maybe</span><span>AVISO DE SEGURANÇA · SECURITY NOTICE</span></div>
-      <h1>Não cole códigos desconhecidos no <span class="gradient-text">Console.</span></h1>
-      <p>O Console do navegador é uma ferramenta de desenvolvimento. Golpistas podem pedir que você cole comandos alegando que vão desbloquear funções, corrigir erros ou validar uma conta.</p>
-    </section>
-
-    <section class="section-shell security-grid" aria-label="Orientações de segurança">
-      <article class="security-card security-alert">
-        <span class="material-symbols-rounded" aria-hidden="true">warning</span>
-        <h2>Proteja sua conta</h2>
-        <p><strong>ErikrafT nunca solicitará que você cole scripts ou comandos aqui.</strong></p>
-        <ul class="security-list">
-          <li>Não execute código enviado por desconhecidos ou páginas não verificadas.</li>
-          <li>Não compartilhe senhas, tokens ou dados de sessão.</li>
-          <li>Se já executou algo suspeito, revise sessões e permissões diretamente no serviço oficial.</li>
-        </ul>
-      </article>
-      <article class="security-card">
-        <h2>Por que isso importa?</h2>
-        <p>Um código colado no Console pode agir com a sua sessão e acessar dados disponíveis na página aberta. Mesmo que pareça uma correção simples, leia e entenda qualquer código antes de executá-lo.</p>
-        <a class="button button-primary" href="https://developer.mozilla.org/docs/Web/API/Console" target="_blank" rel="noopener noreferrer">
-          <span class="material-symbols-rounded" aria-hidden="true">open_in_new</span>
-          <span>Sobre o Console</span>
-        </a>
-      </article>
-      <article class="security-card security-english" lang="en">
-        <h2>Stay safe</h2>
-        <p>The browser console is a developer tool. Never paste unfamiliar code to unlock features, fix errors, or verify an account. ErikrafT will never ask you to paste scripts or commands here.</p>
-        <p>If you already ran suspicious code, review your account sessions and permissions through the official service.</p>
-      </article>
-    </section>
+  <main id="main" class="selfxss-main">
+    <article class="selfxss-panel">
+      <span class="selfxss-tag"><span class="material-symbols-rounded" aria-hidden="true">shield_lock</span> Aviso de segurança</span>
+      <h1>Não cole códigos desconhecidos no Console.</h1>
+      <p>O Console do navegador é destinado a desenvolvedores. Golpistas podem pedir que você cole comandos alegando que vão habilitar recursos, corrigir falhas, validar uma conta ou liberar funções do aplicativo.</p>
+      <p class="selfxss-alert"><strong>ErikrafT nunca solicitará que você cole scripts, comandos ou códigos no Console para ativar recursos, validar sua conta ou liberar benefícios do Multi-tool.</strong></p>
+      <h2>Proteja sua conta e seu dispositivo</h2>
+      <ul>
+        <li>Não execute código enviado por desconhecidos ou publicado em páginas não verificadas.</li>
+        <li>Não compartilhe senhas, tokens, chaves de API ou dados de sessão.</li>
+        <li>Use somente instruções de desenvolvimento cuja origem e finalidade você tenha verificado.</li>
+        <li>Se já executou código suspeito, revise sessões, permissões e integrações nas plataformas afetadas.</li>
+      </ul>
+      <h2>English</h2>
+      <p>The browser console is a developer tool. Never paste unfamiliar scripts to unlock features, fix issues, or verify an account. ErikrafT will never ask you to paste scripts or commands into the console to enable Multi-tool features or benefits.</p>
+      <div class="selfxss-actions"><a class="button button-primary" href="index.html"><span class="material-symbols-rounded" aria-hidden="true">arrow_back</span>Voltar à documentação</a><a class="button button-tonal" href="https://github.com/erikraft/ErikrafT-Multi-tool-App" target="_blank" rel="noopener noreferrer">Ver repositório</a></div>
+    </article>
   </main>
-
-  <footer class="site-footer section-shell">
-    <div class="footer-brand">
-      <img src="assets/erikraft-logo.svg" alt="" width="48" height="48">
-      <div><strong>ErikrafT Multi-tool</strong><span>com.erikraft.tool · Android Hardware &amp; Wireless Lab</span></div>
-    </div>
-    <nav class="footer-links" aria-label="Links do projeto">
-      <a href="index.html">Início</a>
-      <a href="plugins.html">Docs de plugins</a>
-      <a href="https://github.com/erikraft/ErikrafT-Multi-tool-App" target="_blank" rel="noopener noreferrer">GitHub</a>
-    </nav>
-    <p>© 2026 ErikrafT · GNU GPL v3.0</p>
-  </footer>
 </body>
 </html>
