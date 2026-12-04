@@ -190,16 +190,17 @@ class UsbSerialSession(
             )
 
             val queue = BoundedWriteQueue(UsbSerialSettings.MAX_PENDING_WRITE_BYTES)
-            lateinit var newManager: SerialInputOutputManager
-            newManager = SerialInputOutputManager(port, object : SerialInputOutputManager.Listener {
+            val managerHolder = arrayOfNulls<SerialInputOutputManager>(1)
+            val newManager = SerialInputOutputManager(port, object : SerialInputOutputManager.Listener {
                 override fun onNewData(data: ByteArray) {
                     listener.onBytesReceived(data.copyOf())
                 }
 
                 override fun onRunError(error: Exception) {
-                    handleRunError(newManager, error)
+                    managerHolder[0]?.let { handleRunError(it, error) }
                 }
             })
+            managerHolder[0] = newManager
             // Publish the session before starting worker threads so an early error callback can
             // identify and invalidate this exact manager.
             manager = newManager
