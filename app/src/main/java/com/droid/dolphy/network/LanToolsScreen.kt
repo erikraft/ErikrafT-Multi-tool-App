@@ -96,6 +96,12 @@ fun LanToolsScreen(navController: NavController) {
             "other/ethernet_status",
         ),
         LanToolEntry(
+            Icons.Default.SettingsEthernet,
+            stringResource(R.string.ethernet_tools_title),
+            stringResource(R.string.ethernet_tools_summary),
+            "other/ethernet_diagnostics",
+        ),
+        LanToolEntry(
             Icons.Default.Videocam,
             stringResource(R.string.lan_tools_item_cameras),
             stringResource(R.string.lan_tools_item_cameras_desc),
