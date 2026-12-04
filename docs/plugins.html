@@ -425,7 +425,7 @@ DEX_BASE64 = <span class="code-string">"ZGV4CjAzNQ..."</span>
           <div class="code-card docs-code small-code"><div class="code-top"><span class="code-dots"><i></i><i></i><i></i></span><span>dolphy_internal_facade.py</span><button class="copy-code" type="button"><span class="material-symbols-rounded">content_copy</span><span data-i18n="copy">Copy</span></button></div><pre><code><span class="code-key">def</span> on_plugin_load(self):
     self.export_app_class(
         <span class="code-string">"dolphy.main_activity"</span>,
-        <span class="code-string">"com.droid.dolphy.MainActivity"</span>
+        <span class="code-string">"com.erikraft.tool.MainActivity"</span>
     )
     activity_class = self.import_java_class(<span class="code-string">"dolphy.main_activity"</span>)
     methods = [method.getName() <span class="code-key">for</span> method <span class="code-key">in</span> activity_class.getDeclaredMethods()]</code></pre></div>
@@ -445,7 +445,7 @@ DEX_BASE64 = <span class="code-string">"ZGV4CjAzNQ..."</span>
 
 <span class="code-key">class</span> ReflectionFacade(BasePlugin):
     <span class="code-key">def</span> on_plugin_load(self):
-        activity_class = self.find_java_class(<span class="code-string">"com.droid.dolphy.MainActivity"</span>)
+        activity_class = self.find_java_class(<span class="code-string">"com.erikraft.tool.MainActivity"</span>)
         <span class="code-key">if</span> activity_class is <span class="code-key">None</span>:
             <span class="code-key">raise</span> RuntimeError(<span class="code-string">"MainActivity class is unavailable"</span>)
         description = self.inspect_java_class(activity_class)

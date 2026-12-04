@@ -41,7 +41,7 @@ The following describes the inherited baseline in this repository. Availability 
 - USB-C does not guarantee USB Host/OTG, enough power, or driver compatibility.
 - Plugins currently run inside the app process. The plugin system is **not** an operating-system sandbox; install only code from sources you trust.
 - The launcher uses Android adaptive icon layers and a dedicated monochrome layer for Themed Icons on Android 13+ (API 33+). Themed tinting still depends on launcher support and the user's system setting.
-- The installed Android application ID is `com.erikraft.tool`. The Kotlin namespace and existing component classes remain under `com.droid.dolphy` as an internal compatibility boundary. The `.dolphyplugin` extension, plugin MIME type, and legacy manifest action identifiers are preserved.
+- The installed Android application ID, Kotlin namespace, and component classes use `com.erikraft.tool`. The `.dolphyplugin` extension and plugin MIME type remain unchanged; manifest action identifiers use the new package prefix.
 
 See [Hardware compatibility](docs/HARDWARE_COMPATIBILITY.md), [device interoperability](docs/DEVICE_INTEROPERABILITY.md) for Arduino/USB, Flipper boundaries, removable storage and network adapters, and [the roadmap](docs/ROADMAP.md) for proposed work.
 
@@ -99,17 +99,17 @@ Network features that use Android's normal network stack follow the active syste
 
 ## Repository layout
 
-- **app/src/main/java/com/droid/dolphy:** inherited Android app, navigation, shared UI, and root-level feature implementations.
-- **com/droid/dolphy/nfc:** NFC operations and Android HCE support.
-- **com/droid/dolphy/nrf:** BLE scanning and device inspection.
-- **com/droid/dolphy/chat:** nearby BLE chat.
-- **com/droid/dolphy/hid:** HID functionality.
-- **com/droid/dolphy/network:** network discovery and diagnostics.
-- **com/droid/dolphy/plugin:** plugin runtime and integration.
-- **com/droid/dolphy/printer, qr, and tvcast:** printing, QR/local pages, and media casting.
+- **app/src/main/java/com/erikraft/tool:** inherited Android app, navigation, shared UI, and root-level feature implementations.
+- **com/erikraft/tool/nfc:** NFC operations and Android HCE support.
+- **com/erikraft/tool/nrf:** BLE scanning and device inspection.
+- **com/erikraft/tool/chat:** nearby BLE chat.
+- **com/erikraft/tool/hid:** HID functionality.
+- **com/erikraft/tool/network:** network discovery and diagnostics.
+- **com/erikraft/tool/plugin:** plugin runtime and integration.
+- **com/erikraft/tool/printer, qr, and tvcast:** printing, QR/local pages, and media casting.
 - **docs:** project, architecture, hardware compatibility, and plugin documentation.
 
-The installed Android application ID is `com.erikraft.tool`; the Gradle namespace and Kotlin source package remain `com.droid.dolphy` so existing component class names, generated resource references, and internal integrations do not need a broad package migration. Because the installed application ID changed, Android treats this as a separate app: it can coexist with an older `com.droid.dolphy` installation, but it will not update that app or automatically inherit its private data. Export or back up data before switching.
+The installed Android application ID, Gradle namespace, and Kotlin source package are all `com.erikraft.tool`. Because the application ID changed from the previous release, Android treats this as a separate app: it can coexist with an older installation, but it will not update that app or automatically inherit its private data. Export or back up data before switching.
 
 ## License and acknowledgements
 

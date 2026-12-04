@@ -79,7 +79,7 @@
         android:theme="@style/Theme.Dolphy"
         tools:replace="android:extractNativeLibs">
         <meta-data android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
-            android:value="com.droid.dolphy.tvcast.DolphyCastOptionsProvider" />
+            android:value="com.erikraft.tool.tvcast.DolphyCastOptionsProvider" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -205,11 +205,11 @@
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.droid.dolphy.action.TOGGLE_IOS" />
-                <action android:name="com.droid.dolphy.action.TOGGLE_SAMSUNG" />
-                <action android:name="com.droid.dolphy.action.TOGGLE_ANDROID" />
-                <action android:name="com.droid.dolphy.action.TOGGLE_WINDOWS" />
-                <action android:name="com.droid.dolphy.action.BLE_STOP_ALL" />
+                <action android:name="com.erikraft.tool.action.TOGGLE_IOS" />
+                <action android:name="com.erikraft.tool.action.TOGGLE_SAMSUNG" />
+                <action android:name="com.erikraft.tool.action.TOGGLE_ANDROID" />
+                <action android:name="com.erikraft.tool.action.TOGGLE_WINDOWS" />
+                <action android:name="com.erikraft.tool.action.BLE_STOP_ALL" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
@@ -221,16 +221,16 @@
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.droid.dolphy.action.FLIPPER_WIDGET_UP" />
-                <action android:name="com.droid.dolphy.action.FLIPPER_WIDGET_DOWN" />
-                <action android:name="com.droid.dolphy.action.FLIPPER_WIDGET_LEFT" />
-                <action android:name="com.droid.dolphy.action.FLIPPER_WIDGET_RIGHT" />
-                <action android:name="com.droid.dolphy.action.FLIPPER_WIDGET_OK" />
-                <action android:name="com.droid.dolphy.action.FLIPPER_WIDGET_BACK" />
-                <action android:name="com.droid.dolphy.action.FLIPPER_WIDGET_BLE_IOS" />
-                <action android:name="com.droid.dolphy.action.FLIPPER_WIDGET_BLE_SAMSUNG" />
-                <action android:name="com.droid.dolphy.action.FLIPPER_WIDGET_BLE_ANDROID" />
-                <action android:name="com.droid.dolphy.action.FLIPPER_WIDGET_BLE_WINDOWS" />
+                <action android:name="com.erikraft.tool.action.FLIPPER_WIDGET_UP" />
+                <action android:name="com.erikraft.tool.action.FLIPPER_WIDGET_DOWN" />
+                <action android:name="com.erikraft.tool.action.FLIPPER_WIDGET_LEFT" />
+                <action android:name="com.erikraft.tool.action.FLIPPER_WIDGET_RIGHT" />
+                <action android:name="com.erikraft.tool.action.FLIPPER_WIDGET_OK" />
+                <action android:name="com.erikraft.tool.action.FLIPPER_WIDGET_BACK" />
+                <action android:name="com.erikraft.tool.action.FLIPPER_WIDGET_BLE_IOS" />
+                <action android:name="com.erikraft.tool.action.FLIPPER_WIDGET_BLE_SAMSUNG" />
+                <action android:name="com.erikraft.tool.action.FLIPPER_WIDGET_BLE_ANDROID" />
+                <action android:name="com.erikraft.tool.action.FLIPPER_WIDGET_BLE_WINDOWS" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
