@@ -364,9 +364,14 @@ class MainActivity : FragmentActivity() {
             }
         }.getOrNull()
         val mime = intent.type ?: runCatching { contentResolver.getType(uri) }.getOrNull()
-        val accepted = name?.endsWith(".dolphyplugin", true) == true ||
-            uri.path?.endsWith(".dolphyplugin", true) == true ||
-            mime.equals("application/x-dolphy-plugin", true)
+        val accepted = name?.let {
+            it.endsWith(".dolphyplugin", true) || it.endsWith(".erikraftplugin", true)
+        } == true ||
+            uri.path?.let {
+                it.endsWith(".dolphyplugin", true) || it.endsWith(".erikraftplugin", true)
+            } == true ||
+            mime.equals("application/x-dolphy-plugin", true) ||
+            mime.equals("application/x-erikraft-plugin", true)
         if (!accepted) return null
         runCatching {
             contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)

@@ -1059,17 +1059,17 @@
     <!-- Plugins -->
     <string name="plugin_manager_title">Plugins</string>
     <string name="plugin_manager_card_title">ErikrafT Multi-tool Python plugins</string>
-    <string name="plugin_manager_card_body">One textual .dolphyplugin file: custom screens, Bluetooth, Wi-Fi, NFC, IR, USB, Root, Shizuku, Shell, and direct Android API access.</string>
+    <string name="plugin_manager_card_body">One textual .dolphyplugin or .erikraftplugin file: custom screens, Bluetooth, Wi-Fi, NFC, IR, USB, Root, Shizuku, Shell, and direct Android API access.</string>
     <string name="plugin_manager_pick_file">Choose file</string>
     <string name="plugin_manager_about">Learn more</string>
     <string name="plugin_manager_installed">Installed</string>
-    <string name="plugin_manager_empty">No plugins yet. Choose a .dolphyplugin file above.</string>
+    <string name="plugin_manager_empty">No plugins yet. Choose a .dolphyplugin or .erikraftplugin file above.</string>
     <string name="plugin_manager_installed_toast">Plugin %1$s installed</string>
     <string name="plugin_manager_installed_msg">Installed: %1$s</string>
     <string name="plugin_manager_error">Error: %1$s</string>
     <string name="plugin_about_title">About plugins</string>
     <string name="plugin_about_guide_title">Author guide</string>
-    <string name="plugin_about_guide_body">A plugin is one textual Python .dolphyplugin file. Import it from Settings → General → Plugins → Choose file.\n\nPlugins can build Material 3 Expressive screens, add modules, use Bluetooth, Wi-Fi, NFC, IR, USB, files, networking, Root, Shizuku and Shell, import Android Java classes, and access ErikrafT Multi-tool internals.</string>
+    <string name="plugin_about_guide_body">A plugin is one textual Python .dolphyplugin or .erikraftplugin file. Import it from Settings → General → Plugins → Choose file.\n\nPlugins can build Material 3 Expressive screens, add modules, use Bluetooth, Wi-Fi, NFC, IR, USB, files, networking, Root, Shizuku and Shell, import Android Java classes, and access ErikrafT Multi-tool internals.</string>
     <string name="plugin_preview_title">ErikrafT Multi-tool plugin</string>
     <string name="plugin_preview_install">Install</string>
     <string name="plugin_preview_update">Update</string>
@@ -1100,7 +1100,7 @@
     <string name="plugin_delete">Delete</string>
     <string name="plugin_empty_center">You don’t have any installed plugins yet</string>
     <string name="plugin_host_title">Plugin</string>
-    <string name="plugin_host_not_installed">Plugin “%1$s” is not installed.\nImport a .dolphyplugin file from Plugin manager.</string>
+    <string name="plugin_host_not_installed">Plugin “%1$s” is not installed.\nImport a .dolphyplugin or .erikraftplugin file from Plugin manager.</string>
     <string name="plugin_host_empty_screen">Empty screen</string>
     <string name="plugin_settings_title">Plugin settings</string>
     <string name="plugin_security_section">SECURITY</string>
