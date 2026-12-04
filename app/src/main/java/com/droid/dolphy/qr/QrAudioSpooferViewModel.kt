@@ -5,6 +5,7 @@ import com.droid.dolphy.R
 
 import android.app.Application
 import android.content.*
+import android.net.ConnectivityManager
 import android.os.IBinder
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -308,6 +309,21 @@ class QrAudioSpooferViewModel(application: Application) : AndroidViewModel(appli
 
     private fun getLocalIpAddress(): String? {
         return try {
+            val connectivityManager =
+                getApplication<Application>().getSystemService(ConnectivityManager::class.java)
+            val activeNetworkAddress = connectivityManager
+                ?.let { manager -> manager.activeNetwork?.let(manager::getLinkProperties) }
+                ?.linkAddresses
+                ?.asSequence()
+                ?.map { it.address }
+                ?.firstOrNull { address ->
+                    address is java.net.Inet4Address &&
+                        !address.isLoopbackAddress &&
+                        (address.isSiteLocalAddress || address.isLinkLocalAddress)
+                }
+                ?.hostAddress
+            if (activeNetworkAddress != null) return activeNetworkAddress
+
             val preferred = mutableListOf<String>()
             val others = mutableListOf<String>()
             val interfaces = NetworkInterface.getNetworkInterfaces() ?: return null

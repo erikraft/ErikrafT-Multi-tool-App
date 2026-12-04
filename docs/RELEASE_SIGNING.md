@@ -1,6 +1,8 @@
-# Assinatura e releases Android
+# Builds, assinatura e releases Android
 
-Este repositório gera APK e AAB de release assinados pelo GitHub Actions. A chave privada não deve ser versionada nem incluída em artifacts.
+O workflow `Android APK and AAB Build` gera APK e AAB de debug em pushes, pull requests e execuções manuais, sem precisar de secrets de assinatura de release. Os arquivos usam a chave de debug do Android e podem ser baixados na seção **Artifacts** da execução.
+
+O workflow `Signed APK + AAB Release Pipeline` gera APK e AAB de release assinados pelo GitHub Actions. A chave privada não deve ser versionada nem incluída em artifacts.
 
 ## Secrets obrigatórios
 

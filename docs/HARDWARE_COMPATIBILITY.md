@@ -16,6 +16,7 @@ Uses Android APIs and hardware already present in the phone.
 | NFC HCE | Android HCE support and a supported application-level protocol; not universal card emulation. |
 | Wi-Fi diagnostics | Only information exposed by the current Android API, device, and OS version. |
 | LAN discovery | Network access and router multicast/client-isolation behavior. |
+| Ethernet network access | Android must recognize the USB-C/OTG Ethernet adapter and expose a wired network; adapter support and power depend on the phone and Android build. Network features using Android's default route follow the active wired connection. |
 | IR transmission | A built-in IR transmitter; many phones do not have one. |
 | Camera, microphone, sensors | Android permissions and the relevant physical sensor. |
 
