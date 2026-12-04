@@ -1,10 +1,10 @@
-console.log('%cEspere!', 'color: #ff5252; font-size: 2rem; font-weight: 700; font-family: monospace;');
-
-console.log('%cO Console do navegador é uma ferramenta de desenvolvimento. Não cole códigos enviados por terceiros para desbloquear funções, corrigir erros ou validar contas.', 'color: #757575; font-size: 0.875rem; line-height: 1.6; max-width: 60ch;');
-
-console.log('%cErikrafT nunca solicitará que você cole scripts ou comandos aqui.', 'color: #cccccc; font-size: 0.875rem; line-height: 1.6; max-width: 60ch;');
-
-console.log('%cSaiba mais / Learn more: https://tool.erikraft.com/selfxss.html', 'color: #4da3ff; font-size: 0.875rem; text-decoration: underline;');
+/* ErikrafT Multi-tool anti-self-XSS notice. */
+(() => {
+  console.log("%cEspere!", "color: #ff5252; font-size: 2rem; font-weight: 700; font-family: monospace;");
+  console.log("%cO Console do navegador é uma ferramenta de desenvolvimento. Não cole códigos enviados por terceiros para desbloquear funções, corrigir erros ou validar contas.", "color: #757575; font-size: 0.875rem; line-height: 1.6; max-width: 60ch;");
+  console.log("%cErikrafT nunca solicitará que você cole scripts ou comandos aqui.", "color: #cccccc; font-size: 0.875rem; line-height: 1.6; max-width: 60ch;");
+  console.log("%cSaiba mais / Learn more: https://tool.erikraft.com/selfxss.html", "color: #4da3ff; font-size: 0.875rem; text-decoration: underline;");
+})();
 
 const translations = {
   "pt-BR": {
@@ -380,7 +380,7 @@ let currentLanguage = localStorage.getItem("erikraft-site-language") === "en" ? 
 function applyLanguage(language) {
   currentLanguage = language;
   const dictionary = translations[language];
-  document.documentElement.lang = language;
+  if (page === "home" || page === "docs") document.documentElement.lang = language;
 
   document.querySelectorAll("[data-i18n]").forEach((element) => {
     const translation = dictionary[element.dataset.i18n];
@@ -405,9 +405,13 @@ function applyLanguage(language) {
   if (languageLabel) languageLabel.textContent = language === "en" ? "EN" : "PT";
   if (languageButton) languageButton.setAttribute("aria-label", dictionary.languageAction);
 
-  document.title = page === "docs" ? dictionary.docsPageTitle : dictionary.homeTitle;
   const description = document.querySelector('meta[name="description"]');
-  if (description) description.setAttribute("content", page === "docs" ? dictionary.docsDescription : dictionary.homeDescription);
+  if (page === "docs" || page === "home") {
+    document.title = page === "docs" ? dictionary.docsPageTitle : dictionary.homeTitle;
+    if (description) {
+      description.setAttribute("content", page === "docs" ? dictionary.docsDescription : dictionary.homeDescription);
+    }
+  }
 
   if (searchInput) filterDocumentation(searchInput.value);
 }
