@@ -1,6 +1,10 @@
 # Dolphy plugin examples
 
-Each `.dolphyplugin` file can be opened directly with Dolphy. Review its readable Python source and requested permissions before installation.
+Each `.dolphyplugin` or `.erikraftplugin` file can be opened directly with ErikrafT Multi-tool. Both extensions use the same readable Python plugin format and app API. Review the source and requested permissions before installation.
+
+### ErikrafT plugin format
+
+[Open the minimal `.erikraftplugin` example](hello_erikraft.erikraftplugin) to verify the new extension. Existing `.dolphyplugin` examples continue to work unchanged.
 
 Plugins are executable user-provided code with broad access to application and device capabilities. Install plugins only from trusted sources and inspect their source code before use. The Dolphy developer is not responsible for damage caused by malicious, modified or untrusted plugins.
 

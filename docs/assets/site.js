@@ -465,6 +465,25 @@ const pageText = {
   }
 }
 
+messages.en.docsLead = 'A plugin is one readable Python file with the .dolphyplugin or .erikraftplugin extension. Both formats work with ErikrafT Multi-tool.'
+messages.ru.docsLead = 'Плагин — это читаемый Python-файл с расширением .dolphyplugin или .erikraftplugin. Оба формата совместимы с ErikrafT Multi-tool.'
+messages.en.featurePluginsBody = 'Create screens, hook app actions and add hardware integrations with a single readable .dolphyplugin or .erikraftplugin file.'
+messages.ru.featurePluginsBody = 'Создавайте экраны, подключайтесь к действиям приложения и добавляйте интеграции оборудования в одном читаемом файле .dolphyplugin или .erikraftplugin.'
+messages.en.installLead = 'ErikrafT Multi-tool handles .dolphyplugin and .erikraftplugin files and shows a compact preview before code runs.'
+messages.ru.installLead = 'ErikrafT Multi-tool открывает файлы .dolphyplugin и .erikraftplugin и показывает предпросмотр до запуска кода.'
+messages.en.stepOpenBody = 'Tap a .dolphyplugin or .erikraftplugin file in your file manager and choose ErikrafT Multi-tool.'
+messages.ru.stepOpenBody = 'Нажмите на файл .dolphyplugin или .erikraftplugin в файловом менеджере и выберите ErikrafT Multi-tool.'
+messages.en.runtimeTruthBody = 'Files ending in .dolphyplugin or .erikraftplugin use the embedded Python runtime. The repository also contains an internal JavaScript compatibility runtime for previously stored .js plugins.'
+messages.ru.runtimeTruthBody = 'Файлы .dolphyplugin и .erikraftplugin выполняются встроенной Python-средой. В репозитории также есть внутренняя JavaScript-совместимость для ранее сохранённых .js-плагинов.'
+messages.en.installShareContract = 'Pin changes ordering. Share exports the original source as application/x-erikraft-plugin with the .erikraftplugin extension.'
+messages.ru.installShareContract = 'Закрепление меняет сортировку. Поделиться экспортирует исходный текст как application/x-erikraft-plugin с расширением .erikraftplugin.'
+messages.en.dexEmbeddedLead = 'Store the raw DEX as Base64 in the .dolphyplugin or .erikraftplugin file. The app removes whitespace, decodes it, verifies SHA-256 and creates the class loader. Raw DEX uses InMemoryDexClassLoader on Android 8+; older Android and ZIP-based JAR/APK payloads use a private read-only code-cache file and DexClassLoader.'
+messages.ru.dexEmbeddedLead = 'Сохраните сырой DEX в Base64 внутри файла .dolphyplugin или .erikraftplugin. Приложение удалит пробелы, декодирует данные, проверит SHA-256 и создаст загрузчик. На Android 8+ используется InMemoryDexClassLoader; старые версии Android и ZIP-контейнеры JAR/APK используют приватный read-only файл кодового кеша и DexClassLoader.'
+messages.en.dexLimitsBody = messages.en.dexLimitsBody.replace('.dolphyplugin', '.dolphyplugin or .erikraftplugin')
+messages.ru.dexLimitsBody = messages.ru.dexLimitsBody.replace('.dolphyplugin', '.dolphyplugin или .erikraftplugin')
+pageText.docs.en = ['ErikrafT Multi-tool Plugin Documentation', 'Documentation for creating Python .dolphyplugin and .erikraftplugin extensions for ErikrafT Multi-tool.']
+pageText.docs.ru = ['Документация плагинов ErikrafT Multi-tool', 'Документация по созданию Python-плагинов .dolphyplugin и .erikraftplugin для ErikrafT Multi-tool.']
+
 const storedLanguage = localStorage.getItem('dolphy-language')
 const browserLanguage = (navigator.languages?.[0] || navigator.language || 'en').toLowerCase()
 let language = storedLanguage === 'ru' || storedLanguage === 'en' ? storedLanguage : browserLanguage.startsWith('ru') ? 'ru' : 'en'

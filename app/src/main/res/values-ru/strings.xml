@@ -1049,17 +1049,17 @@
     <!-- Plugins -->
     <string name="plugin_manager_title">Плагины</string>
     <string name="plugin_manager_card_title">Python-плагины ErikrafT Multi-tool</string>
-    <string name="plugin_manager_card_body">Один текстовый файл .dolphyplugin: собственные экраны, Bluetooth, Wi-Fi, NFC, IR, USB, Root, Shizuku, Shell и прямой доступ к Android API.</string>
+    <string name="plugin_manager_card_body">Один текстовый файл .dolphyplugin или .erikraftplugin: собственные экраны, Bluetooth, Wi-Fi, NFC, IR, USB, Root, Shizuku, Shell и прямой доступ к Android API.</string>
     <string name="plugin_manager_pick_file">Выбрать файл</string>
     <string name="plugin_manager_about">Подробнее</string>
     <string name="plugin_manager_installed">Установленные</string>
-    <string name="plugin_manager_empty">Пока нет плагинов. Выберите файл .dolphyplugin выше.</string>
+    <string name="plugin_manager_empty">Пока нет плагинов. Выберите файл .dolphyplugin или .erikraftplugin выше.</string>
     <string name="plugin_manager_installed_toast">Плагин %1$s установлен</string>
     <string name="plugin_manager_installed_msg">Установлен: %1$s</string>
     <string name="plugin_manager_error">Ошибка: %1$s</string>
     <string name="plugin_about_title">О плагинах</string>
     <string name="plugin_about_guide_title">Руководство автора</string>
-    <string name="plugin_about_guide_body">Плагин — один текстовый Python-файл .dolphyplugin. Импорт: Настройки → Общие → Плагины → Выбрать файл.\n\nПлагин может создавать экраны Material 3 Expressive, добавлять модули, работать с Bluetooth, Wi-Fi, NFC, IR, USB, файлами, сетью, Root, Shizuku и Shell, импортировать Java-классы Android и обращаться к внутренним API ErikrafT Multi-tool.</string>
+    <string name="plugin_about_guide_body">Плагин — один текстовый Python-файл .dolphyplugin или .erikraftplugin. Импорт: Настройки → Общие → Плагины → Выбрать файл.\n\nПлагин может создавать экраны Material 3 Expressive, добавлять модули, работать с Bluetooth, Wi-Fi, NFC, IR, USB, файлами, сетью, Root, Shizuku и Shell, импортировать Java-классы Android и обращаться к внутренним API ErikrafT Multi-tool.</string>
     <string name="plugin_preview_title">Плагин ErikrafT Multi-tool</string>
     <string name="plugin_preview_install">Установить</string>
     <string name="plugin_preview_update">Обновить</string>
@@ -1090,7 +1090,7 @@
     <string name="plugin_delete">Удалить</string>
     <string name="plugin_empty_center">У вас пока нет установленных плагинов</string>
     <string name="plugin_host_title">Плагин</string>
-    <string name="plugin_host_not_installed">Плагин «%1$s» не установлен.\nИмпортируйте .dolphyplugin через Управление плагинами.</string>
+    <string name="plugin_host_not_installed">Плагин «%1$s» не установлен.\nИмпортируйте .dolphyplugin или .erikraftplugin через Управление плагинами.</string>
     <string name="plugin_host_empty_screen">Пустой экран</string>
     <string name="plugin_settings_title">Настройки плагинов</string>
     <string name="plugin_security_section">БЕЗОПАСНОСТЬ</string>

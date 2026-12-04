@@ -1,0 +1,27 @@
+__id__ = "hello_erikraft"
+__name__ = "Hello ErikrafT"
+__version__ = "1.0.0"
+__author__ = "ErikrafT"
+__description__ = "A minimal plugin using the .erikraftplugin extension"
+__icon__ = "rounded:waving_hand"
+
+
+class HelloErikrafT(BasePlugin):
+    def on_plugin_load(self):
+        self.add_module(
+            title="Hello ErikrafT",
+            description="A minimal ErikrafT Multi-tool plugin",
+            icon="waving_hand",
+            screen="main",
+            section="PLUGINS",
+        )
+
+    def screen_main(self, ui, api, state):
+        return ui.scaffold(
+            title="Hello ErikrafT",
+            content=ui.column(
+                [ui.card([ui.text("The .erikraftplugin format works!", "headlineSmall")])],
+                padding=16,
+                spacing=12,
+            ),
+        )

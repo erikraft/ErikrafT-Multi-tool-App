@@ -31,7 +31,7 @@ The following describes the inherited baseline in this repository. Availability 
 | Network | Local-network discovery and diagnostics, supported Wi-Fi utilities, network-camera discovery/RTSP viewing, and IPP/IPPS printer discovery and printing. |
 | QR and local pages | Generate supported QR payloads and host local audio pages on the phone's network interface. |
 | Media | Cast supported local video through compatible Google Cast, DLNA, or browser receivers. |
-| Plugins | Import .dolphyplugin Python packages and extend the app through the inherited plugin API. |
+| Plugins | Import `.dolphyplugin` or `.erikraftplugin` Python packages and extend the app through the inherited plugin API. |
 
 ### Important existing limitations
 
@@ -41,7 +41,7 @@ The following describes the inherited baseline in this repository. Availability 
 - USB-C does not guarantee USB Host/OTG, enough power, or driver compatibility.
 - Plugins currently run inside the app process. The plugin system is **not** an operating-system sandbox; install only code from sources you trust.
 - The launcher uses Android adaptive icon layers and a dedicated monochrome layer for Themed Icons on Android 13+ (API 33+). Themed tinting still depends on launcher support and the user's system setting.
-- The installed Android application ID, Kotlin namespace, and component classes use `com.erikraft.tool`. The `.dolphyplugin` extension and plugin MIME type remain unchanged; manifest action identifiers use the new package prefix.
+- The installed Android application ID, Kotlin namespace, and component classes use `com.erikraft.tool`. Both `.dolphyplugin` and `.erikraftplugin` files are supported; manifest action identifiers use the new package prefix.
 
 See [Hardware compatibility](docs/HARDWARE_COMPATIBILITY.md), [device interoperability](docs/DEVICE_INTEROPERABILITY.md) for Arduino/USB, Flipper boundaries, removable storage and network adapters, and [the roadmap](docs/ROADMAP.md) for proposed work.
 

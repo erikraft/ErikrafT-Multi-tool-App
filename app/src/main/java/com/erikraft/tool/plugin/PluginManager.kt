@@ -159,11 +159,11 @@ object PluginManager {
         return runCatching {
             val entry = loaded[pluginId] ?: error("Plugin not found")
             val shareDir = File(appContext.cacheDir, "shared_plugins").apply { mkdirs() }
-            val file = File(shareDir, "${entry.manifest.id}.dolphyplugin")
+            val file = File(shareDir, "${entry.manifest.id}.erikraftplugin")
             file.writeText(entry.sourceCode, Charsets.UTF_8)
             val uri = FileProvider.getUriForFile(appContext, "${appContext.packageName}.provider", file)
             val send = Intent(Intent.ACTION_SEND).apply {
-                type = "application/x-dolphy-plugin"
+                type = "application/x-erikraft-plugin"
                 putExtra(Intent.EXTRA_STREAM, uri)
                 putExtra(Intent.EXTRA_TITLE, entry.manifest.name)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -176,13 +176,14 @@ object PluginManager {
         return try {
             val fileName = queryDisplayName(uri)
                 ?: uri.lastPathSegment?.substringAfterLast('/')
-                ?: "plugin.dolphyplugin"
+                ?: "plugin.erikraftplugin"
             val mime = appContext.contentResolver.getType(uri).orEmpty()
-            val acceptedByHints = fileName.endsWith(".dolphyplugin", true) ||
+            val acceptedByHints = isPythonPluginFile(fileName) ||
                 fileName.endsWith(".js", true) ||
-                uri.path?.endsWith(".dolphyplugin", true) == true ||
+                uri.path?.let(::isPythonPluginFile) == true ||
                 uri.path?.endsWith(".js", true) == true ||
                 mime.equals("application/x-dolphy-plugin", true) ||
+                mime.equals("application/x-erikraft-plugin", true) ||
                 mime.contains("javascript", true) ||
                 mime.contains("python", true)
             if (!acceptedByHints) {
@@ -201,7 +202,7 @@ object PluginManager {
                         sniff.contains("const ")
                     )
                 if (!looksLikeSource) {
-                    return Result.failure(IllegalArgumentException("Only .dolphyplugin files are supported"))
+                    return Result.failure(IllegalArgumentException("Only plugin source files are supported"))
                 }
             }
             val bytes = appContext.contentResolver.openInputStream(uri)?.use { input ->
@@ -225,7 +226,7 @@ object PluginManager {
                 .replace(Regex("[^A-Za-z0-9_-]"), "_")
                 .lowercase()
                 .ifBlank { "plugin" }
-            val runtime = if (fileName.endsWith(".dolphyplugin", true) || looksLikePython(raw)) "python" else "javascript"
+            val runtime = if (isPythonPluginFile(fileName) || looksLikePython(raw)) "python" else "javascript"
             val manifest = parseManifest(runtime, raw, fallbackId, fileName.substringBeforeLast('.'))
             Result.success(
                 PluginPreview(
@@ -290,7 +291,7 @@ object PluginManager {
                 listOf(
                     UiNode.Text("Plugin not installed", "headlineSmall"),
                     UiNode.Spacer(8f),
-                    UiNode.Text("id=$pluginId — import a .dolphyplugin via Plugin Manager", "bodyMedium"),
+                    UiNode.Text("id=$pluginId — import a .dolphyplugin or .erikraftplugin via Plugin Manager", "bodyMedium"),
                 ),
                 padding = 16f,
                 spacing = 8f,
@@ -302,7 +303,7 @@ object PluginManager {
         return try {
             val name = queryDisplayName(uri)
                 ?: uri.lastPathSegment?.substringAfterLast('/')
-                ?: "plugin_${System.currentTimeMillis()}.dolphyplugin"
+                ?: "plugin_${System.currentTimeMillis()}.erikraftplugin"
             val safeName = name.replace(Regex("[^A-Za-z0-9._-]"), "_")
             val tmp = File(pluginsDir, "import_$safeName")
             appContext.contentResolver.openInputStream(uri)?.use { input ->
@@ -336,7 +337,7 @@ object PluginManager {
                 .replace(Regex("[^A-Za-z0-9_-]"), "_")
                 .lowercase()
                 .ifBlank { "plugin_${System.currentTimeMillis() % 100000}" }
-            val runtime = if (sourceFile.extension.equals("dolphyplugin", true) || looksLikePython(raw)) "python" else "javascript"
+            val runtime = if (isPythonPluginFile(sourceFile.name) || looksLikePython(raw)) "python" else "javascript"
             val manifest = parseManifest(runtime, raw, fallbackId, sourceFile.nameWithoutExtension)
             installSource(manifest, raw, runtime)
         } catch (t: Throwable) {
@@ -439,6 +440,7 @@ object PluginManager {
 
         File(sourcesDir, "$pluginId.js").delete()
         File(sourcesDir, "$pluginId.dolphyplugin").delete()
+        File(sourcesDir, "$pluginId.erikraftplugin").delete()
         File(sourcesDir, "$pluginId.plugin").delete()
         File(metaDir, "$pluginId.json").delete()
 
@@ -536,7 +538,8 @@ object PluginManager {
             ?.filter {
                 it.isFile &&
                 !it.nameWithoutExtension.equals("usb_c_ir_backend", true) &&
-                (it.extension.equals("js", true) || it.extension.equals("plugin", true) || it.extension.equals("dolphyplugin", true))
+                (it.extension.equals("js", true) || it.extension.equals("plugin", true) ||
+                    isPythonPluginFile(it.name))
             }
             .orEmpty()
 
@@ -547,7 +550,7 @@ object PluginManager {
                 val raw = src.readText(Charsets.UTF_8)
                 if (raw.isBlank()) continue
                 val fallbackId = src.nameWithoutExtension
-                val detectedRuntime = if (src.extension.equals("dolphyplugin", true) || looksLikePython(raw)) "python" else "javascript"
+                val detectedRuntime = if (isPythonPluginFile(src.name) || looksLikePython(raw)) "python" else "javascript"
                 val fromSource = parseManifest(detectedRuntime, raw, fallbackId, fallbackId)
                 val metaFile = File(metaDir, "${fromSource.id}.json")
                 var enabled = true
@@ -630,7 +633,11 @@ object PluginManager {
             if (f.extension == "json") {
                 try {
                     val m = json.decodeFromString(SerializableManifest.serializer(), f.readText())
-                    val sources = listOf(File(sourcesDir, "${m.id}.js"), File(sourcesDir, "${m.id}.dolphyplugin"))
+                    val sources = listOf(
+                        File(sourcesDir, "${m.id}.js"),
+                        File(sourcesDir, "${m.id}.dolphyplugin"),
+                        File(sourcesDir, "${m.id}.erikraftplugin"),
+                    )
                     if (sources.none { it.exists() } || m.id in permanentlyDeleted) {
                         f.delete()
                     }
@@ -838,6 +845,10 @@ object PluginManager {
 
     private fun looksLikePython(raw: String): Boolean {
         return Regex("(?m)^\\s*(__id__|class\\s+\\w+\\s*\\(BasePlugin\\)|from\\s+java\\s+import|def\\s+screen_)").containsMatchIn(raw)
+    }
+
+    private fun isPythonPluginFile(name: String): Boolean {
+        return name.endsWith(".dolphyplugin", true) || name.endsWith(".erikraftplugin", true)
     }
 
     private fun publish() {

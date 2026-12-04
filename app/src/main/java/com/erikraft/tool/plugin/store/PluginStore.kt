@@ -251,11 +251,15 @@ object PluginStoreRepository {
             withContext(Dispatchers.IO) {
                 val bytes = httpGetBytes(plugin.downloadUrl, MAX_PLUGIN_BYTES)
                 val baseName = plugin.file.substringAfterLast('/')
-                    .ifBlank { "${sanitize(plugin.name)}.dolphyplugin" }
-                val safeName = if (baseName.endsWith(".dolphyplugin", true) || baseName.endsWith(".js", true)) {
+                    .ifBlank { "${sanitize(plugin.name)}.erikraftplugin" }
+                val safeName = if (
+                    baseName.endsWith(".dolphyplugin", true) ||
+                    baseName.endsWith(".erikraftplugin", true) ||
+                    baseName.endsWith(".js", true)
+                ) {
                     baseName.replace(Regex("[^A-Za-z0-9._-]"), "_")
                 } else {
-                    "${sanitize(plugin.name)}.dolphyplugin"
+                    "${sanitize(plugin.name)}.erikraftplugin"
                 }
                 val dir = File(appContext.cacheDir, "store_downloads").apply { mkdirs() }
                 val tmp = File(dir, safeName)
