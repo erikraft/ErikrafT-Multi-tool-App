@@ -309,10 +309,10 @@ fun NetworkDiagnosticHubScreen(navController: NavController) {
     }
 
     val defaultPasswords = listOf(
-        "1231231234", "3213214321", "12345678", "87654321", "876543210", "123456789", "1234567890", "12345678910", "10987654321", "0987654321", "fahhhhhh", "67676767", "42424242" "wififree", "123123123", "321321321", "naomudasapoha", "password", "thisshitdoesntchange", "YJFJTGM2", "11111111", "00000000", "22222222", "33333333", "44444444", "55555555",
+        "1231231234", "3213214321", "12345678", "87654321", "876543210", "123456789", "1234567890", "12345678910", "10987654321", "0987654321", "fahhhhhh", "67676767", "42424242", "wififree", "123123123", "321321321", "naomudasapoha", "password", "thisshitdoesntchange", "YJFJTGM2", "11111111", "00000000", "22222222", "33333333", "44444444", "55555555",
         "66666666", "77777777", "88888888", "99999999", "qwertyui", "qwertzui", "qwertyuiop", "asdfghjk",
         "password", "adminadmin", "87654321", "12344321", "00001111", "12312312", "11223344", "1234567890",
-        "netgear1", "linksys1", "dlink123", "tplink123", "admin123", "rootroot", "adminroot", "rootadmin" "full access", "fullaccess", "full_access", "guest123",
+        "netgear1", "linksys1", "dlink123", "tplink123", "admin123", "rootroot", "adminroot", "rootadmin", "full access", "fullaccess", "full_access", "guest123",
         "qwerty123", "12345qwerty", "admin", "root", "12345", "123456", "1234567",
         "freewifi", "free_wifi", "freewifi123", "internet", "guestwifi", "publicwifi", "welcome",
         "welcome123", "login123", "wifi1234", "accesspoint", "hotspot123", "openwifi", "starbucks",
