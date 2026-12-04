@@ -73,6 +73,9 @@
 
     <string name="settings_title">Settings</string>
     <string name="settings_language">Language</string>
+    <string name="language_system">System</string>
+    <string name="language_portuguese_brazil">PT-BR</string>
+    <string name="language_english">EN</string>
     <string name="settings_interface">Interface</string>
     <string name="settings_flipper_font">Flipper Font</string>
     <string name="settings_cyclic_dolphin_animation">Cyclic Animation</string>
@@ -893,6 +896,18 @@
     <string name="lan_tools_item_scanner_desc">Discover devices on the current Wi-Fi network</string>
     <string name="lan_tools_item_cameras">Camera search</string>
     <string name="lan_tools_item_cameras_desc">ONVIF and IP camera ports</string>
+    <string name="ethernet_status_title">Ethernet status</string>
+    <string name="ethernet_status_summary">Inspect a wired network connection and its local settings</string>
+    <string name="ethernet_status_connected">Ethernet connection detected</string>
+    <string name="ethernet_status_disconnected">No Ethernet connection detected</string>
+    <string name="ethernet_status_internet_available">Internet access is available</string>
+    <string name="ethernet_status_local_only">Connected to the local network; internet access is not confirmed</string>
+    <string name="ethernet_status_interface">Interface</string>
+    <string name="ethernet_status_ip">IP addresses</string>
+    <string name="ethernet_status_gateway">Default gateway</string>
+    <string name="ethernet_status_dns">DNS servers</string>
+    <string name="ethernet_status_unavailable">Not available</string>
+    <string name="ethernet_status_refresh">Refresh status</string>
     <string name="my_cam_title">CamCatch</string>
     <string name="my_cam_entry_desc">Live feed from your home camera (admin/admin)</string>
     <string name="my_cam_status_searching">Searching for devices</string>

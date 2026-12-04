@@ -30,6 +30,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Lan
 import androidx.compose.material.icons.filled.LinkedCamera
+import androidx.compose.material.icons.filled.SettingsEthernet
 import androidx.compose.material.icons.filled.Radar
 import androidx.compose.material.icons.filled.Router
 import androidx.compose.material.icons.filled.Print
@@ -87,6 +88,12 @@ fun LanToolsScreen(navController: NavController) {
             stringResource(R.string.lan_tools_item_scanner),
             stringResource(R.string.lan_tools_item_scanner_desc),
             "other/lan_scanner_run",
+        ),
+        LanToolEntry(
+            Icons.Default.SettingsEthernet,
+            stringResource(R.string.ethernet_status_title),
+            stringResource(R.string.ethernet_status_summary),
+            "other/ethernet_status",
         ),
         LanToolEntry(
             Icons.Default.Videocam,
