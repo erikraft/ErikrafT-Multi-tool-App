@@ -187,12 +187,6 @@ h2 { font-size: clamp(36px, 5vw, 62px); line-height: 1.04; letter-spacing: -.045
   position: relative;
   z-index: 3;
   width: min(292px, 66vw);
-  padding: 10px;
-  overflow: hidden;
-  border: 2px solid #3d291e;
-  border-radius: 43px;
-  background: #18110d;
-  box-shadow: 0 40px 80px rgba(58, 28, 0, .26);
   transform: rotate(3deg);
   transition: transform .5s var(--ease);
 }
