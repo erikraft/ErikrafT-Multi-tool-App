@@ -59,6 +59,10 @@ Before advertising USB compatibility, verify all of the following:
 
 USB-C is a connector shape, not a compatibility guarantee.
 
+### Removable storage and network adapters
+
+USB mass-storage and microSD files should be selected through Android's Storage Access Framework. USB Ethernet must appear through Android's Ethernet network transport. USB Wi-Fi adapters and mobile broadband modems require a compatible chipset, kernel driver and device-specific integration; the USB-Serial backend does not provide modem management or arbitrary Wi-Fi driver support. See [Device interoperability](DEVICE_INTEROPERABILITY.md) for the detailed boundary.
+
 ## Required compatibility record
 
 Each tested phone/accessory combination should record:
