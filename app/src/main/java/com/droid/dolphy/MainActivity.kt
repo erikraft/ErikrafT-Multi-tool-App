@@ -105,6 +105,7 @@ import com.droid.dolphy.bluetooth.audio.BtAudioStressScanScreen
 import com.droid.dolphy.network.CameraNetworkResultsScreen
 import com.droid.dolphy.network.CameraNetworkScanScreen
 import com.droid.dolphy.network.EthernetStatusScreen
+import com.droid.dolphy.network.EthernetDiagnosticsScreen
 import com.droid.dolphy.network.LanScannerScreen
 import com.droid.dolphy.network.LanToolsScreen
 import com.droid.dolphy.network.MyCamScreen
@@ -677,6 +678,8 @@ fun MainScaffold(
             composable("other/lan_scanner_run") { LanScannerScreen(screenNavController) }
             composable("ethernet_status") { EthernetStatusScreen(screenNavController) }
             composable("other/ethernet_status") { EthernetStatusScreen(screenNavController) }
+            composable("ethernet_diagnostics") { EthernetDiagnosticsScreen(screenNavController) }
+            composable("other/ethernet_diagnostics") { EthernetDiagnosticsScreen(screenNavController) }
             composable("lan_camera_scan") { CameraNetworkScanScreen(screenNavController) }
             composable("other/lan_camera_scan") { CameraNetworkScanScreen(screenNavController) }
             composable("lan_camera_results") { CameraNetworkResultsScreen(screenNavController) }
