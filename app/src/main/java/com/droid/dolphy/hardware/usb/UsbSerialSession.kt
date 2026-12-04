@@ -295,7 +295,7 @@ class UsbSerialSession(
         manager.stop()
         resources.third?.interrupt()
         closePort(resources.first, resources.second)
-        listener.onConnectionError(error)
+        runCatching { listener.onConnectionError(error) }
     }
 
     @Synchronized
