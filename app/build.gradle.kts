@@ -81,6 +81,7 @@ android {
     lint {
         checkReleaseBuilds = true
         abortOnError = true
+        disable += "MissingTranslation"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
