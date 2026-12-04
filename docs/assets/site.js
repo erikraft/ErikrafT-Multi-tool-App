@@ -1,12 +1,9 @@
 /* ErikrafT Multi-tool anti-self-XSS notice. */
 (() => {
-  const helpUrl = new URL("selfxss.html", window.location.href).href;
-  console.warn("%cPARE! / STOP!", "background:#b42318;color:#fff;font-weight:800;padding:4px 8px;border-radius:3px;");
-  console.warn(
-    "O Console do navegador é uma ferramenta de desenvolvimento. Não cole códigos enviados por terceiros para desbloquear funções, corrigir erros ou validar contas. ErikrafT nunca solicitará que você cole scripts ou comandos aqui.\n" +
-    "The browser console is a developer tool. Never paste code provided by someone else to unlock features, fix errors, or verify accounts. ErikrafT will never ask you to paste scripts or commands here.\n" +
-    "Saiba mais / Learn more: " + helpUrl
-  );
+  console.log("%cEspere!", "color: #ff5252; font-size: 2rem; font-weight: 700; font-family: monospace;");
+  console.log("%cO Console do navegador é uma ferramenta de desenvolvimento. Não cole códigos enviados por terceiros para desbloquear funções, corrigir erros ou validar contas.", "color: #757575; font-size: 0.875rem; line-height: 1.6; max-width: 60ch;");
+  console.log("%cErikrafT nunca solicitará que você cole scripts ou comandos aqui.", "color: #cccccc; font-size: 0.875rem; line-height: 1.6; max-width: 60ch;");
+  console.log("%cSaiba mais / Learn more: https://tool.erikraft.com/selfxss.html", "color: #4da3ff; font-size: 0.875rem; text-decoration: underline;");
 })();
 
 const translations = {
@@ -408,9 +405,12 @@ function applyLanguage(language) {
   if (languageLabel) languageLabel.textContent = language === "en" ? "EN" : "PT";
   if (languageButton) languageButton.setAttribute("aria-label", dictionary.languageAction);
 
-  document.title = page === "docs" ? dictionary.docsPageTitle : dictionary.homeTitle;
+  if (page === "docs") document.title = dictionary.docsPageTitle;
+  else if (page === "home") document.title = dictionary.homeTitle;
   const description = document.querySelector('meta[name="description"]');
-  if (description) description.setAttribute("content", page === "docs" ? dictionary.docsDescription : dictionary.homeDescription);
+  if (description && (page === "docs" || page === "home")) {
+    description.setAttribute("content", page === "docs" ? dictionary.docsDescription : dictionary.homeDescription);
+  }
 
   if (searchInput) filterDocumentation(searchInput.value);
 }
