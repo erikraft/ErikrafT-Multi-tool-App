@@ -128,8 +128,10 @@ fun SettingsScreen(spamViewModel: SpamViewModel, dolphyViewModel: DolphyViewMode
                             }
                             SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                                 listOf(
+                                    stringResource(R.string.language_system) to "system",
+                                    stringResource(R.string.language_portuguese_brazil) to "pt-BR",
+                                    stringResource(R.string.language_english) to "en",
                                     stringResource(R.string.language_russian) to "ru",
-                                    "English" to "en",
                                 ).forEachIndexed { index, (label, language) ->
                                     SegmentedButton(
                                         selected = appLanguage == language,
@@ -137,8 +139,8 @@ fun SettingsScreen(spamViewModel: SpamViewModel, dolphyViewModel: DolphyViewMode
                                             spamViewModel.setAppLanguage(language)
                                             applyInAppLocale(context)
                                         },
-                                        shape = SegmentedButtonDefaults.itemShape(index, 2),
-                                        label = { Text(label) },
+                                        shape = SegmentedButtonDefaults.itemShape(index, 4),
+                                        label = { Text(label, maxLines = 1) },
                                     )
                                 }
                             }
