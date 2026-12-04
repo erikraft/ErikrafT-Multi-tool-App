@@ -8,6 +8,7 @@ import com.hoho.android.usbserial.driver.UsbSerialPort
 import com.hoho.android.usbserial.driver.UsbSerialProber
 import com.hoho.android.usbserial.util.SerialInputOutputManager
 import java.io.IOException
+import java.nio.BufferOverflowException
 
 data class UsbSerialSettings(
     val baudRate: Int = 115200,
@@ -44,6 +45,7 @@ data class UsbSerialSettings(
         const val MIN_DATA_BITS = 5
         const val MAX_DATA_BITS = 8
         const val MAX_WRITE_BYTES = 4096
+        const val MAX_PENDING_WRITE_BYTES = 16 * 1024
     }
 }
 
@@ -135,6 +137,7 @@ class UsbSerialSession(
                     listener.onConnectionError(error)
                 }
             })
+            manager.setWriteBufferSize(UsbSerialSettings.MAX_PENDING_WRITE_BYTES)
             manager.start()
 
             activePort = port
@@ -151,17 +154,22 @@ class UsbSerialSession(
     }
 
     @Synchronized
+    @Throws(IOException::class)
     fun write(bytes: ByteArray) {
         require(bytes.isNotEmpty()) { "Serial data must not be empty." }
         require(bytes.size <= UsbSerialSettings.MAX_WRITE_BYTES) {
             "A single serial write cannot exceed ${UsbSerialSettings.MAX_WRITE_BYTES} bytes."
         }
         val manager = ioManager ?: throw IllegalStateException("No USB-Serial session is connected.")
-        manager.writeAsync(bytes.copyOf())
+        try {
+            manager.writeAsync(bytes.copyOf())
+        } catch (error: BufferOverflowException) {
+            throw IOException("The USB-Serial transmit queue is full. Wait for pending data to drain.", error)
+        }
     }
 
     @Synchronized
-    fun isConnected(): Boolean = activePort != null && activeConnection != null
+    fun isConnected(): Boolean = ioManager?.getState() == SerialInputOutputManager.State.RUNNING
 
     @Synchronized
     override fun close() {
