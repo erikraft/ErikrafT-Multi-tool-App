@@ -405,11 +405,12 @@ function applyLanguage(language) {
   if (languageLabel) languageLabel.textContent = language === "en" ? "EN" : "PT";
   if (languageButton) languageButton.setAttribute("aria-label", dictionary.languageAction);
 
-  if (page === "docs") document.title = dictionary.docsPageTitle;
-  else if (page === "home") document.title = dictionary.homeTitle;
   const description = document.querySelector('meta[name="description"]');
-  if (description && (page === "docs" || page === "home")) {
-    description.setAttribute("content", page === "docs" ? dictionary.docsDescription : dictionary.homeDescription);
+  if (page === "docs" || page === "home") {
+    document.title = page === "docs" ? dictionary.docsPageTitle : dictionary.homeTitle;
+    if (description) {
+      description.setAttribute("content", page === "docs" ? dictionary.docsDescription : dictionary.homeDescription);
+    }
   }
 
   if (searchInput) filterDocumentation(searchInput.value);
