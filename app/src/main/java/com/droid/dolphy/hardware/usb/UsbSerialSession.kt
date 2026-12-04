@@ -8,7 +8,9 @@ import com.hoho.android.usbserial.driver.UsbSerialPort
 import com.hoho.android.usbserial.driver.UsbSerialProber
 import com.hoho.android.usbserial.util.SerialInputOutputManager
 import java.io.IOException
-import java.nio.BufferOverflowException
+import java.util.ArrayDeque
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 
 data class UsbSerialSettings(
     val baudRate: Int = 115200,
@@ -45,7 +47,7 @@ data class UsbSerialSettings(
         const val MIN_DATA_BITS = 5
         const val MAX_DATA_BITS = 8
         const val MAX_WRITE_BYTES = 4096
-        const val MAX_PENDING_WRITE_BYTES = 16 * 1024
+        const val MAX_PENDING_WRITE_BYTES = 4096
     }
 }
 
@@ -63,12 +65,67 @@ interface UsbSerialSessionListener {
     fun onConnectionError(error: Exception)
 }
 
+/** Raised when accepting a write would exceed the session's aggregate pending-byte limit. */
+class UsbSerialWriteQueueFullException(capacityBytes: Int) :
+    IOException("The USB-Serial transmit queue is full. Pending data is limited to $capacityBytes bytes.")
+
+/**
+ * Thread-safe, byte-bounded queue. The pending count includes both queued payloads and the
+ * payload currently being written, and is released only after the port write completes.
+ */
+internal class BoundedWriteQueue(private val capacityBytes: Int) {
+    private val lock = ReentrantLock()
+    private val notEmpty = lock.newCondition()
+    private val queue = ArrayDeque<ByteArray>()
+    private var pendingBytes = 0
+    private var closed = false
+
+    init {
+        require(capacityBytes > 0) { "Queue capacity must be positive." }
+    }
+
+    val pendingByteCount: Int
+        get() = lock.withLock { pendingBytes }
+
+    fun offer(bytes: ByteArray): Boolean = lock.withLock {
+        if (closed || bytes.isEmpty() || bytes.size > capacityBytes - pendingBytes) {
+            return@withLock false
+        }
+
+        val payload = bytes.copyOf()
+        queue.addLast(payload)
+        pendingBytes += payload.size
+        notEmpty.signal()
+        true
+    }
+
+    @Throws(InterruptedException::class)
+    fun take(): ByteArray? = lock.withLock {
+        while (queue.isEmpty() && !closed) {
+            notEmpty.await()
+        }
+        if (closed) null else queue.removeFirst()
+    }
+
+    fun complete(byteCount: Int) = lock.withLock {
+        require(byteCount >= 0) { "Completed byte count cannot be negative." }
+        pendingBytes = (pendingBytes - byteCount).coerceAtLeast(0)
+    }
+
+    fun close() = lock.withLock {
+        closed = true
+        queue.clear()
+        pendingBytes = 0
+        notEmpty.signalAll()
+    }
+}
+
 /**
  * USB Host serial transport for supported Arduino boards and USB-UART bridges.
  *
  * The caller must request Android's per-device USB permission before connect().
- * Listener callbacks run on the serial I/O worker thread. DTR/RTS are not changed
- * automatically because doing so can reset or change the state of development boards.
+ * Listener callbacks run on worker threads. This session does not explicitly toggle DTR/RTS;
+ * driver initialization while opening a port may change those lines and potentially reset a board.
  */
 class UsbSerialSession(
     context: Context,
@@ -81,6 +138,8 @@ class UsbSerialSession(
     private var activePort: UsbSerialPort? = null
     private var activeConnection: UsbDeviceConnection? = null
     private var ioManager: SerialInputOutputManager? = null
+    private var pendingWriteQueue: BoundedWriteQueue? = null
+    private var writeWorker: Thread? = null
 
     @Synchronized
     fun discoverSupportedDevices(): List<UsbSerialDeviceInfo> {
@@ -120,6 +179,7 @@ class UsbSerialSession(
         val connection = usbManager.openDevice(attachedDevice)
             ?: throw IOException("Android could not open the selected USB device.")
 
+        var manager: SerialInputOutputManager? = null
         try {
             port.open(connection)
             port.setParameters(
@@ -128,26 +188,44 @@ class UsbSerialSession(
                 settings.stopBits.libraryValue,
                 settings.parity.libraryValue
             )
-            val manager = SerialInputOutputManager(port, object : SerialInputOutputManager.Listener {
+
+            val queue = BoundedWriteQueue(UsbSerialSettings.MAX_PENDING_WRITE_BYTES)
+            lateinit var newManager: SerialInputOutputManager
+            newManager = SerialInputOutputManager(port, object : SerialInputOutputManager.Listener {
                 override fun onNewData(data: ByteArray) {
                     listener.onBytesReceived(data.copyOf())
                 }
 
                 override fun onRunError(error: Exception) {
-                    listener.onConnectionError(error)
+                    handleRunError(newManager, error)
                 }
             })
-            manager.setWriteBufferSize(UsbSerialSettings.MAX_PENDING_WRITE_BYTES)
-            manager.start()
-
+            // Publish the session before starting worker threads so an early error callback can
+            // identify and invalidate this exact manager.
+            manager = newManager
             activePort = port
             activeConnection = connection
-            ioManager = manager
+            ioManager = newManager
+            pendingWriteQueue = queue
+
+            // The library's writeAsync buffer has no completion callback. Writes therefore use
+            // our own byte-bounded queue and a single port writer instead of that internal buffer.
+            newManager.start()
+            if (newManager.getState() != SerialInputOutputManager.State.RUNNING) {
+                throw IOException("The USB-Serial I/O manager did not enter the running state.")
+            }
+
+            val worker = Thread(
+                { runWriteLoop(newManager, port, queue) },
+                "UsbSerialSession_write"
+            )
+            writeWorker = worker
+            worker.start()
         } catch (error: Exception) {
-            try {
-                port.close()
-            } catch (_: Exception) {
-                connection.close()
+            if (manager != null) {
+                close()
+            } else {
+                closePort(port, connection)
             }
             throw error
         }
@@ -160,12 +238,63 @@ class UsbSerialSession(
         require(bytes.size <= UsbSerialSettings.MAX_WRITE_BYTES) {
             "A single serial write cannot exceed ${UsbSerialSettings.MAX_WRITE_BYTES} bytes."
         }
+
         val manager = ioManager ?: throw IllegalStateException("No USB-Serial session is connected.")
-        try {
-            manager.writeAsync(bytes.copyOf())
-        } catch (error: BufferOverflowException) {
-            throw IOException("The USB-Serial transmit queue is full. Wait for pending data to drain.", error)
+        if (manager.getState() != SerialInputOutputManager.State.RUNNING) {
+            throw IllegalStateException("The USB-Serial session is not running.")
         }
+
+        val queue = pendingWriteQueue ?: throw IllegalStateException("The USB-Serial session is not accepting writes.")
+        if (!queue.offer(bytes)) {
+            throw UsbSerialWriteQueueFullException(UsbSerialSettings.MAX_PENDING_WRITE_BYTES)
+        }
+    }
+
+    private fun runWriteLoop(
+        manager: SerialInputOutputManager,
+        port: UsbSerialPort,
+        queue: BoundedWriteQueue
+    ) {
+        while (!Thread.currentThread().isInterrupted) {
+            val bytes = try {
+                queue.take()
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+                return
+            } ?: return
+
+            try {
+                val isActive = synchronized(this) { ioManager === manager }
+                if (!isActive) return
+                port.write(bytes, 0)
+            } catch (error: Exception) {
+                handleRunError(manager, error)
+                return
+            } finally {
+                queue.complete(bytes.size)
+            }
+        }
+    }
+
+    private fun handleRunError(manager: SerialInputOutputManager, error: Exception) {
+        val resources = synchronized(this) {
+            // A delayed callback from a previous manager must not tear down a replacement session.
+            if (ioManager !== manager) return
+
+            val failedResources = Triple(activePort, activeConnection, writeWorker)
+            ioManager = null
+            activePort = null
+            activeConnection = null
+            pendingWriteQueue?.close()
+            pendingWriteQueue = null
+            writeWorker = null
+            failedResources
+        }
+
+        manager.stop()
+        resources.third?.interrupt()
+        closePort(resources.first, resources.second)
+        listener.onConnectionError(error)
     }
 
     @Synchronized
@@ -176,12 +305,22 @@ class UsbSerialSession(
         val manager = ioManager
         val port = activePort
         val connection = activeConnection
+        val queue = pendingWriteQueue
+        val worker = writeWorker
 
         ioManager = null
         activePort = null
         activeConnection = null
+        pendingWriteQueue = null
+        writeWorker = null
 
+        queue?.close()
         manager?.stop()
+        worker?.interrupt()
+        closePort(port, connection)
+    }
+
+    private fun closePort(port: UsbSerialPort?, connection: UsbDeviceConnection?) {
         try {
             port?.close()
         } catch (_: Exception) {
