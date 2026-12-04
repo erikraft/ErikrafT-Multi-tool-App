@@ -10,10 +10,10 @@ The transport provides:
 - Discovery of attached devices recognized by the bundled drivers.
 - Explicit use of Android's per-device USB permission before opening a device.
 - Typed baud-rate, data-bit, stop-bit and parity settings with bounded values.
-- A bounded 4 KiB write operation, a 16 KiB pending transmit queue and asynchronous receive callbacks. Queue saturation returns an I/O error so callers can apply backpressure.
+- A 4 KiB maximum per write and a 4 KiB aggregate pending-write limit, including the payload currently being transmitted. Writes are serialized on a dedicated worker; attempts that exceed the remaining capacity fail with UsbSerialWriteQueueFullException so callers can apply backpressure.
 - Explicit session shutdown and error callbacks.
 
-This is a transport foundation, not a complete Arduino IDE, sketch uploader, firmware flasher or board-specific control panel. A board module must still implement and validate its own protocol, command schema, response framing, timeout policy and recovery behavior. Receive callbacks run on the serial worker thread and must be dispatched to the main thread before updating Compose UI. DTR/RTS are not toggled automatically because some boards reset when those lines change.
+This is a transport foundation, not a complete Arduino IDE, sketch uploader, firmware flasher or board-specific control panel. A board module must still implement and validate its own protocol, command schema, response framing, timeout policy and recovery behavior. Receive callbacks run on the serial worker thread and must be dispatched to the main thread before updating Compose UI. The session does not explicitly toggle DTR/RTS. However, driver initialization while opening a port may change these lines and potentially reset a board.
 
 ## Flipper Zero and Flipper ecosystem
 
