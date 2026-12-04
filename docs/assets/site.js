@@ -380,7 +380,7 @@ let currentLanguage = localStorage.getItem("erikraft-site-language") === "en" ? 
 function applyLanguage(language) {
   currentLanguage = language;
   const dictionary = translations[language];
-  document.documentElement.lang = language;
+  if (page === "home" || page === "docs") document.documentElement.lang = language;
 
   document.querySelectorAll("[data-i18n]").forEach((element) => {
     const translation = dictionary[element.dataset.i18n];
