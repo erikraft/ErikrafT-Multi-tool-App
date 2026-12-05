@@ -94,6 +94,7 @@ fun functionDestinationSections(): List<Pair<String, List<FunctionDestination>>>
         ) else emptyList()
         sections += OtherSections.BLUETOOTH to (bleSpamCards + listOf(
             FunctionDestination(Icons.Default.BluetoothAudio, audioScanTitle, audioScanDesc, "other/audio_scanner", OtherSections.BLUETOOTH),
+            FunctionDestination(Icons.Default.Share, stringResource(R.string.ble_contact_share_title), stringResource(R.string.ble_contact_share_description), "other/ble_contact_share", OtherSections.BLUETOOTH),
             FunctionDestination(Icons.Default.ElectricScooter, scooterTitle, scooterDesc, "other/scooter_hack", OtherSections.BLUETOOTH),
             FunctionDestination(Icons.Default.Bluetooth, "NRF Scanner", nrfDesc, "other/nrf_scanner", OtherSections.BLUETOOTH),
             FunctionDestination(Icons.Default.Chat, "ErikrafT Chat", chatDesc, "other/dolphy_chat_global", OtherSections.BLUETOOTH),
@@ -106,6 +107,7 @@ fun functionDestinationSections(): List<Pair<String, List<FunctionDestination>>>
             FunctionDestination(Icons.Filled.WifiOff, "WI-FI Attacks", netHubDesc, "other/network_diagnostic_hub", OtherSections.OTHER),
             FunctionDestination(Icons.Default.Cast, tvCastTitle, tvCastDesc, "other/smarttv_cast", OtherSections.OTHER),
             FunctionDestination(Icons.Default.Router, lanTitle, lanDesc, "other/lan_scanner", OtherSections.OTHER),
+            FunctionDestination(Icons.Default.Memory, stringResource(R.string.hardware_bridge_title), stringResource(R.string.hardware_bridge_description), "other/hardware_bridge", OtherSections.OTHER),
         ) + plugins(OtherSections.OTHER)
 
         val pluginSection = plugins(OtherSections.PLUGINS)
