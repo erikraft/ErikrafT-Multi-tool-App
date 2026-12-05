@@ -5,6 +5,7 @@ internal data class BleContact(
     val displayName: String,
     val phoneNumber: String? = null,
     val emailAddress: String? = null,
+    val websiteUrl: String? = null,
 )
 
 /**
@@ -19,10 +20,12 @@ internal object BleContactPayload {
             ?: throw IllegalArgumentException("A valid contact name is required")
         val phone = contact.phoneNumber?.let { normalizeOptionalField(it, MAX_PHONE_LENGTH) }
         val email = contact.emailAddress?.let { normalizeOptionalField(it, MAX_EMAIL_LENGTH) }
+        val website = contact.websiteUrl?.let { normalizeOptionalField(it, MAX_WEBSITE_LENGTH) }
         require(phone != null || email != null) {
             "At least one phone number or email address is required"
         }
         require(email == null || EMAIL_PATTERN.matches(email)) { "Invalid email address" }
+        require(website == null || isValidWebsite(website)) { "Website must be an absolute HTTP(S) URL" }
         require(phone == null || PHONE_PATTERN.matches(phone)) { "Invalid phone number" }
 
         val vCard = buildString {
@@ -31,6 +34,7 @@ internal object BleContactPayload {
             append("FN:${escapeVCard(name)}\r\n")
             phone?.let { append("TEL;TYPE=CELL:${escapeVCard(it)}\r\n") }
             email?.let { append("EMAIL:${escapeVCard(it)}\r\n") }
+            website?.let { append("URL:${escapeVCard(it)}\r\n") }
             append("END:VCARD\r\n")
         }
         val bytes = vCard.toByteArray(Charsets.UTF_8)
@@ -59,6 +63,12 @@ internal object BleContactPayload {
     private const val MAX_NAME_LENGTH = 80
     private const val MAX_PHONE_LENGTH = 32
     private const val MAX_EMAIL_LENGTH = 254
+    private const val MAX_WEBSITE_LENGTH = 2_048
+
+    private fun isValidWebsite(value: String): Boolean = runCatching {
+        val uri = java.net.URI(value)
+        uri.scheme?.lowercase() in setOf("http", "https") && !uri.host.isNullOrBlank() && uri.userInfo == null
+    }.getOrDefault(false)
     private val PHONE_PATTERN = Regex("^\\+?[0-9(). -]{3,32}$")
     private val EMAIL_PATTERN = Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
 }
