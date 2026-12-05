@@ -1390,7 +1390,7 @@
     <string name="backup_restore_confirm_message">Восстановление заменит текущие настройки приложения, локальные базы данных, плагины и сохранённые файлы. Отменить это действие в приложении нельзя. Сначала создайте резервную копию текущих данных, если хотите их сохранить.</string>
     <string name="backup_restore_confirm_import">Восстановить</string>
     <string name="backup_restore_cancel">Отмена</string>
-    <string name="backup_restore_import_success">Резервная копия восстановлена (файлов: %1$d). Закройте и снова откройте приложение, чтобы загрузить данные.</string>
+    <string name="backup_restore_import_success">Резервная копия подготовлена (файлов: %1$d). Закройте и снова откройте приложение, чтобы применить восстановленные данные.</string>
     <string name="backup_restore_close_app">Закрыть приложение</string>
     <string name="settings_music_theme">Тематическая музыка приложения</string>
     <string name="settings_music_theme_summary">Воспроизводить тему в цикле, пока приложение открыто. По умолчанию выключено.</string>

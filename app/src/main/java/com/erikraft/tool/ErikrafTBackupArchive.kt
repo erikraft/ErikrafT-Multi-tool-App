@@ -13,9 +13,18 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.security.MessageDigest
 import java.util.UUID
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
+
+internal data class RestoreProcessState(
+    val isRunning: Boolean = false,
+    val restartRequired: Boolean = false,
+    val restoredFileCount: Int = 0,
+)
 
 internal object ErikrafTBackupArchive {
     const val MIME_TYPE = "application/x-erikraft-backup"
@@ -28,6 +37,13 @@ internal object ErikrafTBackupArchive {
     private const val MAX_MANIFEST_BYTES = 4L * 1024L * 1024L
     private const val MAX_FILE_BYTES = 512L * 1024L * 1024L
     private const val MAX_TOTAL_BYTES = 2L * 1024L * 1024L * 1024L
+    private const val TRANSACTION_DIRECTORY = ".erikraft-restore-transaction"
+    private const val JOURNAL_FILE = "journal.json"
+    private const val JOURNAL_FORMAT = "erikraft-restore-transaction"
+    private const val JOURNAL_VERSION = 1
+    private val restoreStateLock = Any()
+    private val _restoreProcessState = MutableStateFlow(RestoreProcessState())
+    val restoreProcessState: StateFlow<RestoreProcessState> = _restoreProcessState.asStateFlow()
     private val dataDirectories = listOf("files", "databases", "shared_prefs", "no_backup")
 
     data class BackupSummary(val fileCount: Int, val totalBytes: Long)
@@ -49,6 +65,9 @@ internal object ErikrafTBackupArchive {
     }
 
     fun createBackup(context: Context, destination: Uri): BackupSummary {
+        if (_restoreProcessState.value.isRunning || _restoreProcessState.value.restartRequired) {
+            throw IOException("A restore is active or waiting for the app to restart.")
+        }
         val files = collectFiles(context)
         val manifestEntries = JSONArray()
         var totalBytes = 0L
@@ -73,6 +92,11 @@ internal object ErikrafTBackupArchive {
             .put("app_version", BuildConfig.VERSION_NAME)
             .put("created_at_epoch_ms", System.currentTimeMillis())
             .put("files", manifestEntries)
+
+        val manifestBytes = manifest.toString().toByteArray(Charsets.UTF_8)
+        if (manifestBytes.size.toLong() > MAX_MANIFEST_BYTES) {
+            throw IOException("The backup manifest is larger than the supported limit.")
+        }
 
         val output = context.contentResolver.openOutputStream(destination, "w")
             ?: throw IOException("The selected destination cannot be written.")
@@ -102,23 +126,41 @@ internal object ErikrafTBackupArchive {
             }
 
             zip.putNextEntry(ZipEntry(MANIFEST_ENTRY))
-            zip.write(manifest.toString().toByteArray(Charsets.UTF_8))
+            zip.write(manifestBytes)
             zip.closeEntry()
         }
 
         return BackupSummary(files.size, totalBytes)
     }
 
+
     fun restoreBackup(context: Context, source: Uri): BackupSummary {
-        val stagingRoot = File(context.cacheDir, "erikraft-restore-" + UUID.randomUUID())
-        val stagedData = File(stagingRoot, "new")
-        val previousData = File(stagingRoot, "previous")
-        if (!stagedData.mkdirs() || !previousData.mkdirs()) {
-            throw IOException("Could not create a private restore workspace.")
+        synchronized(restoreStateLock) {
+            if (_restoreProcessState.value.isRunning || _restoreProcessState.value.restartRequired) {
+                throw IOException("Another restore is active or waiting for the app to restart.")
+            }
+            _restoreProcessState.value = RestoreProcessState(isRunning = true)
         }
 
-        var preserveStaging = false
+        // Prepare the complete transaction in durable app-private storage. The current
+        // process keeps using its existing SharedPreferences and Room owners; the root
+        // swap is performed on the next startup before any owner can read or write them.
+        val transactionRoot = File(context.dataDir, TRANSACTION_DIRECTORY)
+        val journalFile = File(transactionRoot, JOURNAL_FILE)
+        var stagedFileCount = 0
         try {
+            if (journalFile.exists()) {
+                throw IOException("A previous restore is waiting for the app to restart.")
+            }
+            if (transactionRoot.exists() && !transactionRoot.deleteRecursively()) {
+                throw IOException("Could not clear an earlier restore workspace.")
+            }
+
+            val stagedData = File(transactionRoot, "new")
+            val previousData = File(transactionRoot, "previous")
+            if (!stagedData.mkdirs() || !previousData.mkdirs()) {
+                throw IOException("Could not create a private restore workspace.")
+            }
             dataDirectories.forEach { name ->
                 if (!File(stagedData, name).mkdirs()) {
                     throw IOException("Could not prepare the restore workspace.")
@@ -191,59 +233,157 @@ internal object ErikrafTBackupArchive {
 
             val backupManifest = manifest ?: throw IOException("This file is not an ErikrafT backup.")
             validateManifest(context, backupManifest, extracted, totalBytes)
+            stagedFileCount = extracted.size
 
-            try {
-                val backedUpRoots = mutableListOf<String>()
-                val installedRoots = mutableListOf<String>()
-                try {
-                    dataDirectories.forEach { name ->
-                        val current = File(context.dataDir, name)
-                        val staged = File(stagedData, name)
-                        val previous = File(previousData, name)
+            val rootJournal = JSONArray()
+            dataDirectories.forEach { name ->
+                rootJournal.put(
+                    JSONObject()
+                        .put("name", name)
+                        .put("had_current", File(context.dataDir, name).exists())
+                )
+            }
+            val journal = JSONObject()
+                .put("format", JOURNAL_FORMAT)
+                .put("version", JOURNAL_VERSION)
+                .put("roots", rootJournal)
+            writeJournalAtomically(journalFile, journal.toString().toByteArray(Charsets.UTF_8))
 
-                        if (current.exists()) {
-                            if (!current.renameTo(previous)) {
-                                throw IOException("Could not safely stage the current app data.")
-                            }
-                            backedUpRoots.add(name)
-                        }
-                        if (!staged.renameTo(current)) {
-                            throw IOException("Could not install restored app data.")
-                        }
-                        installedRoots.add(name)
-                    }
-                } catch (failure: Exception) {
-                    val rollbackErrors = mutableListOf<String>()
-                    installedRoots.asReversed().forEach { name ->
-                        val current = File(context.dataDir, name)
-                        if (current.exists() && !current.deleteRecursively()) {
-                            rollbackErrors.add("Could not remove partially restored " + name)
-                        }
-                    }
-                    backedUpRoots.asReversed().forEach { name ->
-                        val current = File(context.dataDir, name)
-                        val previous = File(previousData, name)
-                        if (previous.exists() && !previous.renameTo(current)) {
-                            rollbackErrors.add("Could not restore previous " + name)
-                        }
-                    }
-                    if (rollbackErrors.isNotEmpty()) {
-                        preserveStaging = true
-                        throw IOException(
-                            "Restore failed and rollback was incomplete. Recovery data was retained in app cache: " +
-                                rollbackErrors.joinToString("; "),
-                            failure
-                        )
-                    }
-                    throw failure
+            synchronized(restoreStateLock) {
+                _restoreProcessState.value = RestoreProcessState(
+                    restartRequired = true,
+                    restoredFileCount = stagedFileCount,
+                )
+            }
+            return BackupSummary(stagedFileCount, totalBytes)
+        } finally {
+            val pendingJournal = journalFile.isFile
+            if (!pendingJournal && transactionRoot.exists()) {
+                transactionRoot.deleteRecursively()
+            }
+            synchronized(restoreStateLock) {
+                _restoreProcessState.value = if (pendingJournal) {
+                    RestoreProcessState(restartRequired = true, restoredFileCount = stagedFileCount)
+                } else {
+                    RestoreProcessState()
                 }
+            }
+        }
+    }
+
+    /**
+     * Completes the committed restore before app components access preferences or databases.
+     * The journal is stored beside the four roots (never in cacheDir) and each rename is
+     * idempotent, so startup can resume after termination between any pair of operations.
+     */
+    @Synchronized
+    fun recoverPendingRestore(context: Context) {
+        val transactionRoot = File(context.dataDir, TRANSACTION_DIRECTORY)
+        val journalFile = File(transactionRoot, JOURNAL_FILE)
+        if (!journalFile.isFile) {
+            if (transactionRoot.exists() && !transactionRoot.deleteRecursively()) {
+                throw IOException("Could not remove an incomplete restore workspace.")
+            }
+            return
+        }
+
+        val journal = try {
+            JSONObject(journalFile.readText(Charsets.UTF_8))
+        } catch (failure: Exception) {
+            throw IOException("The pending restore journal is unreadable; app data was not opened.", failure)
+        }
+        if (journal.optString("format") != JOURNAL_FORMAT ||
+            journal.optInt("version", -1) != JOURNAL_VERSION
+        ) {
+            throw IOException("The pending restore journal has an unsupported format.")
+        }
+
+        val roots = journal.optJSONArray("roots")
+            ?: throw IOException("The pending restore journal is missing its root list.")
+        if (roots.length() != dataDirectories.size) {
+            throw IOException("The pending restore journal does not list all app data roots.")
+        }
+        val states = linkedMapOf<String, Boolean>()
+        for (index in 0 until roots.length()) {
+            val root = roots.optJSONObject(index)
+                ?: throw IOException("The pending restore journal contains an invalid root.")
+            val name = root.optString("name")
+            if (name !in dataDirectories || !root.has("had_current")) {
+                throw IOException("The pending restore journal contains an unknown root.")
+            }
+            val hadCurrent = try {
+                root.getBoolean("had_current")
             } catch (failure: Exception) {
-                throw failure
+                throw IOException("The pending restore journal contains an invalid root state.", failure)
+            }
+            if (states.put(name, hadCurrent) != null) {
+                throw IOException("The pending restore journal contains duplicate roots.")
+            }
+        }
+        if (states.keys != dataDirectories.toSet()) {
+            throw IOException("The pending restore journal is incomplete.")
+        }
+
+        val stagedData = File(transactionRoot, "new")
+        val previousData = File(transactionRoot, "previous")
+        dataDirectories.forEach { name ->
+            completeStagedRoot(
+                current = File(context.dataDir, name),
+                staged = File(stagedData, name),
+                previous = File(previousData, name),
+                hadCurrent = states.getValue(name),
+            )
+        }
+        if (dataDirectories.any { !File(context.dataDir, it).isDirectory }) {
+            throw IOException("The restore did not install all app data roots.")
+        }
+
+        // If cleanup is interrupted, a remaining journal is harmless: a later startup
+        // recognizes the installed roots and retries cleanup.
+        transactionRoot.deleteRecursively()
+    }
+
+    internal fun completeStagedRoot(
+        current: File,
+        staged: File,
+        previous: File,
+        hadCurrent: Boolean,
+    ) {
+        if (staged.exists()) {
+            if (!staged.isDirectory) {
+                throw IOException("A staged restore root is not a directory.")
+            }
+            if (current.exists()) {
+                if (!hadCurrent || previous.exists()) {
+                    throw IOException("The restore journal conflicts with the current app data.")
+                }
+                if (!current.renameTo(previous)) {
+                    throw IOException("Could not preserve the previous app data before restore.")
+                }
+            } else if (hadCurrent && !previous.exists()) {
+                throw IOException("The previous app data is missing; restore was stopped safely.")
             }
 
-            return BackupSummary(extracted.size, totalBytes)
-        } finally {
-            if (!preserveStaging) stagingRoot.deleteRecursively()
+            if (!staged.renameTo(current)) {
+                throw IOException("Could not install a restored app data directory.")
+            }
+        } else if (!current.isDirectory) {
+            throw IOException("A restored app data directory is missing.")
+        }
+    }
+
+    private fun writeJournalAtomically(journalFile: File, bytes: ByteArray) {
+        val temporary = File(journalFile.parentFile, JOURNAL_FILE + ".tmp")
+        if (temporary.exists() && !temporary.delete()) {
+            throw IOException("Could not prepare the restore journal.")
+        }
+        FileOutputStream(temporary).use { output ->
+            output.write(bytes)
+            output.fd.sync()
+        }
+        if (!temporary.renameTo(journalFile)) {
+            temporary.delete()
+            throw IOException("Could not persist the restore recovery journal.")
         }
     }
 

@@ -150,7 +150,7 @@
     <string name="backup_restore_confirm_message">A restauração substitui as configurações atuais, bancos de dados locais, plugins e arquivos salvos do aplicativo. Não é possível desfazer isso pelo aplicativo. Crie um backup dos dados atuais antes, caso queira preservá-los.</string>
     <string name="backup_restore_confirm_import">Restaurar backup</string>
     <string name="backup_restore_cancel">Cancelar</string>
-    <string name="backup_restore_import_success">Backup restaurado (%1$d arquivos). Feche e abra o aplicativo novamente para carregar os dados restaurados.</string>
+    <string name="backup_restore_import_success">Backup preparado (%1$d arquivos). Feche e abra o aplicativo novamente para aplicar os dados restaurados.</string>
     <string name="backup_restore_close_app">Fechar aplicativo agora</string>
     <string name="settings_music_theme">Música tema do app</string>
     <string name="settings_music_theme_summary">Toca a música tema em loop enquanto o aplicativo estiver aberto. Desativada por padrão.</string>

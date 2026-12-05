@@ -1487,7 +1487,7 @@
     <string name="backup_restore_confirm_message">Restoring replaces the current app settings, local databases, plugins and saved files. This cannot be undone inside the app. Create a backup of current data first if you need it.</string>
     <string name="backup_restore_confirm_import">Restore backup</string>
     <string name="backup_restore_cancel">Cancel</string>
-    <string name="backup_restore_import_success">Backup restored (%1$d files). Close and reopen the app to reload the restored data.</string>
+    <string name="backup_restore_import_success">Backup prepared (%1$d files). Close and reopen the app to apply the restored data.</string>
     <string name="backup_restore_close_app">Close app now</string>
     <string name="settings_music_theme">App theme music</string>
     <string name="settings_music_theme_summary">Play the theme music on loop while the app is open. Off by default.</string>

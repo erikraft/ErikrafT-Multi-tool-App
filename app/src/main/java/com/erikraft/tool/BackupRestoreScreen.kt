@@ -5,6 +5,7 @@ package com.erikraft.tool
 import android.app.Activity
 import android.net.Uri
 import android.os.Process
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +18,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Backup
@@ -33,6 +36,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,18 +66,20 @@ fun BackupRestoreScreen(
     val scope = rememberCoroutineScope()
     var selectedImportUri by remember { mutableStateOf<Uri?>(null) }
     var showImportConfirmation by remember { mutableStateOf(false) }
-    var isWorking by remember { mutableStateOf(false) }
+    var isExporting by remember { mutableStateOf(false) }
+    val restoreState by ErikrafTBackupArchive.restoreProcessState.collectAsState()
+    val isWorking = isExporting || restoreState.isRunning
+    val restartRequired = restoreState.restartRequired
+    BackHandler(enabled = isWorking || restartRequired) { }
     var statusMessage by remember { mutableStateOf<String?>(null) }
-    var importCompleted by remember { mutableStateOf(false) }
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument(ErikrafTBackupArchive.MIME_TYPE)
     ) { uri ->
         if (uri != null) {
             scope.launch {
-                isWorking = true
+                isExporting = true
                 statusMessage = null
-                importCompleted = false
                 runCatching {
                     withContext(Dispatchers.IO) {
                         ErikrafTBackupArchive.createBackup(context, uri)
@@ -86,7 +92,7 @@ fun BackupRestoreScreen(
                         error.localizedMessage ?: error.javaClass.simpleName
                     )
                 }
-                isWorking = false
+                isExporting = false
             }
         }
     }
@@ -111,14 +117,15 @@ fun BackupRestoreScreen(
         modifier = Modifier
             .fillMaxSize()
             .systemBarsPadding()
-            .padding(horizontal = 18.dp, vertical = 12.dp),
+            .padding(horizontal = 18.dp, vertical = 12.dp)
+            .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onBack, enabled = !isWorking) {
+            IconButton(onClick = onBack, enabled = !isWorking && !restartRequired) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
             }
             Text(
@@ -162,7 +169,7 @@ fun BackupRestoreScreen(
                         exportLauncher.launch("ErikrafT-" + timestamp + ErikrafTBackupArchive.FILE_EXTENSION)
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    enabled = !isWorking
+                    enabled = !isWorking && !restartRequired
                 ) {
                     Icon(Icons.Default.Backup, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
@@ -180,7 +187,7 @@ fun BackupRestoreScreen(
                         )
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    enabled = !isWorking
+                    enabled = !isWorking && !restartRequired
                 ) {
                     Icon(Icons.Default.FolderOpen, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
@@ -213,6 +220,17 @@ fun BackupRestoreScreen(
             }
         }
 
+        if (restartRequired && statusMessage == null) {
+            Text(
+                text = stringResource(
+                    R.string.backup_restore_import_success,
+                    restoreState.restoredFileCount
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+
         statusMessage?.let { message ->
             Text(
                 text = message,
@@ -221,7 +239,7 @@ fun BackupRestoreScreen(
             )
         }
 
-        if (importCompleted) {
+        if (restartRequired) {
             Button(
                 onClick = {
                     (context as? Activity)?.finishAffinity()
@@ -239,7 +257,7 @@ fun BackupRestoreScreen(
     if (showImportConfirmation) {
         AlertDialog(
             onDismissRequest = {
-                if (!isWorking) {
+                if (!isWorking && !restartRequired) {
                     showImportConfirmation = false
                     selectedImportUri = null
                 }
@@ -248,14 +266,12 @@ fun BackupRestoreScreen(
             text = { Text(stringResource(R.string.backup_restore_confirm_message)) },
             confirmButton = {
                 TextButton(
-                    enabled = !isWorking && selectedImportUri != null,
+                    enabled = !isWorking && !restartRequired && selectedImportUri != null,
                     onClick = {
                         val uri = selectedImportUri
                         showImportConfirmation = false
                         if (uri != null) {
                             scope.launch {
-                                isWorking = true
-                                importCompleted = false
                                 statusMessage = null
                                 runCatching {
                                     withContext(Dispatchers.IO) {
@@ -266,14 +282,12 @@ fun BackupRestoreScreen(
                                         R.string.backup_restore_import_success,
                                         summary.fileCount
                                     )
-                                    importCompleted = true
                                 }.onFailure { error ->
                                     statusMessage = context.getString(
                                         R.string.backup_restore_error,
                                         error.localizedMessage ?: error.javaClass.simpleName
                                     )
                                 }
-                                isWorking = false
                                 selectedImportUri = null
                             }
                         }
@@ -284,7 +298,7 @@ fun BackupRestoreScreen(
             },
             dismissButton = {
                 TextButton(
-                    enabled = !isWorking,
+                    enabled = !isWorking && !restartRequired,
                     onClick = {
                         showImportConfirmation = false
                         selectedImportUri = null
