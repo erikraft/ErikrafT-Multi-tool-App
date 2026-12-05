@@ -570,7 +570,7 @@ fun MainScaffold(
         if (currentRoute == route) return
         vibrate(context)
         screenNavController.navigate(route) {
-            popUpTo(screenNavController.graph.startDestinationId) {
+            popUpTo(homeRoute) {
                 saveState = true
             }
             launchSingleTop = true
