@@ -20,6 +20,13 @@ Arduino example commands: LED_ON, LED_OFF, READ_SENSOR, GET_STATUS. A compatible
 
 Flipper Zero commands are restricted to read-only CLI queries: help, device_info, power info, and storage info. Availability and output vary by firmware. This is not a universal Flipper firmware API and does not expose radio attack operations.
 
+Flipper One presents a Linux USB gadget console. The bridge maps a short allowlist of
+side-effect-free inspection commands (`UNAME`, `IP_ADDR`, `DISK`, `UPTIME`,
+`UPTIME_INFO`) to their Linux equivalents. It is not a shell: arbitrary commands,
+command chaining, and control characters are rejected before any bytes are written.
+Deeper administration belongs in an SSH client. Flipper One is pre-release hardware and
+its network capabilities may change.
+
 ## Platform requirements
 
 - Android minSdk 26 (the repository's current baseline).

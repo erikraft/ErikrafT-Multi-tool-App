@@ -83,11 +83,15 @@ fun EthernetDiagnosticsScreen(navController: NavController) {
     var isBusy by remember { mutableStateOf(false) }
     var resultMessage by remember { mutableStateOf<String?>(null) }
     var trafficMessage by remember { mutableStateOf<String?>(null) }
+    var arpEntries by remember { mutableStateOf<List<ArpCacheEntry>>(emptyList()) }
+    var arpLoaded by remember { mutableStateOf(false) }
 
     LaunchedEffect(refreshKey) {
         snapshot = withContext(Dispatchers.IO) { readEthernetDiagnosticsSnapshot(context) }
         resultMessage = null
         trafficMessage = null
+        arpEntries = emptyList()
+        arpLoaded = false
     }
 
     fun resolveDns() {
@@ -209,6 +213,27 @@ fun EthernetDiagnosticsScreen(navController: NavController) {
             } catch (_: Exception) {
                 trafficMessage = context.getString(R.string.ethernet_tools_traffic_unavailable)
             } finally {
+                isBusy = false
+            }
+        }
+    }
+
+    fun loadArpCache() {
+        val current = snapshot ?: return
+        if (isBusy) return
+
+        isBusy = true
+        scope.launch {
+            try {
+                arpEntries = withContext(Dispatchers.IO) {
+                    readArpCacheSnapshot(current.interfaceName)
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                arpEntries = emptyList()
+            } finally {
+                arpLoaded = true
                 isBusy = false
             }
         }
@@ -367,6 +392,72 @@ fun EthernetDiagnosticsScreen(navController: NavController) {
                         }
                         trafficMessage?.let {
                             Text(it, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+            }
+
+            item {
+                MaterialCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    accentColor = accent,
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            stringResource(R.string.ethernet_tools_arp_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            stringResource(R.string.ethernet_tools_arp_description),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        Button(
+                            onClick = { loadArpCache() },
+                            enabled = snapshot != null && !isBusy,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(stringResource(R.string.ethernet_tools_arp_button))
+                        }
+                        if (arpLoaded) {
+                            if (arpEntries.isEmpty()) {
+                                Text(
+                                    stringResource(R.string.ethernet_tools_arp_empty),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            } else {
+                                val conflicts = remember(arpEntries) { detectArpConflicts(arpEntries) }
+                                Text(
+                                    stringResource(R.string.ethernet_tools_arp_count, arpEntries.size),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                                if (conflicts.isEmpty()) {
+                                    Text(
+                                        stringResource(R.string.ethernet_tools_arp_no_conflict),
+                                        color = MaterialTheme.colorScheme.primary,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                } else {
+                                    Text(
+                                        stringResource(R.string.ethernet_tools_arp_conflicts, conflicts.size),
+                                        color = MaterialTheme.colorScheme.error,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                    Text(
+                                        formatArpConflicts(conflicts),
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                }
+                                arpEntries.take(8).forEach { entry ->
+                                    Text(
+                                        "${entry.address}  ${entry.hardwareAddress}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
                         }
                     }
                 }

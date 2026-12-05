@@ -29,4 +29,19 @@ class HardwareBridgeProtocolTest {
     fun rejectsControlCharacters() {
         HardwareBridgeProtocol.encodeCommand(HardwareBridgeTarget.ARDUINO, "LED_ON\nGET_STATUS")
     }
+
+    @Test fun mapsFlipperOneInspectionCommand() {
+        assertEquals("uname -a\r\n",
+            HardwareBridgeProtocol.encodeCommand(HardwareBridgeTarget.FLIPPER_ONE, "UNAME").toString(Charsets.US_ASCII))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsArbitraryFlipperOneShell() {
+        HardwareBridgeProtocol.encodeCommand(HardwareBridgeTarget.FLIPPER_ONE, "rm -rf /")
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsChainedFlipperOneCommand() {
+        HardwareBridgeProtocol.encodeCommand(HardwareBridgeTarget.FLIPPER_ONE, "UNAME; reboot")
+    }
 }
