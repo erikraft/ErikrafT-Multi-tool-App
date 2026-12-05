@@ -216,6 +216,9 @@ fun HardwareBridgeScreen(navController: NavController) {
                             Text(stringResource(R.string.hardware_bridge_target_flipper))
                         }
                     }
+                    Button(onClick = { target = HardwareBridgeTarget.FLIPPER_ONE; command = "UNAME" }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.hardware_bridge_target_flipper_one))
+                    }
                     OutlinedTextField(
                         value = command,
                         onValueChange = { command = it.take(64) },

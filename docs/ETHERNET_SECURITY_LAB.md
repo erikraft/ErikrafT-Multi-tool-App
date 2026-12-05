@@ -103,6 +103,15 @@ class EthernetDiagnostics(context: Context) {
 
 Production integration must dispatch connectivity callbacks to a lifecycle-aware owner, unregister callbacks on disposal, and avoid retaining stale Network objects after link changes. Validate all external input and imported capture metadata with typed models, size limits, and strict parsing.
 
+## Implemented diagnostics
+
+The current screen reads interface state, runs one DNS lookup and one TCP connection
+attempt bound to the wired network, samples interface byte counters on API 31+, and reads
+a snapshot of the kernel ARP neighbour table for the detected interface. Duplicate
+IP-to-MAC mappings are reported by `ArpConflictDetector` as a passive observation: they
+can be caused by failover or an adapter change and are not proof of spoofing. The ARP view
+never transmits frames and never attempts remediation.
+
 ## Permissions
 
 - ACCESS_NETWORK_STATE: required to inspect active network and capabilities.

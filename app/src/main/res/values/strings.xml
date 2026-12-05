@@ -1439,7 +1439,14 @@
     <string name="ethernet_tools_traffic_result">Average rate: RX %1$s · TX %2$s</string>
     <string name="ethernet_tools_traffic_unsupported">Per-interface traffic counters require Android 12 or newer, and are not exposed on every device.</string>
     <string name="ethernet_tools_traffic_unavailable">Traffic counters are not available for this interface.</string>
-    <string name="ethernet_tools_safety_note">The DNS check performs one lookup. The TCP check attempts one connection to the entered endpoint and port. Traffic monitoring only reads Android interface counters.</string>
+    <string name="ethernet_tools_safety_note">The DNS check performs one lookup. The TCP check attempts one connection to the entered endpoint and port. Traffic monitoring only reads Android interface counters. The ARP view only reads the kernel neighbour table and never transmits frames.</string>
+    <string name="ethernet_tools_arp_title">ARP neighbour cache</string>
+    <string name="ethernet_tools_arp_description">Read-only snapshot of the kernel ARP table for the detected Ethernet interface. A duplicate IP-to-MAC mapping is reported as a conflict; it can be legitimate (failover or adapter change) and is not proof of an attack.</string>
+    <string name="ethernet_tools_arp_button">Read ARP cache</string>
+    <string name="ethernet_tools_arp_empty">No complete ARP entries are visible for this interface. Android may restrict access to /proc/net/arp on this device.</string>
+    <string name="ethernet_tools_arp_count">%1$d complete neighbour entries</string>
+    <string name="ethernet_tools_arp_no_conflict">No IP-to-MAC conflicts in this snapshot.</string>
+    <string name="ethernet_tools_arp_conflicts">%1$d IP address(es) mapped to more than one MAC</string>
 
     <string name="ble_contact_share_title">BLE Contact Share</string>
     <string name="ble_contact_share_description">Create a contact card, QR code, and a discoverable BLE service beacon.</string>
@@ -1467,6 +1474,7 @@
     <string name="hardware_bridge_disconnect">Disconnect</string>
     <string name="hardware_bridge_target_arduino">Arduino</string>
     <string name="hardware_bridge_target_flipper">Flipper Zero</string>
+    <string name="hardware_bridge_target_flipper_one">Flipper One (Linux console)</string>
     <string name="hardware_bridge_command">Supported command</string>
     <string name="hardware_bridge_send">Send command</string>
     <string name="hardware_bridge_not_connected">Connect a USB serial device first.</string>
