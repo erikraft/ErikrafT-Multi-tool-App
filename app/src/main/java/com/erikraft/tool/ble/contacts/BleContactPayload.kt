@@ -26,12 +26,12 @@ internal object BleContactPayload {
         require(phone == null || PHONE_PATTERN.matches(phone)) { "Invalid phone number" }
 
         val vCard = buildString {
-            appendLine("BEGIN:VCARD")
-            appendLine("VERSION:3.0")
-            appendLine("FN:${escapeVCard(name)}")
-            phone?.let { appendLine("TEL;TYPE=CELL:${escapeVCard(it)}") }
-            email?.let { appendLine("EMAIL:${escapeVCard(it)}") }
-            append("END:VCARD")
+            append("BEGIN:VCARD\r\n")
+            append("VERSION:3.0\r\n")
+            append("FN:${escapeVCard(name)}\r\n")
+            phone?.let { append("TEL;TYPE=CELL:${escapeVCard(it)}\r\n") }
+            email?.let { append("EMAIL:${escapeVCard(it)}\r\n") }
+            append("END:VCARD\r\n")
         }
         val bytes = vCard.toByteArray(Charsets.UTF_8)
         require(bytes.size <= MAX_PAYLOAD_BYTES) { "Contact payload is too large" }
@@ -52,7 +52,7 @@ internal object BleContactPayload {
     }
 
     private fun escapeVCard(value: String): String = value
-        .replace("\\\\", "\\\\\\\\")
+        .replace("\\", "\\\\")
         .replace(";", "\\\\;")
         .replace(",", "\\\\,")
         .replace("\\n", "\\\\n")
