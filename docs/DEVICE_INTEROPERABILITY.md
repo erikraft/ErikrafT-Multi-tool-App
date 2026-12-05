@@ -15,6 +15,10 @@ The transport provides:
 
 This is a transport foundation, not a complete Arduino IDE, sketch uploader, firmware flasher or board-specific control panel. A board module must still implement and validate its own protocol, command schema, response framing, timeout policy and recovery behavior. Receive callbacks run on the serial worker thread and must be dispatched to the main thread before updating Compose UI. The session does not explicitly toggle DTR/RTS. However, driver initialization while opening a port may change these lines and potentially reset a board.
 
+## Ethernet diagnostics
+
+The proposed Ethernet Security Lab uses Android ConnectivityManager, NetworkCapabilities, LinkProperties, and NetworkInterface to identify the active wired network. Interface enumeration alone is not proof that Ethernet is the active route. Raw Layer 2 injection and switch CAM inspection are not available through ordinary Android network APIs. DHCP/ARP indicators require an authorized capture or server/switch telemetry source; unsupported counters must remain N/A. See [ETHERNET_SECURITY_LAB.md](ETHERNET_SECURITY_LAB.md).
+
 ## Flipper Zero and Flipper ecosystem
 
 The repository already includes Flipper IR database assets and the existing .ir remote-control workflow. That does not mean general Flipper Zero connectivity or full firmware compatibility is implemented.
