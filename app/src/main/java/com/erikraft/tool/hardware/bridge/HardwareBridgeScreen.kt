@@ -35,6 +35,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.navigation.NavController
 import com.erikraft.tool.BlurHeaderBox
 import com.erikraft.tool.MaterialCard
@@ -117,12 +118,12 @@ fun HardwareBridgeScreen(navController: NavController) {
 
     DisposableEffect(context, permissionReceiver, session) {
         val filter = IntentFilter(USB_PERMISSION_ACTION)
-        if (Build.VERSION.SDK_INT >= 33) {
-            context.registerReceiver(permissionReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
-        } else {
-            @Suppress("DEPRECATION")
-            context.registerReceiver(permissionReceiver, filter)
-        }
+        ContextCompat.registerReceiver(
+            context,
+            permissionReceiver,
+            filter,
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
         onDispose {
             runCatching { context.unregisterReceiver(permissionReceiver) }
             session.close()
