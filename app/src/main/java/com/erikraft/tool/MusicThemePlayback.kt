@@ -121,14 +121,14 @@ fun MusicThemePlayback(enabled: Boolean) {
                 lifecycle.removeObserver(lifecycleObserver)
                 copyJob.cancel()
                 ioScope.cancel()
-                runCatching {
-                    mediaPlayer?.let { player ->
-                        player.setOnPreparedListener(null)
-                        player.setOnErrorListener(null)
-                        if (player.isPlaying) player.stop()
-                        player.release()
-                    }
-                }.onFailure { Log.w("MusicThemePlayback", "Could not release theme music player", it) }
+                mediaPlayer?.let { player ->
+                    player.setOnPreparedListener(null)
+                    player.setOnErrorListener(null)
+                    runCatching { if (player.isPlaying) player.stop() }
+                        .onFailure { Log.w("MusicThemePlayback", "Could not stop theme music player", it) }
+                    runCatching { player.release() }
+                        .onFailure { Log.w("MusicThemePlayback", "Could not release theme music player", it) }
+                }
                 mediaPlayer = null
                 temporaryAudio?.delete()
             }
