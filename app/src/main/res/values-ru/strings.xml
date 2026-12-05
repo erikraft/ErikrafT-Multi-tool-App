@@ -1378,4 +1378,21 @@
     <string name="ethernet_tools_traffic_unsupported">Счетчики для интерфейса требуют Android 12 или новее и доступны не на всех устройствах.</string>
     <string name="ethernet_tools_traffic_unavailable">Счетчики трафика для этого интерфейса недоступны.</string>
     <string name="ethernet_tools_safety_note">DNS-проверка выполняет один запрос. TCP-проверка пытается установить одно соединение с указанным адресом и портом. Монитор только читает системные счетчики интерфейса.</string>
+    <string name="backup_restore_title">Резервное копирование и восстановление</string>
+    <string name="backup_restore_summary">Экспорт и восстановление настроек, локальных баз данных, плагинов и сохранённых файлов.</string>
+    <string name="backup_restore_export">Создать резервную копию</string>
+    <string name="backup_restore_import">Импортировать копию</string>
+    <string name="backup_restore_safety">Резервные копии могут содержать личные настройки, учётные данные, данные плагинов и локальные записи. Храните файл в безопасном месте. Данные никуда не загружаются.</string>
+    <string name="backup_restore_export_success">Резервная копия создана (файлов: %1$d).</string>
+    <string name="backup_restore_error">Не удалось выполнить операцию: %1$s</string>
+    <string name="backup_restore_working">Выполняется…</string>
+    <string name="backup_restore_confirm_title">Восстановить эту копию?</string>
+    <string name="backup_restore_confirm_message">Восстановление заменит текущие настройки приложения, локальные базы данных, плагины и сохранённые файлы. Отменить это действие в приложении нельзя. Сначала создайте резервную копию текущих данных, если хотите их сохранить.</string>
+    <string name="backup_restore_confirm_import">Восстановить</string>
+    <string name="backup_restore_cancel">Отмена</string>
+    <string name="backup_restore_import_success">Резервная копия подготовлена (файлов: %1$d). Закройте и снова откройте приложение, чтобы применить восстановленные данные.</string>
+    <string name="backup_restore_close_app">Закрыть приложение</string>
+    <string name="settings_music_theme">Тематическая музыка приложения</string>
+    <string name="settings_music_theme_summary">Воспроизводить тему в цикле, пока приложение открыто. По умолчанию выключено.</string>
+    <string name="music_theme_missing_asset">Добавьте music_theme_erikraft_multi-tool.mp3 в app/src/main/assets/, чтобы включить музыку.</string>
 </resources>
