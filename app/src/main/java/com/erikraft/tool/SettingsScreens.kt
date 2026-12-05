@@ -710,6 +710,29 @@ fun SettingsScreen(spamViewModel: SpamViewModel, dolphyViewModel: DolphyViewMode
                 NavigationCustomizationSections(spamViewModel)
             }
 
+            item {
+                MaterialCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    accentColor = accentColor,
+                    shape = RoundedCornerShape(28.dp),
+                    contentPadding = 0.dp
+                ) {
+                    SettingsItem(onClick = { navController.navigate("backup_restore") }) {
+                        Icon(Icons.Default.Backup, null, tint = accentColor, modifier = Modifier.size(24.dp))
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(stringResource(R.string.backup_restore_title), style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                stringResource(R.string.backup_restore_summary),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+
 
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(M3SegmentedListItemSpacing)) {

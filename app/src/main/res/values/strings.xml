@@ -1475,4 +1475,18 @@
     <string name="hardware_bridge_log">Connection log</string>
     <string name="hardware_bridge_safety">Commands are restricted to a small allowlist. Flipper operations are limited to documented, read-only CLI queries. This screen does not execute arbitrary shell commands or trigger radio attacks.</string>
     <string name="hardware_bridge_select_device">Select a USB serial device</string>
+    <string name="backup_restore_title">Backup &amp; restore</string>
+    <string name="backup_restore_summary">Export or restore settings, local databases, plugins and saved files.</string>
+    <string name="backup_restore_export">Create backup</string>
+    <string name="backup_restore_import">Import backup</string>
+    <string name="backup_restore_safety">Backups may contain private settings, credentials, plugin data and local records. Keep the file somewhere safe. Nothing is uploaded.</string>
+    <string name="backup_restore_export_success">Backup created (%1$d files).</string>
+    <string name="backup_restore_error">Operation failed: %1$s</string>
+    <string name="backup_restore_working">Working…</string>
+    <string name="backup_restore_confirm_title">Restore this backup?</string>
+    <string name="backup_restore_confirm_message">Restoring replaces the current app settings, local databases, plugins and saved files. This cannot be undone inside the app. Create a backup of current data first if you need it.</string>
+    <string name="backup_restore_confirm_import">Restore backup</string>
+    <string name="backup_restore_cancel">Cancel</string>
+    <string name="backup_restore_import_success">Backup restored (%1$d files). Close and reopen the app to reload the restored data.</string>
+    <string name="backup_restore_close_app">Close app now</string>
 </resources>

@@ -262,6 +262,7 @@ class MainActivity : FragmentActivity() {
     private val nfcViewModel: NfcViewModel by viewModels { NfcViewModelFactory(application) }
     private val pendingNavRoute = mutableStateOf<String?>(null)
     private val pendingPluginUri = mutableStateOf<String?>(null)
+    private val pendingBackupUri = mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -279,9 +280,11 @@ class MainActivity : FragmentActivity() {
         UsbIrManager.init(this)
 
         val openedPluginUri = pluginUriFromIntent(intent)
+        val openedBackupUri = backupUriFromIntent(intent)
         nfcViewModel.handleNfcIntent(intent)
         pendingNavRoute.value = intent.getStringExtra(EXTRA_NAV_ROUTE)
         pendingPluginUri.value = openedPluginUri
+        pendingBackupUri.value = openedBackupUri
 
         window.decorView.post {
             IrRepository.warmIndexInBackground(applicationContext)
@@ -337,7 +340,7 @@ class MainActivity : FragmentActivity() {
                         onSplashComplete = { showSplash = false }
                     )
                 } else {
-                    MainScreen(spamViewModel, dolphyViewModel, nfcViewModel, pendingNavRoute, pendingPluginUri)
+                    MainScreen(spamViewModel, dolphyViewModel, nfcViewModel, pendingNavRoute, pendingPluginUri, pendingBackupUri)
                 }
             }
         }
@@ -354,6 +357,7 @@ class MainActivity : FragmentActivity() {
         nfcViewModel.handleNfcIntent(intent)
         pendingNavRoute.value = intent.getStringExtra(EXTRA_NAV_ROUTE)
         pluginUriFromIntent(intent)?.let { pendingPluginUri.value = it }
+        backupUriFromIntent(intent)?.let { pendingBackupUri.value = it }
     }
 
     private fun pluginUriFromIntent(intent: Intent): String? {
@@ -382,6 +386,26 @@ class MainActivity : FragmentActivity() {
     }
 
 
+    private fun backupUriFromIntent(intent: Intent): String? {
+        if (intent.action != Intent.ACTION_VIEW) return null
+        val uri = intent.data ?: return null
+        val displayName = runCatching {
+            contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                val index = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                if (index >= 0 && cursor.moveToFirst()) cursor.getString(index) else null
+            }
+        }.getOrNull()
+        val mime = intent.type ?: runCatching { contentResolver.getType(uri) }.getOrNull()
+        val accepted = displayName?.endsWith(ErikrafTBackupArchive.FILE_EXTENSION, true) == true ||
+            uri.path?.endsWith(ErikrafTBackupArchive.FILE_EXTENSION, true) == true ||
+            mime.equals(ErikrafTBackupArchive.MIME_TYPE, true)
+        if (!accepted) return null
+        runCatching {
+            contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        return uri.toString()
+    }
+
 }
 
 @Composable
@@ -391,6 +415,7 @@ fun MainScreen(
     nfcViewModel: NfcViewModel,
     pendingNavRoute: MutableState<String?>,
     pendingPluginUri: MutableState<String?>,
+    pendingBackupUri: MutableState<String?>,
 ) {
     val navController = rememberNavController()
     val expressiveEnabled by spamViewModel.expressiveEnabled.collectAsState()
@@ -439,7 +464,7 @@ fun MainScreen(
         popEnterTransition = { if (expressiveEnabled) expressivePopEnterTransition() else cornerPopEnterTransition() },
         popExitTransition = { if (expressiveEnabled) expressivePopExitTransition() else cornerPopExitTransition() }
     ) {
-        composable("main_scaffold") { MainScaffold(spamViewModel, dolphyViewModel, nfcViewModel, navController, pendingNavRoute) }
+        composable("main_scaffold") { MainScaffold(spamViewModel, dolphyViewModel, nfcViewModel, navController, pendingNavRoute, pendingBackupUri) }
         composable("accent_color") { AccentColorScreen(spamViewModel) { navController.popBackStack() } }
         composable("theme_mode") { ThemeModeScreen(spamViewModel) { navController.popBackStack() } }
         composable("plugin_preview") {
@@ -459,9 +484,11 @@ fun MainScaffold(
     dolphyViewModel: DolphyViewModel,
     nfcViewModel: NfcViewModel,
     mainNavController: NavController,
-    pendingNavRoute: MutableState<String?>
+    pendingNavRoute: MutableState<String?>,
+    pendingBackupUri: MutableState<String?>
 ) {
     val screenNavController = rememberNavController()
+    var activeBackupUri by rememberSaveable { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val isDarkTheme by spamViewModel.isDarkTheme.collectAsState()
     val accentColor = MaterialTheme.colorScheme.primary
@@ -491,6 +518,15 @@ fun MainScaffold(
             launchSingleTop = true
         }
         pendingNavRoute.value = null
+    }
+
+    LaunchedEffect(pendingBackupUri.value) {
+        val uri = pendingBackupUri.value ?: return@LaunchedEffect
+        activeBackupUri = uri
+        screenNavController.navigate("backup_restore") {
+            launchSingleTop = true
+        }
+        pendingBackupUri.value = null
     }
 
     val navBackStackEntry by screenNavController.currentBackStackEntryAsState()
@@ -639,6 +675,13 @@ fun MainScaffold(
             composable(
                 "settings"
             ) { SettingsScreen(spamViewModel, dolphyViewModel, screenNavController) }
+            composable("backup_restore") {
+                BackupRestoreScreen(
+                    initialBackupUri = activeBackupUri,
+                    onInitialBackupHandled = { activeBackupUri = null },
+                    onBack = { screenNavController.popBackStack() }
+                )
+            }
             composable(
                 "other"
             ) { OtherScreen(screenNavController, spamViewModel) }
