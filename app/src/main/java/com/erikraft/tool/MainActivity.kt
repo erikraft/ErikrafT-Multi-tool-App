@@ -112,6 +112,7 @@ import com.erikraft.tool.network.MyCamScreen
 import com.erikraft.tool.network.NetworkDiagnosticHubScreen
 import com.erikraft.tool.ble.contacts.BleContactShareScreen
 import com.erikraft.tool.hardware.bridge.HardwareBridgeScreen
+import com.erikraft.tool.onboarding.PermissionsOnboardingScreen
 import com.erikraft.tool.nfc.NfcViewModel
 import com.erikraft.tool.nfc.NfcViewModelFactory
 import com.erikraft.tool.nfc.ui.*
@@ -565,11 +566,13 @@ fun MainScaffold(
         "customize_animations",
     ) && !visibleRoute.startsWith("ble_section/") && !visibleRoute.startsWith("plugin_")
 
+    val homeRoute = if (appStyleMode == 1) "other" else "bluetooth"
+
     fun navigateToSectionRoot(route: String) {
         if (currentRoute == route) return
         vibrate(context)
         screenNavController.navigate(route) {
-            popUpTo(screenNavController.graph.startDestinationId) {
+            popUpTo(homeRoute) {
                 saveState = true
             }
             launchSingleTop = true
@@ -630,9 +633,12 @@ fun MainScaffold(
         val density = LocalDensity.current
         val bottomBlurHeight = with(density) { (bottomBarSpace + 40.dp).toPx() }
 
+        val startDestination = remember {
+            if (!spamViewModel.permissionsOnboardingDone.value) "permissions_onboarding" else homeRoute
+        }
         NavHost(
             navController = screenNavController,
-            startDestination = if (appStyleMode == 1) "other" else "bluetooth",
+            startDestination = startDestination,
             modifier = Modifier.fillMaxSize()
                 .then(
                     if (showBottomBar && !performanceModeEnabled)
@@ -688,6 +694,34 @@ fun MainScaffold(
             composable(
                 "other"
             ) { OtherScreen(screenNavController, spamViewModel) }
+
+            composable("permissions_onboarding") {
+                PermissionsOnboardingScreen(
+                    onFinished = {
+                        spamViewModel.completePermissionsOnboarding()
+                        screenNavController.navigate(homeRoute) {
+                            popUpTo("permissions_onboarding") { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    },
+                    onSkip = {
+                        screenNavController.navigate(homeRoute) {
+                            popUpTo("permissions_onboarding") { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    },
+                )
+            }
+
+            composable("other/permissions_onboarding") {
+                PermissionsOnboardingScreen(
+                    onFinished = {
+                        spamViewModel.completePermissionsOnboarding()
+                        screenNavController.popBackStack()
+                    },
+                    onSkip = { screenNavController.popBackStack() },
+                )
+            }
 
             composable("bluetooth_whisperpair") {
                 com.erikraft.tool.bluetooth.whisperpair.WhisperPairBluetoothScreen(

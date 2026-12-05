@@ -61,11 +61,29 @@ class SpamViewModel(private val application: Application) : AndroidViewModel(app
 
     private val prefs: SharedPreferences = application.getSharedPreferences("DolphyPrefs", Context.MODE_PRIVATE)
 
+    private companion object {
+        const val KEY_PERMISSIONS_ONBOARDING = "permissions_onboarding_v1_completed"
+    }
+
     private val _onboardingCompleted = MutableStateFlow(prefs.getBoolean("onboarding_completed", false))
     val onboardingCompleted = _onboardingCompleted.asStateFlow()
 
     private val _lastSeenVersion = MutableStateFlow(prefs.getString("last_seen_version", ""))
     val lastSeenVersion = _lastSeenVersion.asStateFlow()
+
+    private val _permissionsOnboardingDone =
+        MutableStateFlow(prefs.getBoolean(KEY_PERMISSIONS_ONBOARDING, false))
+    val permissionsOnboardingDone = _permissionsOnboardingDone.asStateFlow()
+
+    fun completePermissionsOnboarding() {
+        prefs.edit { putBoolean(KEY_PERMISSIONS_ONBOARDING, true) }
+        _permissionsOnboardingDone.value = true
+    }
+
+    fun resetPermissionsOnboarding() {
+        prefs.edit { putBoolean(KEY_PERMISSIONS_ONBOARDING, false) }
+        _permissionsOnboardingDone.value = false
+    }
 
     fun completeWelcomeDialog() {
 
