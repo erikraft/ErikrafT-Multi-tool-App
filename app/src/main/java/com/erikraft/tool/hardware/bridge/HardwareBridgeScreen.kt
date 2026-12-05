@@ -27,6 +27,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -41,6 +42,9 @@ import com.erikraft.tool.R
 import com.erikraft.tool.hardware.usb.UsbSerialSession
 import com.erikraft.tool.hardware.usb.UsbSerialSessionListener
 import com.hoho.android.usbserial.driver.UsbSerialProber
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val USB_PERMISSION_ACTION = "com.erikraft.tool.action.USB_SERIAL_PERMISSION"
 
@@ -50,6 +54,7 @@ fun HardwareBridgeScreen(navController: NavController) {
     val usbManager = remember(context) { context.getSystemService(Context.USB_SERVICE) as UsbManager }
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
     val logs = remember { mutableStateListOf<String>() }
+    val scope = rememberCoroutineScope()
     var devices by remember { mutableStateOf<List<UsbDevice>>(emptyList()) }
     var selectedDevice by remember { mutableStateOf<UsbDevice?>(null) }
     var connected by remember { mutableStateOf(false) }
@@ -91,16 +96,18 @@ fun HardwareBridgeScreen(navController: NavController) {
                 if (device == null) {
                     status = context.getString(R.string.hardware_bridge_permission_denied)
                 } else if (intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)) {
-                    runCatching { session.connect(device) }
-                        .onSuccess {
-                            connected = true
-                            status = context.getString(R.string.hardware_bridge_connected)
-                            appendLog("Connected: ${device.deviceName}")
-                        }
-                        .onFailure {
-                            connected = false
-                            status = it.localizedMessage ?: it.javaClass.simpleName
-                        }
+                    scope.launch {
+                        runCatching { withContext(Dispatchers.IO) { session.connect(device) } }
+                            .onSuccess {
+                                connected = true
+                                status = context.getString(R.string.hardware_bridge_connected)
+                                appendLog("Connected: ${device.deviceName}")
+                            }
+                            .onFailure {
+                                connected = false
+                                status = it.localizedMessage ?: it.javaClass.simpleName
+                            }
+                    }
                 } else {
                     status = context.getString(R.string.hardware_bridge_permission_denied)
                 }
