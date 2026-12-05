@@ -99,6 +99,8 @@ Do not show an active learning control when the connected hardware is transmit-o
 
 ## 5. Wi-Fi & Network Lab
 
+- **Ethernet Security Lab:** detect active USB Ethernet, inspect link/network properties, monitor supported defensive indicators, and provide offline DHCP/ARP/CAM simulations. No flooding or denial-of-service generation. See [ETHERNET_SECURITY_LAB.md](ETHERNET_SECURITY_LAB.md).
+
 - **Wi-Fi Analyzer Pro:** display channel, signal, and link information actually exposed by the Android API.
 - **Network Mapper:** discover hosts on networks the user is authorized to inspect; show method and scan coverage.
 - **Router Inspector:** collect accessible local router metadata and link to official administration interfaces; do not attempt credential bypass.
