@@ -41,6 +41,7 @@ fun SettingsScreen(spamViewModel: SpamViewModel, dolphyViewModel: DolphyViewMode
     val flipperFontEnabled by spamViewModel.flipperFontEnabled.collectAsState()
     val uiScale by spamViewModel.uiScale.collectAsState()
     val cyclicDolphinAnimationEnabled by spamViewModel.cyclicDolphinAnimationEnabled.collectAsState()
+    val musicThemeEnabled by spamViewModel.musicThemeEnabled.collectAsState()
     val dolphyState by dolphyViewModel.dolphyState.collectAsState()
     val context = LocalContext.current
     var showAuthDialog by remember { mutableStateOf(false) }
@@ -708,6 +709,35 @@ fun SettingsScreen(spamViewModel: SpamViewModel, dolphyViewModel: DolphyViewMode
 
             item {
                 NavigationCustomizationSections(spamViewModel)
+            }
+
+            item {
+                MaterialCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    accentColor = accentColor,
+                    shape = RoundedCornerShape(28.dp),
+                    contentPadding = 0.dp
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp).fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.MusicNote, null, tint = accentColor, modifier = Modifier.size(24.dp))
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(stringResource(R.string.settings_music_theme), style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                stringResource(R.string.settings_music_theme_summary),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        DolphySwitch(
+                            checked = musicThemeEnabled,
+                            onCheckedChange = { spamViewModel.setMusicThemeEnabled(it) }
+                        )
+                    }
+                }
             }
 
             item {

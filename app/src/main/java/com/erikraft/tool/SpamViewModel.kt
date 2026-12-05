@@ -163,6 +163,14 @@ class SpamViewModel(private val application: Application) : AndroidViewModel(app
     val functionsTileSize: StateFlow<Float> = _functionsTileSize
 
     private val _appStyleMode = MutableStateFlow(prefs.getInt("app_style_mode", 1))
+
+    private val _musicThemeEnabled = MutableStateFlow(prefs.getBoolean("music_theme_enabled", false))
+    val musicThemeEnabled: StateFlow<Boolean> = _musicThemeEnabled.asStateFlow()
+
+    fun setMusicThemeEnabled(enabled: Boolean) {
+        prefs.edit { putBoolean("music_theme_enabled", enabled) }
+        _musicThemeEnabled.value = enabled
+    }
     val appStyleMode: StateFlow<Int> = _appStyleMode
 
     fun setAppStyleMode(mode: Int) {

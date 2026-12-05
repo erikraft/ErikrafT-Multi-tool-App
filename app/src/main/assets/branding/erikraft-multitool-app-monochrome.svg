@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 108 108" shape-rendering="crispEdges" role="img" aria-labelledby="title desc">
+  <title id="title">ErikrafT Multi-tool App — adaptive monochrome mark</title>
+  <desc id="desc">Monochrome Cyber-Falcon mark prepared for Android themed icons.</desc>
+  <g transform="translate(22 22)">
+  <path fill="#FFFFFFFF" d="M41,16h3v2h-3zM43,17h3v2h-3zM45,19h2v3h-2zM41,11h5v2h-5zM45,12h4v2h-4zM48,14h3v2h-3zM50,16h2v6h-2zM41,6h7v2h-7zM47,7h5v2h-5zM51,9h3v2h-3zM53,11h3v3h-3zM55,14h2v8h-2z"/>
+  <path fill="#FFFFFFFF" d="M19,11h15v1H19zM16,12h21v1H16zM14,13h25v1H14zM12,14h29v1H12zM11,15h31v1H11zM10,16h33v1H10zM9,17h35v7H9zM8,24h37v1H8zM8,25h38v2H8zM8,27h39v4H8zM9,31h34v3H9zM10,34h34v2H10zM11,36h32v1H11zM12,37h29v1H12zM9,38h34v2H9zM8,40h36v2H8zM7,42h38v13H7z"/>
+  <path fill="#FFFFFFFF" d="M19,13h8v1H19zM16,14h11v1H16zM14,15h13v1H14zM12,16h15v1H12zM11,17h16v1H11zM29,13h6v1h-6zM29,14h9v1h-9zM29,15h11v1H29zM29,16h12v1H29zM29,17h13v1H29zM11,18h16v2H11zM29,18h13v2H29zM28,20h3v5h-3zM11,22h3v11h-3zM40,22h2v4h-2zM22,28h5v3h-5zM28,26h15v1H28zM27,27h18v1H27zM27,28h19v1H27zM28,29h17v1H28zM27,35h15v2H27zM9,40h9v2H9zM8,42h10v13H8zM34,40h8v2h-8zM34,42h9v13h-9z"/>
+  <path fill="#FFFFFFFF" d="M16,21h9v1h-9zM15,22h11v3H15zM16,25h9v1h-9zM32,21h6v1h-6zM32,22h7v3h-7zM32,25h6v1h-6zM31,32h7v1h-7zM30,33h9v2h-9zM22,44h8v2h-8zM22,46h2v2h-2zM22,48h7v2h-7zM22,50h2v2h-2zM22,52h8v2h-8z"/>
+  </g>
+</svg>

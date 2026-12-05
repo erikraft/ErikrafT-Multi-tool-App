@@ -1392,4 +1392,7 @@
     <string name="backup_restore_cancel">Отмена</string>
     <string name="backup_restore_import_success">Резервная копия восстановлена (файлов: %1$d). Закройте и снова откройте приложение, чтобы загрузить данные.</string>
     <string name="backup_restore_close_app">Закрыть приложение</string>
+    <string name="settings_music_theme">Тематическая музыка приложения</string>
+    <string name="settings_music_theme_summary">Воспроизводить тему в цикле, пока приложение открыто. По умолчанию выключено.</string>
+    <string name="music_theme_missing_asset">Добавьте music_theme_erikraft_multi-tool.mp3 в app/src/main/assets/, чтобы включить музыку.</string>
 </resources>

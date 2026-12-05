@@ -1489,4 +1489,7 @@
     <string name="backup_restore_cancel">Cancel</string>
     <string name="backup_restore_import_success">Backup restored (%1$d files). Close and reopen the app to reload the restored data.</string>
     <string name="backup_restore_close_app">Close app now</string>
+    <string name="settings_music_theme">App theme music</string>
+    <string name="settings_music_theme_summary">Play the theme music on loop while the app is open. Off by default.</string>
+    <string name="music_theme_missing_asset">Add music_theme_erikraft_multi-tool.mp3 to app/src/main/assets/ to enable theme music.</string>
 </resources>
