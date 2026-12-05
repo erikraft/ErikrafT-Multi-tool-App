@@ -68,7 +68,7 @@ fun BackupRestoreScreen(
     var showImportConfirmation by remember { mutableStateOf(false) }
     var isExporting by remember { mutableStateOf(false) }
     val restoreState by ErikrafTBackupArchive.restoreProcessState.collectAsState()
-    val isWorking = isExporting || restoreState.isRunning
+    val isWorking = isExporting || restoreState.isRunning || restoreState.restartRequired
     val restartRequired = restoreState.restartRequired
     BackHandler(enabled = isWorking || restartRequired) { }
     var statusMessage by remember { mutableStateOf<String?>(null) }
