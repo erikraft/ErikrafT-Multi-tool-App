@@ -53,9 +53,8 @@ internal object BleContactPayload {
 
     private fun escapeVCard(value: String): String = value
         .replace("\\", "\\\\")
-        .replace(";", "\\\\;")
-        .replace(",", "\\\\,")
-        .replace("\\n", "\\\\n")
+        .replace(";", "\\;")
+        .replace(",", "\\,")
 
     private const val MAX_NAME_LENGTH = 80
     private const val MAX_PHONE_LENGTH = 32
