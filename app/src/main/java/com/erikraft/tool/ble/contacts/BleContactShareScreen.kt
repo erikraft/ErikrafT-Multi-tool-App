@@ -1,7 +1,9 @@
 package com.erikraft.tool.ble.contacts
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.bluetooth.BluetoothManager
+import android.bluetooth.le.BluetoothLeAdvertiser
 import android.bluetooth.le.AdvertiseCallback
 import android.bluetooth.le.AdvertiseData
 import android.bluetooth.le.AdvertiseSettings
@@ -49,6 +51,7 @@ import java.util.UUID
 
 private const val DEFAULT_CONTACT_SERVICE_UUID = "12345678-1234-5678-1234-56789abcdef0"
 
+@SuppressLint("MissingPermission")
 @Composable
 fun BleContactShareScreen(navController: NavController) {
     val context = LocalContext.current
@@ -57,7 +60,7 @@ fun BleContactShareScreen(navController: NavController) {
     val bluetoothManager = remember(context) {
         context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
     }
-    val advertiser = remember(bluetoothManager) { bluetoothManager?.adapter?.bluetoothLeAdvertiser }
+    var activeAdvertiser by remember { mutableStateOf<BluetoothLeAdvertiser?>(null) }
 
     var name by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
@@ -70,9 +73,9 @@ fun BleContactShareScreen(navController: NavController) {
     var advertising by remember { mutableStateOf(false) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        beaconStatus = if (granted) "Permission granted. Tap Start BLE beacon again."
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+        beaconStatus = if (grants.values.all { it }) "Permission granted. Tap Start BLE beacon again."
         else context.getString(R.string.ble_contact_share_permission)
     }
 
@@ -93,8 +96,8 @@ fun BleContactShareScreen(navController: NavController) {
         }
     }
 
-    DisposableEffect(advertiser, callback) {
-        onDispose { runCatching { advertiser?.stopAdvertising(callback) } }
+    DisposableEffect(activeAdvertiser, callback) {
+        onDispose { runCatching { activeAdvertiser?.stopAdvertising(callback) } }
     }
 
     fun makeVCard(): String = BleContactPayload.encode(
@@ -102,13 +105,18 @@ fun BleContactShareScreen(navController: NavController) {
     ).toString(Charsets.UTF_8)
 
     fun startBeacon() {
-        if (Build.VERSION.SDK_INT >= 31 &&
-            ActivityCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_ADVERTISE) != PackageManager.PERMISSION_GRANTED
-        ) {
-            permissionLauncher.launch(Manifest.permission.BLUETOOTH_ADVERTISE)
-            return
+        if (Build.VERSION.SDK_INT >= 31) {
+            val missing = listOf(
+                Manifest.permission.BLUETOOTH_ADVERTISE,
+                Manifest.permission.BLUETOOTH_CONNECT
+            ).filter { ActivityCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED }
+            if (missing.isNotEmpty()) {
+                permissionLauncher.launch(missing.toTypedArray())
+                return
+            }
         }
         val uuid = runCatching { UUID.fromString(uuidInput.trim()) }.getOrNull()
+        val advertiser = runCatching { bluetoothManager?.adapter?.bluetoothLeAdvertiser }.getOrNull()
         if (uuid == null || advertiser == null) {
             beaconStatus = context.getString(R.string.ble_contact_share_unavailable)
             return
@@ -123,12 +131,15 @@ fun BleContactShareScreen(navController: NavController) {
             .addServiceUuid(android.os.ParcelUuid(uuid))
             .setIncludeDeviceName(false)
             .build()
-        runCatching { advertiser.startAdvertising(settings, data, callback) }
-            .onFailure { beaconStatus = it.localizedMessage ?: it.javaClass.simpleName }
+        runCatching {
+            advertiser.startAdvertising(settings, data, callback)
+            activeAdvertiser = advertiser
+        }.onFailure { beaconStatus = it.localizedMessage ?: it.javaClass.simpleName }
     }
 
     fun stopBeacon() {
-        runCatching { advertiser?.stopAdvertising(callback) }
+        runCatching { activeAdvertiser?.stopAdvertising(callback) }
+        activeAdvertiser = null
         advertising = false
         beaconStatus = null
     }
