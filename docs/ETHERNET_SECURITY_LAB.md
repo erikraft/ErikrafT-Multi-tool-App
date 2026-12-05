@@ -69,7 +69,6 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
-import java.net.NetworkInterface
 
 data class EthernetSnapshot(
     val network: Network,
@@ -77,7 +76,6 @@ data class EthernetSnapshot(
     val addresses: List<String>,
     val routes: List<String>,
     val dnsServers: List<String>,
-    val hardwareInterfaces: List<String>,
 )
 
 class EthernetDiagnostics(context: Context) {
@@ -92,21 +90,12 @@ class EthernetDiagnostics(context: Context) {
         }
 
         val link = connectivity.getLinkProperties(network) ?: return null
-        val interfaces = NetworkInterface.getNetworkInterfaces()
-            ?.toList()
-            .orEmpty()
-            .filter { it.isUp && !it.isLoopback }
-            .map { it.name }
-            .distinct()
-            .sorted()
-
         return EthernetSnapshot(
             network = network,
             interfaceName = link.interfaceName,
             addresses = link.linkAddresses.map { it.toString() },
             routes = link.routes.map { it.toString() },
             dnsServers = link.dnsServers.map { it.hostAddress.orEmpty() },
-            hardwareInterfaces = interfaces,
         )
     }
 }
@@ -120,7 +109,8 @@ Production integration must dispatch connectivity callbacks to a lifecycle-aware
 - INTERNET: only if the feature performs gateway/service reachability or remote diagnostics using normal sockets.
 - No location permission is inherently required merely to inspect Ethernet transport state. Existing Wi-Fi scan features may have separate requirements.
 - FOREGROUND_SERVICE and an appropriate foreground-service type may be needed only for a genuinely long-running monitoring session that meets Android policy requirements.
-- USB accessory permission is granted per attached device through Android USB Host APIs when a supported USB accessory protocol is used.
+- **USB Host mode** (the phone is the host and the Ethernet adapter/USB peripheral is the device): Android uses `UsbDevice` APIs. If the app communicates with the peripheral directly through the USB Host API, request per-device access with `UsbManager.requestPermission(usbDevice, pendingIntent)`. A standard USB Ethernet adapter handled by the Android kernel/network stack normally appears as an Ethernet network; this diagnostic module should use the network APIs and does not need to claim USB-device permission merely to inspect that network.
+- **USB accessory mode** (the external hardware is the host and the phone is the accessory): Android uses `UsbAccessory` APIs. If the app communicates with the accessory through the USB accessory API, request access with `UsbManager.requestPermission(usbAccessory, pendingIntent)`. This is a different connection role and is not the normal mode for a phone-connected USB Ethernet adapter.
 
 Do not add root, CAP_NET_RAW, or packet-injection permissions to the baseline. Android apps cannot obtain Linux capabilities merely by declaring them in the manifest.
 
