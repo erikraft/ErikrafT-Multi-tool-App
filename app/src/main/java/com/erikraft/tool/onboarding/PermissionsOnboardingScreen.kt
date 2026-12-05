@@ -183,7 +183,9 @@ fun PermissionsOnboardingScreen(
                                 Text(stringResource(R.string.perm_onboarding_continue))
                             }
                         }
-                        if (requestAttempted && requiredGranted < requiredGroups.size) {
+                        if (requestAttempted && groups.any { group ->
+                            group.access == PermissionAccess.RUNTIME && !groupGranted(group)
+                        }) {
                             Text(
                                 stringResource(R.string.perm_onboarding_settings_hint),
                                 style = MaterialTheme.typography.bodySmall,
