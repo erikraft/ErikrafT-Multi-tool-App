@@ -110,6 +110,8 @@ import com.erikraft.tool.network.LanScannerScreen
 import com.erikraft.tool.network.LanToolsScreen
 import com.erikraft.tool.network.MyCamScreen
 import com.erikraft.tool.network.NetworkDiagnosticHubScreen
+import com.erikraft.tool.ble.contacts.BleContactShareScreen
+import com.erikraft.tool.hardware.bridge.HardwareBridgeScreen
 import com.erikraft.tool.nfc.NfcViewModel
 import com.erikraft.tool.nfc.NfcViewModelFactory
 import com.erikraft.tool.nfc.ui.*
@@ -685,6 +687,8 @@ fun MainScaffold(
             composable("other/ethernet_status") { EthernetStatusScreen(screenNavController) }
             composable("ethernet_diagnostics") { EthernetDiagnosticsScreen(screenNavController) }
             composable("other/ethernet_diagnostics") { EthernetDiagnosticsScreen(screenNavController) }
+            composable("other/ble_contact_share") { BleContactShareScreen(screenNavController) }
+            composable("other/hardware_bridge") { HardwareBridgeScreen(screenNavController) }
             composable("lan_camera_scan") { CameraNetworkScanScreen(screenNavController) }
             composable("other/lan_camera_scan") { CameraNetworkScanScreen(screenNavController) }
             composable("lan_camera_results") { CameraNetworkResultsScreen(screenNavController) }
