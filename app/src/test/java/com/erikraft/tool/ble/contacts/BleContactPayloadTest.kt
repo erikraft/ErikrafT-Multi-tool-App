@@ -33,7 +33,7 @@ class BleContactPayloadTest {
     @Test(expected = IllegalArgumentException::class)
     fun rejectsHeaderInjection() {
         BleContactPayload.encode(
-            BleContact("Ana\\nBEGIN:VCARD", emailAddress = "ana@example.com")
+            BleContact("Ana\nBEGIN:VCARD", emailAddress = "ana@example.com")
         )
     }
 
