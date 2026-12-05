@@ -14,7 +14,7 @@ class BleContactPayloadTest {
         assertTrue(payload.contains("FN:Ana Silva"))
         assertTrue(payload.contains("TEL;TYPE=CELL:+55 11 99999-0000"))
         assertTrue(payload.contains("EMAIL:ana@example.com"))
-        assertTrue(payload.endsWith("END:VCARD"))
+        assertTrue(payload.endsWith("END:VCARD\r\n"))
     }
 
     @Test

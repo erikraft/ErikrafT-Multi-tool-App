@@ -24,7 +24,7 @@ internal fun parseArpCache(contents: String, interfaceName: String? = null): Lis
         val fields = line.trim().split(Regex("\\s+"))
         if (fields.size < 6) return@mapNotNull null
         val address = fields[0]
-        val flags = fields[2].toIntOrNull(16) ?: return@mapNotNull null
+        val flags = parseHexFlag(fields[2]) ?: return@mapNotNull null
         val hardwareAddress = fields[3].lowercase()
         val device = fields[5]
         if (!isValidIpv4(address)) return@mapNotNull null
@@ -35,6 +35,10 @@ internal fun parseArpCache(contents: String, interfaceName: String? = null): Lis
     }.distinctBy { it.interfaceName to it.address }.toList()
 
 private const val COMPLETE_ENTRY_FLAG = 0x2
+
+/** procfs prints flags as `0x2`; Kotlin's radix parse does not accept the `0x` prefix. */
+private fun parseHexFlag(value: String): Int? =
+    value.trim().removePrefix("0x").removePrefix("0X").toIntOrNull(16)
 private fun isValidIpv4(value: String): Boolean = value.split(".").let { octets ->
     octets.size == 4 && octets.all { part ->
         part.isNotEmpty() && part.length <= 3 && part.all { it in '0'..'9' } &&
