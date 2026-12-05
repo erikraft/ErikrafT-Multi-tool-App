@@ -566,6 +566,8 @@ fun MainScaffold(
         "customize_animations",
     ) && !visibleRoute.startsWith("ble_section/") && !visibleRoute.startsWith("plugin_")
 
+    val homeRoute = if (appStyleMode == 1) "other" else "bluetooth"
+
     fun navigateToSectionRoot(route: String) {
         if (currentRoute == route) return
         vibrate(context)
@@ -631,7 +633,6 @@ fun MainScaffold(
         val density = LocalDensity.current
         val bottomBlurHeight = with(density) { (bottomBarSpace + 40.dp).toPx() }
 
-        val homeRoute = if (appStyleMode == 1) "other" else "bluetooth"
         val startDestination = remember {
             if (!spamViewModel.permissionsOnboardingDone.value) "permissions_onboarding" else homeRoute
         }
