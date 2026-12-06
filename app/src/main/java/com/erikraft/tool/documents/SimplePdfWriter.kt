@@ -55,7 +55,7 @@ object SimplePdfWriter {
         payloadType: String,
     ): ByteArray {
         require(code.isNotBlank()) { "Script content cannot be empty." }
-        require(code.length <= 20_000) { "Script content exceeds the 20,000-character limit." }
+        require(code.length <= 100_000) { "Script content exceeds the 100,000-character limit." }
 
         val safeTitle = title.trim().ifBlank { "ErikrafT Payload Report" }.take(120)
         val safeAuthor = author.trim().take(80)
