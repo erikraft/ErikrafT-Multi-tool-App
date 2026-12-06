@@ -252,6 +252,7 @@ private fun executeCommand(command: String, directory: File): CommandResult {
     }
 
     val output = ByteArrayOutputStream()
+    runCatching { process.outputStream.close() }
     val reader = Thread {
         runCatching {
             process.inputStream.use { input ->
@@ -288,7 +289,7 @@ private fun executeCommand(command: String, directory: File): CommandResult {
     runCatching { reader.join(1_000) }
 
     val bytes = synchronized(output) { output.toByteArray() }
-    var text = bytes.toString(Charset.forName("UTF-8"))
+    var text = String(bytes, Charsets.UTF_8)
     if (bytes.size >= MAX_OUTPUT_BYTES) text += "\n[saída limitada a 64 KiB]"
     if (!completed) text += "\n[comando interrompido após 15 segundos]"
     return CommandResult(

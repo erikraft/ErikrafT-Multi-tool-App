@@ -114,7 +114,7 @@ fun functionDestinationSections(): List<Pair<String, List<FunctionDestination>>>
             FunctionDestination(Icons.Default.Memory, stringResource(R.string.hardware_bridge_title), stringResource(R.string.hardware_bridge_description), "other/hardware_bridge", OtherSections.OTHER),
             FunctionDestination(Icons.Default.PictureAsPdf, stringResource(R.string.pdf_tools_title), stringResource(R.string.catalog_pdf_desc), "other/pdf_tools", OtherSections.OTHER),
             FunctionDestination(Icons.Default.Radio, stringResource(R.string.sstv_title), stringResource(R.string.sstv_desc), "other/sstv", OtherSections.OTHER),
-            FunctionDestination(Icons.Default.Terminal, stringResource(R.string.terminal_title), stringResource(R.string.terminal_desc), "other/terminal", OtherSections.OTHER),
+            FunctionDestination(Icons.Default.Code, stringResource(R.string.terminal_title), stringResource(R.string.terminal_desc), "other/terminal", OtherSections.OTHER),
             FunctionDestination(Icons.Default.Download, stringResource(R.string.downloads_title), stringResource(R.string.downloads_desc), "other/downloads", OtherSections.OTHER),
             FunctionDestination(Icons.Default.WorkspacePremium, stringResource(R.string.cert_tools_title), stringResource(R.string.catalog_cert_desc), "other/certificate_tools", OtherSections.OTHER),
             FunctionDestination(Icons.Default.SettingsEthernet, stringResource(R.string.ethernet_std_title), stringResource(R.string.catalog_ethernet_std_desc), "other/ethernet_standards", OtherSections.OTHER),
