@@ -93,9 +93,9 @@ object PluginStoreRepository {
     private const val MAX_PLUGIN_BYTES = 48 * 1024 * 1024
 
     private val DEFAULT_SOURCE = StoreSource(
-        id = "official",
-        label = "Dolphy Plugins",
-        indexUrl = "https://raw.githubusercontent.com/unvoiddd/Dolphy-app-Plugins/HEAD/index.json",
+        id = "dolphy-community",
+        label = "Dolphy Community Catalog",
+        indexUrl = "https://raw.githubusercontent.com/krishna3163/Dolphy-app-Plugins/main/index.json",
         builtIn = true,
     )
 
@@ -186,8 +186,11 @@ object PluginStoreRepository {
         for (i in 0 until array.length()) {
             val obj = array.optJSONObject(i) ?: continue
             val file = obj.optString("file").trim()
-            val download = obj.optString("download_url").trim()
-                .ifBlank { rawUrlFor(source, file) }
+            val download = resolveStoreDownloadUrl(
+                indexUrl = source.indexUrl,
+                file = file,
+                declaredDownloadUrl = obj.optString("download_url").trim(),
+            )
             if (download.isBlank()) continue
             var descRu = ""
             var descEn = ""
@@ -236,12 +239,6 @@ object PluginStoreRepository {
         if (_plugins.value.map { it.key } == list.map { it.key }) {
             _plugins.value = translated
         }
-    }
-
-    private fun rawUrlFor(source: StoreSource, file: String): String {
-        if (file.isBlank()) return ""
-        val base = source.indexUrl.substringBeforeLast('/')
-        return "$base/$file"
     }
 
     suspend fun install(plugin: StorePlugin): Result<Unit> {
@@ -473,6 +470,42 @@ object PluginStoreRepository {
             .putString(KEY_ACTIVE, _activeSourceId.value)
             .apply()
     }
+}
+
+private val SAFE_STORE_RELATIVE_FILE = Regex("^[A-Za-z0-9._/-]+$")
+
+/**
+ * Prefer paths relative to a GitHub raw catalog so mirrors do not keep downloading
+ * plugin files from a deleted upstream owner referenced inside copied index.json files.
+ */
+internal fun resolveStoreDownloadUrl(
+    indexUrl: String,
+    file: String,
+    declaredDownloadUrl: String,
+): String {
+    val indexUri = runCatching { URL(indexUrl) }.getOrNull()
+    val isRawGithubIndex = indexUri?.host.equals("raw.githubusercontent.com", ignoreCase = true) &&
+        indexUri?.path.orEmpty().split('/').count { it.isNotEmpty() } >= 4
+
+    val safeFile = file.trim().takeIf { path ->
+        path.isNotEmpty() &&
+            !path.startsWith("/") &&
+            SAFE_STORE_RELATIVE_FILE.matches(path) &&
+            path.split('/').all { segment ->
+                segment.isNotBlank() && segment != "." && segment != ".."
+            }
+    }
+
+    if (isRawGithubIndex) {
+        return safeFile
+            ?.let { "${indexUrl.trimEnd('/').substringBeforeLast('/')}/$it" }
+            .orEmpty()
+    }
+
+    if (safeFile == null) return declaredDownloadUrl.trim()
+
+    val relativeUrl = "${indexUrl.trimEnd('/').substringBeforeLast('/')}/$safeFile"
+    return declaredDownloadUrl.trim().ifBlank { relativeUrl }
 }
 
 fun storeIconFor(name: String): ImageVector {
