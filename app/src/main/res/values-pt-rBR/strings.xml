@@ -209,6 +209,8 @@
     <string name="pdf_tools_document_title">Título</string>
     <string name="pdf_tools_author">Autor (opcional)</string>
     <string name="pdf_tools_body">Texto</string>
+    <string name="pdf_tools_payload_type">Tipo do conteúdo</string>
+    <string name="pdf_tools_code_limit">%1$d / 20.000 caracteres</string>
     <string name="pdf_tools_generate">Gerar e salvar PDF</string>
     <string name="pdf_tools_choose_pdf">Escolher PDF para inspecionar</string>
     <string name="pdf_tools_saved">PDF salvo.</string>
