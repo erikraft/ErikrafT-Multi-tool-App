@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.HealthAndSafety
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Settings
@@ -89,6 +90,9 @@ fun PluginManagerScreen(navController: NavController) {
             }
             DolphyIconButton(onClick = { navController.navigate("plugin_security") }) {
                 Icon(Icons.Default.Settings, stringResource(R.string.plugin_settings_title))
+            }
+            DolphyIconButton(onClick = { navController.navigate("plugin_about") }) {
+                Icon(Icons.Default.MenuBook, stringResource(R.string.plugin_manager_about))
             }
         },
     ) { headerPadding ->
