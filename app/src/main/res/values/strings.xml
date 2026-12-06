@@ -1554,6 +1554,8 @@
     <string name="pdf_tools_document_title">Title</string>
     <string name="pdf_tools_author">Author (optional)</string>
     <string name="pdf_tools_body">Text</string>
+    <string name="pdf_tools_payload_type">Source type</string>
+    <string name="pdf_tools_code_limit">%1$d / 20,000 characters</string>
     <string name="pdf_tools_generate">Generate and save PDF</string>
     <string name="pdf_tools_choose_pdf">Choose PDF to inspect</string>
     <string name="pdf_tools_saved">PDF saved.</string>
