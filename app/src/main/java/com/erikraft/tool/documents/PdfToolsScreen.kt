@@ -5,6 +5,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,7 +28,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.erikraft.tool.BlurHeaderBox
@@ -46,8 +49,13 @@ fun PdfToolsScreen(navController: NavController) {
     val scope = rememberCoroutineScope()
 
     var title by remember { mutableStateOf("Payload source") }
-    var payloadType by remember { mutableStateOf("Script") }
-    val payloadTypes = listOf("Script", "Automation", "SQLi/XSS lab", "Malware simulation")
+    var payloadType by remember { mutableStateOf(R.string.pdf_tools_type_script) }
+    val payloadTypes = listOf(
+        R.string.pdf_tools_type_script,
+        R.string.pdf_tools_type_automation,
+        R.string.pdf_tools_type_sqli_xss,
+        R.string.pdf_tools_type_malware_simulation,
+    )
     var author by remember { mutableStateOf("") }
     var body by remember { mutableStateOf("") }
     var pendingPdf by remember { mutableStateOf<ByteArray?>(null) }
@@ -140,7 +148,7 @@ fun PdfToolsScreen(navController: NavController) {
                             FilterChip(
                                 selected = payloadType == type,
                                 onClick = { payloadType = type },
-                                label = { Text(type) },
+                                label = { Text(stringResource(type)) },
                             )
                         }
                     }
@@ -154,10 +162,30 @@ fun PdfToolsScreen(navController: NavController) {
                             Text(stringResource(R.string.pdf_tools_code_limit, body.length))
                         },
                     )
+                    MaterialCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                stringResource(R.string.pdf_tools_preview),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                body.ifBlank { stringResource(R.string.pdf_tools_preview_empty) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium)
+                                    .padding(12.dp),
+                                fontFamily = FontFamily.Monospace,
+                                style = MaterialTheme.typography.bodySmall,
+                                maxLines = 12,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
                     Button(
                         onClick = {
                             runCatching {
-                                SimplePdfWriter.createPayloadReport(title, body, author, payloadType)
+                                SimplePdfWriter.createPayloadReport(title, body, author, context.getString(payloadType))
                             }.onSuccess { bytes ->
                                 pendingPdf = bytes
                                 createLauncher.launch(fileName(title))
