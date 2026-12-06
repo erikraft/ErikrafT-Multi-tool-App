@@ -6,7 +6,7 @@ ErikrafT Multi-tool is an independent Android project built from the open-source
 
 The project takes inspiration from compact multi-tool ecosystems such as Flipper Zero, but it is **not a Flipper product** and is not affiliated with Flipper Devices. A phone does not become a universal radio, RFID reader, logic analyzer, or SDR through software alone. Every feature must report its real hardware, Android-version, permission, and privilege requirements.
 
-> **Project status:** this fork currently contains the inherited Dolphy Android application and its existing tools. The broader laboratories in the roadmap are proposals, not claims that those capabilities are already implemented.
+> **Project status:** version **2.8** (versionCode 28) contains the inherited Dolphy Android application, its existing tools and the first implemented on-device security laboratory: NFC Card Lab, MitM Lab and Web Injector. The broader laboratories in the roadmap remain proposals until their hardware backends and compatibility checks exist.
 
 ## Product principles
 
@@ -26,17 +26,31 @@ The following describes the inherited baseline in this repository. Availability 
 | Infrared | Browse remote-control collections, import .ir files, manage custom remotes, and transmit commands through a built-in IR transmitter or a supported USB transmitter. |
 | Bluetooth / BLE | Discover nearby devices, inspect advertised data and GATT services, use supported advertising presets/custom payloads, and access device-specific tools where protocols are supported. |
 | Nearby BLE chat | Nearby BLE messaging. The inherited chat does not provide application-level message encryption; do not use it for secrets. |
-| NFC | Read supported tags, inspect exposed technologies and NDEF records, write or erase compatible writable NDEF tags, keep scan history, and emulate an NFC Forum Type 4 NDEF tag through Android HCE. |
+| NFC | Read supported tags, inspect exposed technologies and NDEF records, write or erase compatible writable NDEF tags, keep scan history, and emulate an NFC Forum Type 4 NDEF tag through Android HCE. The fork also ships a card laboratory for manual hex vaults, transport/EMV profiles and a simulated tap-to-pay terminal. |
 | HID | Bluetooth keyboard/mouse features and supported scripts. USB gadget behavior requires compatible kernel/device support and may require root. |
 | Network | Local-network discovery and diagnostics, supported Wi-Fi utilities, network-camera discovery/RTSP viewing, and IPP/IPPS printer discovery and printing. |
 | QR and local pages | Generate supported QR payloads and host local audio pages on the phone's network interface. |
 | Media | Cast supported local video through compatible Google Cast, DLNA, or browser receivers. |
 | Plugins | Import `.dolphyplugin` or `.erikraftplugin` Python packages and extend the app through the inherited plugin API. |
 
+### Security laboratory (ErikrafT fork)
+
+The fork adds four on-device laboratories, reachable from **Other** and from **NFC Tools**:
+
+- **NFC Card Lab** — local vault of transport and EMV profiles, manual UID/ATQA/SAK/sector-hex registration, import of the last NFC read, Host Card Emulation with per-APDU responses, and a virtual terminal with an APDU transcript. The EMV cryptogram is simulated; no real authorization is attempted.
+- **MitM Lab** — HTTP/HTTPS interception proxy inside the app. It generates a local root CA, signs per-host leaf certificates, captures request/response headers and bodies, applies header/body rules, and can hold a request for live editing before forwarding. Export the CA from the screen and install it only on a test client.
+- **Web Injector** — sends SQLi/XSS probe payloads to an authorized URL and classifies SQL error signatures, boolean/length/status differences, time delays, raw or encoded reflection, HTML context and CSP. It reports evidence; it does not claim exploitation.
+- **Certificate Tools** — self-signed X.509 generation with `.crt`, `.key` and password-protected `.p12` export, already present in the inherited app and reused by the MitM workflow.
+
+All new code stays in the app process and uses Android APIs; no companion server is required. Use these tools only on devices, tags, accounts and networks you own or are explicitly authorized to test.
+
 ### Important existing limitations
 
 - IR learning requires a compatible receiver. A phone with only an IR transmitter cannot capture incoming signals.
-- NFC HCE does not clone a physical card's UID, payment credentials, secure access credentials, or arbitrary card protocol.
+- NFC HCE does not clone a physical card's UID, payment credentials, secure access credentials, or arbitrary card protocol. Card Lab profiles are synthetic; a real terminal will reject them.
+- The MitM Lab terminates TLS only when the client trusts its exported CA. Certificate pinning, Android's app-level trust configuration and mutual TLS still block interception.
+- The Web Injector reports evidence from the responses it receives. WAFs, CSP, rate limits and server-side validation can hide or block a payload; absence of a finding is not proof of safety.
+- The virtual NFC terminal is a simulator. It never contacts an acquirer, never moves money and never stores a real PAN.
 - Wi-Fi monitor mode is not universally available on stock Android. It depends on chipset, kernel/driver support, and sometimes root or an external adapter.
 - USB-C does not guarantee USB Host/OTG, enough power, or driver compatibility.
 - Plugins currently run inside the app process. The plugin system is **not** an operating-system sandbox; install only code from sources you trust.
@@ -51,7 +65,7 @@ The roadmap expands the application in focused areas:
 
 - **Sub-GHz Studio:** receive and analyze supported signals through compatible external radio hardware; manage personal test captures and authorized remotes.
 - **RFID 125 kHz and iButton / 1-Wire:** identify supported lab tags and devices through dedicated adapters.
-- **NFC Studio:** add a structured reader, NDEF writer, supported HCE test-card emulator, analyzer, research workspace, compatibility catalog, and batch scanner.
+- **NFC Studio:** add a structured reader, NDEF writer, supported HCE test-card emulator, analyzer, research workspace, compatibility catalog, and batch scanner. The card vault, manual hex registration, transport/EMV emulation and virtual terminal shipped in 2.8 as **NFC Card Lab**; the remaining studio items are still planned.
 - **Bluetooth & Wireless Lab:** improve BLE scanning, GATT exploration, beacon configuration, device inspection, RFCOMM diagnostics, HID testing, and external-sniffer integration.
 - **Infrared Studio:** add supported receiving/learning hardware, raw signal visualization, protocol decoding, macro editing, and database management.
 - **Wi-Fi & Network Lab:** improve network mapping, DNS/TLS inspection, authorized service inventory, network quality tests, packet capture through supported APIs, and IoT discovery.
@@ -101,6 +115,9 @@ Network features that use Android's normal network stack follow the active syste
 
 - **app/src/main/java/com/erikraft/tool:** inherited Android app, navigation, shared UI, and root-level feature implementations.
 - **com/erikraft/tool/nfc:** NFC operations and Android HCE support.
+- **com/erikraft/tool/lab:** NFC card vault, transport/EMV APDU engine and virtual terminal.
+- **com/erikraft/tool/mitm:** on-device HTTP/HTTPS interception proxy, rules and flow models.
+- **com/erikraft/tool/inject:** SQLi/XSS probe engine.
 - **com/erikraft/tool/nrf:** BLE scanning and device inspection.
 - **com/erikraft/tool/chat:** nearby BLE chat.
 - **com/erikraft/tool/hid:** HID functionality.
