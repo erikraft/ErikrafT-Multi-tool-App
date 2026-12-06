@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -44,7 +45,9 @@ fun PdfToolsScreen(navController: NavController) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    var title by remember { mutableStateOf("") }
+    var title by remember { mutableStateOf("Payload source") }
+    var payloadType by remember { mutableStateOf("Script") }
+    val payloadTypes = listOf("Script", "Automation", "SQLi/XSS lab", "Malware simulation")
     var author by remember { mutableStateOf("") }
     var body by remember { mutableStateOf("") }
     var pendingPdf by remember { mutableStateOf<ByteArray?>(null) }
@@ -127,21 +130,44 @@ fun PdfToolsScreen(navController: NavController) {
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                     )
+                    Text(
+                        stringResource(R.string.pdf_tools_payload_type),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        payloadTypes.forEach { type ->
+                            FilterChip(
+                                selected = payloadType == type,
+                                onClick = { payloadType = type },
+                                label = { Text(type) },
+                            )
+                        }
+                    }
                     OutlinedTextField(
                         value = body,
                         onValueChange = { body = it.take(20_000) },
                         label = { Text(stringResource(R.string.pdf_tools_body)) },
                         modifier = Modifier.fillMaxWidth(),
-                        minLines = 6,
+                        minLines = 8,
+                        supportingText = {
+                            Text(stringResource(R.string.pdf_tools_code_limit, body.length))
+                        },
                     )
                     Button(
                         onClick = {
-                            val bytes = SimplePdfWriter.create(title, body, author)
-                            pendingPdf = bytes
-                            createLauncher.launch(fileName(title))
+                            runCatching {
+                                SimplePdfWriter.createPayloadReport(title, body, author, payloadType)
+                            }.onSuccess { bytes ->
+                                pendingPdf = bytes
+                                createLauncher.launch(fileName(title))
+                                error = null
+                            }.onFailure { failure ->
+                                error = failure.localizedMessage ?: failure.javaClass.simpleName
+                            }
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        enabled = !busy,
+                        enabled = !busy && body.isNotBlank(),
                     ) {
                         Text(stringResource(R.string.pdf_tools_generate))
                     }
@@ -267,7 +293,7 @@ private fun verdictColor(risk: PdfRisk?): androidx.compose.ui.graphics.Color = w
 
 private fun fileName(title: String): String {
     val base = title.trim()
-        .ifBlank { "document" }
+        .ifBlank { "erikraft-payload-report" }
         .replace(Regex("[^A-Za-z0-9._-]"), "_")
         .trim('_')
         .take(48)
