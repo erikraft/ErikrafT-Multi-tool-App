@@ -209,6 +209,14 @@
     <string name="pdf_tools_document_title">Título</string>
     <string name="pdf_tools_author">Autor (opcional)</string>
     <string name="pdf_tools_body">Texto</string>
+    <string name="pdf_tools_payload_type">Tipo do conteúdo</string>
+    <string name="pdf_tools_code_limit">%1$d / 20.000 caracteres</string>
+    <string name="pdf_tools_preview">Pré-visualização do código</string>
+    <string name="pdf_tools_preview_empty">O código aparecerá aqui.</string>
+    <string name="pdf_tools_type_script">Script</string>
+    <string name="pdf_tools_type_automation">Automação</string>
+    <string name="pdf_tools_type_sqli_xss">Laboratório SQLi/XSS</string>
+    <string name="pdf_tools_type_malware_simulation">Simulação de malware</string>
     <string name="pdf_tools_generate">Gerar e salvar PDF</string>
     <string name="pdf_tools_choose_pdf">Escolher PDF para inspecionar</string>
     <string name="pdf_tools_saved">PDF salvo.</string>

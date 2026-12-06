@@ -1554,6 +1554,14 @@
     <string name="pdf_tools_document_title">Title</string>
     <string name="pdf_tools_author">Author (optional)</string>
     <string name="pdf_tools_body">Text</string>
+    <string name="pdf_tools_payload_type">Source type</string>
+    <string name="pdf_tools_code_limit">%1$d / 20,000 characters</string>
+    <string name="pdf_tools_preview">Source preview</string>
+    <string name="pdf_tools_preview_empty">Your source will appear here.</string>
+    <string name="pdf_tools_type_script">Script</string>
+    <string name="pdf_tools_type_automation">Automation</string>
+    <string name="pdf_tools_type_sqli_xss">SQLi/XSS lab</string>
+    <string name="pdf_tools_type_malware_simulation">Malware simulation</string>
     <string name="pdf_tools_generate">Generate and save PDF</string>
     <string name="pdf_tools_choose_pdf">Choose PDF to inspect</string>
     <string name="pdf_tools_saved">PDF saved.</string>

@@ -7,93 +7,132 @@ import java.util.Locale
 import java.util.TimeZone
 
 /**
- * Dependency-free PDF 1.4 writer for plain text documents.
- *
- * It deliberately supports only static text with the built-in Helvetica font: no
- * JavaScript, no launch/open actions, no embedded files and no forms. The risk inspector
- * exists for untrusted files; this writer never produces them.
+ * Dependency-free PDF 1.4 writer. It emits static text only: no JavaScript,
+ * launch actions, forms, attachments, or executable PDF features.
  */
 object SimplePdfWriter {
     private const val PAGE_WIDTH = 595
     private const val PAGE_HEIGHT = 842
-    private const val MARGIN = 56
-    private const val TITLE_SIZE = 18
-    private const val BODY_SIZE = 11
-    private const val LEADING = 15
-    private const val BODY_CHARS = 92
-    private const val TITLE_CHARS = 52
+    private const val MARGIN = 52
+    private const val LINE_HEIGHT = 13
+    private const val LINES_PER_PAGE = 52
+    private const val CODE_CHARS = 88
 
-    private data class Line(val text: String, val title: Boolean)
+    private enum class Style { TITLE, SECTION, META, CODE, BODY }
+    private data class Line(val text: String, val style: Style)
 
     fun create(title: String, body: String, author: String = ""): ByteArray {
-        val safeTitle = title.trim().ifBlank { "Document" }
-        val lines = buildLines(safeTitle, body)
-        val capacity = ((PAGE_HEIGHT - 2 * MARGIN) / LEADING).coerceAtLeast(1)
-        val pages = if (lines.isEmpty()) listOf(emptyList()) else lines.chunked(capacity)
+        val lines = buildList {
+            add(Line(title.trim().ifBlank { "Document" }, Style.TITLE))
+            add(Line("", Style.BODY))
+            wrapText(body, 92).forEach { add(Line(it, Style.BODY)) }
+        }
+        return writePdf(lines, title.trim().ifBlank { "Document" }, author)
+    }
 
+    fun createPayloadReport(
+        title: String,
+        code: String,
+        author: String = "",
+        payloadType: String,
+    ): ByteArray {
+        require(code.isNotBlank()) { "Script content cannot be empty." }
+        require(code.length <= 20_000) { "Script content exceeds the 20,000-character limit." }
+
+        val safeTitle = title.trim().ifBlank { "ErikrafT Payload Report" }.take(120)
+        val safeAuthor = author.trim().take(80)
+        val safeType = payloadType.trim().ifBlank { "Script" }.take(48)
+        val generatedAt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss z", Locale.getDefault()).format(Date())
+
+        val lines = buildList {
+            add(Line("ErikrafT Payload Report", Style.TITLE))
+            add(Line(safeTitle, Style.SECTION))
+            add(Line("Generated: $generatedAt", Style.META))
+            add(Line("Author: ${safeAuthor.ifBlank { "Not specified" }}", Style.META))
+            add(Line("Payload type: $safeType", Style.META))
+            add(Line("", Style.BODY))
+            add(Line("SCRIPT SOURCE", Style.SECTION))
+            appendCodeLines(code).forEach { add(Line(it, Style.CODE)) }
+            add(Line("", Style.BODY))
+            add(Line("This document contains source text only. The app does not execute the content.", Style.META))
+        }
+        return writePdf(lines, safeTitle, safeAuthor)
+    }
+
+    private fun appendCodeLines(code: String): List<String> {
+        val result = ArrayList<String>()
+        val normalised = code.replace("\r\n", "\n").replace('\r', '\n')
+        for (sourceLine in normalised.split('\n')) {
+            val expanded = sourceLine.replace("\t", "    ")
+            if (expanded.isEmpty()) {
+                result += ""
+            } else {
+                var remaining = expanded
+                while (remaining.length > CODE_CHARS) {
+                    result += remaining.substring(0, CODE_CHARS)
+                    remaining = remaining.substring(CODE_CHARS)
+                }
+                result += remaining
+            }
+        }
+        return result
+    }
+
+    private fun writePdf(lines: List<Line>, title: String, author: String): ByteArray {
+        val pages = lines.chunked(LINES_PER_PAGE).ifEmpty { listOf(emptyList()) }
         val objects = ArrayList<ByteArray>()
-        objects += "<< /Type /Catalog /Pages 2 0 R >>".toAscii()
-
-        val kids = pages.indices.joinToString(" ") { page -> "${5 + page * 2} 0 R" }
-        objects += "<< /Type /Pages /Kids [$kids] /Count ${pages.size} >>".toAscii()
-        objects += "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>".toAscii()
-        objects += buildString {
-            append("<< /Title (").append(escape(safeTitle)).append(")")
+        objects += ascii("<< /Type /Catalog /Pages 2 0 R >>")
+        val kids = pages.indices.joinToString(" ") { "${8 + it * 2} 0 R" }
+        objects += ascii("<< /Type /Pages /Kids [$kids] /Count ${pages.size} >>")
+        objects += ascii("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>")
+        objects += ascii("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>")
+        objects += ascii("<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>")
+        objects += ascii("<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold /Encoding /WinAnsiEncoding >>")
+        objects += ascii(buildString {
+            append("<< /Title (").append(escape(title)).append(")")
             append(" /Author (").append(escape(author)).append(")")
             append(" /Producer (ErikrafT Multi-tool)")
-            append(" /CreationDate (").append(pdfDate(Date())).append(")")
-            append(" >>")
-        }.toAscii()
+            append(" /CreationDate (").append(pdfDate(Date())).append(") >>")
+        })
 
-        pages.forEachIndexed { pageIndex, pageLines ->
-            val content = buildContent(pageLines)
-            val contentBytes = content.toByteArray(Charsets.ISO_8859_1)
-            val pageObject = 5 + pageIndex * 2
+        pages.forEachIndexed { index, pageLines ->
+            val pageObject = 8 + index * 2
             val contentObject = pageObject + 1
-            objects += buildString {
-                append("<< /Type /Page /Parent 2 0 R")
-                append(" /MediaBox [0 0 $PAGE_WIDTH $PAGE_HEIGHT]")
-                append(" /Resources << /Font << /F1 3 0 R >> >>")
-                append(" /Contents $contentObject 0 R >>")
-            }.toAscii()
-            objects += streamObject(contentBytes)
+            val content = buildPageContent(pageLines, index + 1, pages.size)
+            val bytes = content.toByteArray(Charsets.ISO_8859_1)
+            objects += ascii(
+                "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 $PAGE_WIDTH $PAGE_HEIGHT] " +
+                    "/Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >> >> " +
+                    "/Contents $contentObject 0 R >>"
+            )
+            objects += streamObject(bytes)
         }
-
         return serialise(objects)
     }
 
-    private fun streamObject(contentBytes: ByteArray): ByteArray {
-        val out = ByteArrayOutputStream()
-        out.write("<< /Length ${contentBytes.size} >>\nstream\n".toByteArray(Charsets.US_ASCII))
-        out.write(contentBytes)
-        out.write("\nendstream".toByteArray(Charsets.US_ASCII))
-        return out.toByteArray()
-    }
-
-    private fun buildLines(title: String, body: String): List<Line> {
-        val lines = ArrayList<Line>()
-        wrap(title, TITLE_CHARS).forEach { lines += Line(it, true) }
-        lines += Line("", false)
-        wrap(body, BODY_CHARS).forEach { lines += Line(it, false) }
-        return lines
-    }
-
-    private fun buildContent(lines: List<Line>): String {
-        val builder = StringBuilder()
-        var y = PAGE_HEIGHT - MARGIN
+    private fun buildPageContent(lines: List<Line>, page: Int, pageCount: Int): String {
+        val out = StringBuilder()
+        out.append("BT /F1 8 Tf 1 0 0 1 $MARGIN 806 Tm (ERIKRAFT MULTI-TOOL) Tj ET\n")
+        var y = 778
         for (line in lines) {
             if (line.text.isNotEmpty()) {
-                val size = if (line.title) TITLE_SIZE else BODY_SIZE
-                builder.append("BT /F1 ").append(size).append(" Tf ")
-                    .append(MARGIN).append(' ').append(y).append(" Td (")
+                val (font, size) = when (line.style) {
+                    Style.TITLE -> "F2" to 18
+                    Style.SECTION -> "F2" to 11
+                    Style.META -> "F1" to 8
+                    Style.CODE -> "F3" to 8
+                    Style.BODY -> "F1" to 10
+                }
+                out.append("BT /$font $size Tf 1 0 0 1 $MARGIN $y Tm (")
                     .append(escape(line.text)).append(") Tj ET\n")
             }
-            y -= LEADING
+            y -= LINE_HEIGHT
         }
-        return builder.toString()
+        out.append("BT /F1 8 Tf 1 0 0 1 $MARGIN 30 Tm (Static source report - page $page of $pageCount) Tj ET\n")
+        return out.toString()
     }
 
-    private fun wrap(text: String, maxChars: Int): List<String> {
+    private fun wrapText(text: String, maxChars: Int): List<String> {
         val result = ArrayList<String>()
         val normalised = text.replace("\r\n", "\n").replace('\r', '\n')
         for (paragraph in normalised.split('\n')) {
@@ -112,15 +151,19 @@ object SimplePdfWriter {
                     result += remaining.substring(0, maxChars)
                     remaining = remaining.substring(maxChars)
                 }
-                if (current.isEmpty()) {
-                    current.append(remaining)
-                } else {
-                    current.append(' ').append(remaining)
-                }
+                if (current.isEmpty()) current.append(remaining) else current.append(' ').append(remaining)
             }
             result += current.toString()
         }
         return result
+    }
+
+    private fun streamObject(content: ByteArray): ByteArray {
+        val out = ByteArrayOutputStream()
+        out.write(ascii("<< /Length ${content.size} >>\nstream\n"))
+        out.write(content)
+        out.write(ascii("\nendstream"))
+        return out.toByteArray()
     }
 
     private fun escape(text: String): String = buildString {
@@ -130,7 +173,7 @@ object SimplePdfWriter {
                 character == '(' -> append("\\(")
                 character == ')' -> append("\\)")
                 character.code in 32..126 || character.code in 160..255 -> append(character)
-                else -> append(' ')
+                else -> append('?')
             }
         }
     }
@@ -143,29 +186,24 @@ object SimplePdfWriter {
 
     private fun serialise(objects: List<ByteArray>): ByteArray {
         val out = ByteArrayOutputStream()
-        out.write("%PDF-1.4\n".toByteArray(Charsets.US_ASCII))
+        out.write(ascii("%PDF-1.4\n"))
         out.write(byteArrayOf('%'.code.toByte(), 0xE2.toByte(), 0xE3.toByte(), 0xCF.toByte(), 0xD3.toByte(), '\n'.code.toByte()))
         val offsets = IntArray(objects.size + 1)
         objects.forEachIndexed { index, body ->
             val number = index + 1
             offsets[number] = out.size()
-            out.write("$number 0 obj\n".toByteArray(Charsets.US_ASCII))
+            out.write(ascii("$number 0 obj\n"))
             out.write(body)
-            out.write("\nendobj\n".toByteArray(Charsets.US_ASCII))
+            out.write(ascii("\nendobj\n"))
         }
         val xrefOffset = out.size()
-        out.write("xref\n".toByteArray(Charsets.US_ASCII))
-        out.write("0 ${objects.size + 1}\n".toByteArray(Charsets.US_ASCII))
-        out.write("0000000000 65535 f \n".toByteArray(Charsets.US_ASCII))
+        out.write(ascii("xref\n0 ${objects.size + 1}\n0000000000 65535 f \n"))
         for (number in 1..objects.size) {
-            val entry = String.format(Locale.US, "%010d 00000 n \n", offsets[number])
-            out.write(entry.toByteArray(Charsets.US_ASCII))
+            out.write(ascii(String.format(Locale.US, "%010d 00000 n \n", offsets[number])))
         }
-        val trailer = "trailer\n<< /Size ${objects.size + 1} /Root 1 0 R /Info 4 0 R >>\n" +
-            "startxref\n$xrefOffset\n%%EOF\n"
-        out.write(trailer.toByteArray(Charsets.US_ASCII))
+        out.write(ascii("trailer\n<< /Size ${objects.size + 1} /Root 1 0 R /Info 7 0 R >>\nstartxref\n$xrefOffset\n%%EOF\n"))
         return out.toByteArray()
     }
 
-    private fun String.toAscii(): ByteArray = toByteArray(Charsets.US_ASCII)
+    private fun ascii(value: String): ByteArray = value.toByteArray(Charsets.US_ASCII)
 }
