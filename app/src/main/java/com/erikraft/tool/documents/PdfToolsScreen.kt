@@ -135,7 +135,7 @@ fun PdfToolsScreen(navController: NavController) {
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         payloadTypes.forEach { type ->
                             FilterChip(
                                 selected = payloadType == type,
