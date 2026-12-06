@@ -3,13 +3,34 @@ package com.erikraft.tool.nfc
 import android.nfc.cardemulation.HostApduService
 import android.os.Bundle
 import android.util.Log
+import com.erikraft.tool.lab.CardApduEngine
+import com.erikraft.tool.lab.CardLabStore
 import java.nio.charset.StandardCharsets
 
 class NfcType4HostApduService : HostApduService() {
     private var selectedFile: ByteArray? = null
+    private val cardSession = CardApduEngine.Session()
+    private var activeCardId: Long = -1L
+    private var ndefSelected: Boolean = false
 
     override fun processCommandApdu(commandApdu: ByteArray?, extras: Bundle?): ByteArray {
         if (commandApdu == null) return SW_UNKNOWN
+
+        val activeCard = CardLabStore.activeForService(this)
+        if (commandApdu.startsWith(SELECT_NDEF_APP)) {
+            ndefSelected = true
+        }
+        if (activeCard != null && !ndefSelected && !commandApdu.startsWith(SELECT_NDEF_APP)) {
+            if (activeCard.id != activeCardId) {
+                activeCardId = activeCard.id
+                cardSession.selected = false
+                cardSession.aid = ""
+            }
+            val apduHex = commandApdu.joinToString("") { String.format("%02X", it.toInt() and 0xFF) }
+            val response = CardApduEngine.process(activeCard, apduHex, cardSession)
+            return hexToBytes(response.hex)
+        }
+
         if (NfcTagEmulationStore.getActiveTag(this) == null && !NfcAudioSpoofState.isActive.value) {
             selectedFile = null
             return byteArrayOf(0x6A.toByte(), 0x82.toByte())
@@ -43,6 +64,10 @@ class NfcType4HostApduService : HostApduService() {
 
     override fun onDeactivated(reason: Int) {
         selectedFile = null
+        cardSession.selected = false
+        cardSession.aid = ""
+        activeCardId = -1L
+        ndefSelected = false
         Log.d(TAG, "NFC link deactivated: $reason")
     }
 
@@ -111,6 +136,13 @@ class NfcType4HostApduService : HostApduService() {
 
     private fun isReadBinary(apdu: ByteArray): Boolean {
         return apdu.size >= 4 && apdu[0] == 0x00.toByte() && apdu[1] == 0xB0.toByte()
+    }
+
+    private fun hexToBytes(hex: String): ByteArray {
+        if (hex.length % 2 != 0) return SW_UNKNOWN
+        return ByteArray(hex.length / 2) { index ->
+            hex.substring(index * 2, index * 2 + 2).toInt(16).toByte()
+        }
     }
 
     private fun ByteArray.startsWith(prefix: ByteArray): Boolean {

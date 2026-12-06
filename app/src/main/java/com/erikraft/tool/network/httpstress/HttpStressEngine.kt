@@ -1,5 +1,6 @@
 package com.erikraft.tool.network.httpstress
 
+import com.erikraft.tool.BuildConfig
 import java.io.Closeable
 import java.io.IOException
 import java.io.InputStream
@@ -472,5 +473,5 @@ object HttpRequests {
     private fun randomIp(): String = "${1 + (Math.random() * 223).toInt()}.${(Math.random() * 255).toInt()}." +
         "${(Math.random() * 255).toInt()}.${1 + (Math.random() * 254).toInt()}"
 
-    const val USER_AGENT = "ErikrafT-Lab/2.7 (authorised load test)"
+    val USER_AGENT = "ErikrafT-Lab/${BuildConfig.VERSION_NAME} (authorised load test)"
 }

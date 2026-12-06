@@ -104,6 +104,9 @@ fun functionDestinationSections(): List<Pair<String, List<FunctionDestination>>>
         ) + plugins(OtherSections.BLUETOOTH))
         sections += OtherSections.OTHER to listOf(
             FunctionDestination(Icons.Outlined.Nfc, nfcTitle, nfcDesc, "other/nfc_tools", OtherSections.OTHER),
+            FunctionDestination(Icons.Default.CreditCard, stringResource(R.string.lab_nfc_title), stringResource(R.string.lab_nfc_catalog_desc), "other/nfc_card_lab", OtherSections.OTHER),
+            FunctionDestination(Icons.Default.Security, stringResource(R.string.lab_mitm_title), stringResource(R.string.lab_mitm_catalog_desc), "other/mitm_lab", OtherSections.OTHER),
+            FunctionDestination(Icons.Default.BugReport, stringResource(R.string.lab_inject_title), stringResource(R.string.lab_inject_catalog_desc), "other/web_injector", OtherSections.OTHER),
             FunctionDestination(Icons.Default.QrCodeScanner, qrTitle, qrDesc, "other/qr_tools", OtherSections.OTHER),
             FunctionDestination(Icons.Filled.WifiOff, "WI-FI Attacks", netHubDesc, "other/network_diagnostic_hub", OtherSections.OTHER),
             FunctionDestination(Icons.Default.Cast, tvCastTitle, tvCastDesc, "other/smarttv_cast", OtherSections.OTHER),

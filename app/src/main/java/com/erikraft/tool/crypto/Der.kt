@@ -29,6 +29,10 @@ internal object Der {
 
     fun printable(value: String): ByteArray = tagged(0x13, value.toByteArray(Charsets.US_ASCII))
 
+    fun ia5String(value: String): ByteArray = tagged(0x16, value.toByteArray(Charsets.US_ASCII))
+
+    fun contextPrimitive(tagNumber: Int, content: ByteArray): ByteArray = tagged(0x80 or tagNumber, content)
+
     fun utcTime(date: Date): ByteArray = tagged(0x17, formatUtc(date).toByteArray(Charsets.US_ASCII))
 
     fun nullValue(): ByteArray = byteArrayOf(0x05, 0x00)

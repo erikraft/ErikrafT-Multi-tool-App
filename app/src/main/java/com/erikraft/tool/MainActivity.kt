@@ -120,6 +120,9 @@ import com.erikraft.tool.onboarding.PermissionsOnboardingScreen
 import com.erikraft.tool.crypto.CertificateToolsScreen
 import com.erikraft.tool.documents.PdfToolsScreen
 import com.erikraft.tool.nfc.NfcViewModel
+import com.erikraft.tool.lab.NfcCardLabScreen
+import com.erikraft.tool.mitm.MitmLabScreen
+import com.erikraft.tool.inject.WebInjectorScreen
 import com.erikraft.tool.nfc.NfcViewModelFactory
 import com.erikraft.tool.nfc.ui.*
 import com.erikraft.tool.plugin.ui.PluginHostScreen
@@ -806,6 +809,12 @@ fun MainScaffold(
             }
             composable("nfc_tools") { NfcToolsScreen(screenNavController) }
             composable("other/nfc_tools") { NfcToolsScreen(screenNavController) }
+            composable("nfc_card_lab") { NfcCardLabScreen(screenNavController, nfcViewModel) }
+            composable("other/nfc_card_lab") { NfcCardLabScreen(screenNavController, nfcViewModel) }
+            composable("mitm_lab") { MitmLabScreen(screenNavController) }
+            composable("other/mitm_lab") { MitmLabScreen(screenNavController) }
+            composable("web_injector") { WebInjectorScreen(screenNavController) }
+            composable("other/web_injector") { WebInjectorScreen(screenNavController) }
             composable("nfc_erase") { NfcEraseScreen(screenNavController, nfcViewModel) }
             composable("other/nfc_erase") { NfcEraseScreen(screenNavController, nfcViewModel) }
             composable("nfc_write_menu") { NfcWriteMenuScreen(screenNavController, nfcViewModel) }
