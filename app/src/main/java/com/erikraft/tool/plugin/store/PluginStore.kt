@@ -534,7 +534,7 @@ private fun isSafeRawGithubRelativeFile(path: String): Boolean {
 }
 
 private fun isSafeEncodedRelativeFile(path: String): Boolean {
-    if (path.isEmpty() || path.startsWith('/') || '\\\\' in path) return false
+    if (path.isEmpty() || path.startsWith('/') || path.contains(92.toChar())) return false
     if (!SAFE_ENCODED_STORE_RELATIVE_FILE.matches(path)) return false
 
     val segments = path.split('/')
@@ -545,7 +545,7 @@ private fun isSafeEncodedRelativeFile(path: String): Boolean {
         val decoded = runCatching {
             java.net.URLDecoder.decode(segment.replace("+", "%2B"), "UTF-8")
         }.getOrNull() ?: return false
-        if (decoded == "." || decoded == ".." || '/' in decoded || '\\\\' in decoded) {
+        if (decoded == "." || decoded == ".." || '/' in decoded || decoded.contains(92.toChar())) {
             return false
         }
     }
