@@ -17,7 +17,31 @@ class PluginStoreUrlTest {
     }
 
     @Test
-    fun githubMirrorRejectsUnsafeRelativePaths() {
+    fun rawGithubCatalogPreservesExplicitUrlsForOtherRepositories() {
+        assertEquals(
+            "https://raw.githubusercontent.com/vendor/custom-plugins/main/releases/example.dolphyplugin",
+            resolveStoreDownloadUrl(
+                indexUrl = "https://raw.githubusercontent.com/krishna3163/Dolphy-app-Plugins/main/index.json",
+                file = "plugins/example/example.dolphyplugin",
+                declaredDownloadUrl = "https://raw.githubusercontent.com/vendor/custom-plugins/main/releases/example.dolphyplugin",
+            ),
+        )
+    }
+
+    @Test
+    fun rawGithubCatalogPreservesExplicitUrlWhenFileIsMissing() {
+        assertEquals(
+            "https://cdn.example.com/plugins/standalone.dolphyplugin",
+            resolveStoreDownloadUrl(
+                indexUrl = "https://raw.githubusercontent.com/krishna3163/Dolphy-app-Plugins/main/index.json",
+                file = "",
+                declaredDownloadUrl = "https://cdn.example.com/plugins/standalone.dolphyplugin",
+            ),
+        )
+    }
+
+    @Test
+    fun rawGithubCatalogStillRejectsUnsafeRelativePaths() {
         assertEquals(
             "",
             resolveStoreDownloadUrl(
@@ -41,13 +65,61 @@ class PluginStoreUrlTest {
     }
 
     @Test
-    fun missingDownloadUrlFallsBackToSafeRelativePath() {
+    fun nonGithubCatalogPreservesPercentEncodedExplicitUrls() {
         assertEquals(
-            "https://catalog.example.com/plugins/example.dolphyplugin",
+            "https://cdn.example.com/plugins/example%20plugin.dolphyplugin",
             resolveStoreDownloadUrl(
                 indexUrl = "https://catalog.example.com/index.json",
-                file = "plugins/example.dolphyplugin",
+                file = "plugins/example%20plugin.dolphyplugin",
+                declaredDownloadUrl = "https://cdn.example.com/plugins/example%20plugin.dolphyplugin",
+            ),
+        )
+    }
+
+    @Test
+    fun missingDownloadUrlFallsBackToSafeRelativePath() {
+        assertEquals(
+            "https://catalog.example.com/plugins/example/example.dolphyplugin",
+            resolveStoreDownloadUrl(
+                indexUrl = "https://catalog.example.com/index.json",
+                file = "plugins/example/example.dolphyplugin",
                 declaredDownloadUrl = "",
+            ),
+        )
+    }
+
+    @Test
+    fun nonGithubCatalogFallsBackToPercentEncodedRelativePath() {
+        assertEquals(
+            "https://catalog.example.com/plugins/example%20plugin.dolphyplugin",
+            resolveStoreDownloadUrl(
+                indexUrl = "https://catalog.example.com/index.json",
+                file = "plugins/example%20plugin.dolphyplugin",
+                declaredDownloadUrl = "",
+            ),
+        )
+    }
+
+    @Test
+    fun nonGithubCatalogRejectsEncodedTraversalInRelativePaths() {
+        assertEquals(
+            "",
+            resolveStoreDownloadUrl(
+                indexUrl = "https://catalog.example.com/index.json",
+                file = "plugins/%2e%2e/outside.dolphyplugin",
+                declaredDownloadUrl = "",
+            ),
+        )
+    }
+
+    @Test
+    fun catalogEntryWithoutFileIsKeptWhenItHasAnExplicitUrl() {
+        assertEquals(
+            "https://cdn.example.com/standalone/plugin.dolphyplugin",
+            resolveStoreDownloadUrl(
+                indexUrl = "https://catalog.example.com/index.json",
+                file = "",
+                declaredDownloadUrl = "https://cdn.example.com/standalone/plugin.dolphyplugin",
             ),
         )
     }
