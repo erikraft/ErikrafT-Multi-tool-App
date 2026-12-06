@@ -71,7 +71,11 @@ private fun CustomBeaconContent(navController: NavController) {
     DisposableEffect(Unit) {
         onDispose {
             runCatching { spammer?.stop() }
-            runCatching { originalName?.let { adapter?.name = it } }
+            try {
+                originalName?.let { adapter?.name = it }
+            } catch (_: SecurityException) {
+                // Permission can be revoked while the screen is running.
+            }
         }
     }
 
@@ -92,9 +96,11 @@ private fun CustomBeaconContent(navController: NavController) {
         }
         created.setBlinkRunnable { main.post { counter++ } }
         if (renameAdapter && trimmed.isNotEmpty()) {
-            runCatching {
+            try {
                 if (originalName == null) originalName = adapter?.name
                 adapter?.name = trimmed
+            } catch (_: SecurityException) {
+                // BLUETOOTH_CONNECT may have been revoked; beaconing still works.
             }
         }
         created.start()
@@ -105,7 +111,11 @@ private fun CustomBeaconContent(navController: NavController) {
     fun stop() {
         runCatching { spammer?.stop() }
         spammer = null
-        runCatching { originalName?.let { adapter?.name = it } }
+        try {
+            originalName?.let { adapter?.name = it }
+        } catch (_: SecurityException) {
+            // Permission can be revoked while the screen is running.
+        }
         originalName = null
         status = context.getString(R.string.ble_custom_stopped)
     }
