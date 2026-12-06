@@ -93,9 +93,9 @@ object PluginStoreRepository {
     private const val MAX_PLUGIN_BYTES = 48 * 1024 * 1024
 
     private val DEFAULT_SOURCE = StoreSource(
-        id = "official",
-        label = "Dolphy Plugins",
-        indexUrl = "https://raw.githubusercontent.com/unvoiddd/Dolphy-app-Plugins/HEAD/index.json",
+        id = "dolphy-community",
+        label = "Dolphy Community Catalog",
+        indexUrl = "https://raw.githubusercontent.com/krishna3163/Dolphy-app-Plugins/main/index.json",
         builtIn = true,
     )
 
@@ -186,8 +186,11 @@ object PluginStoreRepository {
         for (i in 0 until array.length()) {
             val obj = array.optJSONObject(i) ?: continue
             val file = obj.optString("file").trim()
-            val download = obj.optString("download_url").trim()
-                .ifBlank { rawUrlFor(source, file) }
+            val download = resolveStoreDownloadUrl(
+                indexUrl = source.indexUrl,
+                file = file,
+                declaredDownloadUrl = obj.optString("download_url").trim(),
+            )
             if (download.isBlank()) continue
             var descRu = ""
             var descEn = ""
@@ -236,12 +239,6 @@ object PluginStoreRepository {
         if (_plugins.value.map { it.key } == list.map { it.key }) {
             _plugins.value = translated
         }
-    }
-
-    private fun rawUrlFor(source: StoreSource, file: String): String {
-        if (file.isBlank()) return ""
-        val base = source.indexUrl.substringBeforeLast('/')
-        return "$base/$file"
     }
 
     suspend fun install(plugin: StorePlugin): Result<Unit> {
@@ -473,6 +470,102 @@ object PluginStoreRepository {
             .putString(KEY_ACTIVE, _activeSourceId.value)
             .apply()
     }
+}
+
+private val SAFE_STORE_RELATIVE_FILE = Regex("^[A-Za-z0-9._/-]+$")
+private val SAFE_ENCODED_STORE_RELATIVE_FILE = Regex("^[A-Za-z0-9._~+%/-]+$")
+
+internal fun resolveStoreDownloadUrl(
+    indexUrl: String,
+    file: String,
+    declaredDownloadUrl: String,
+): String {
+    val normalizedFile = file.trim()
+    val declaredUrl = declaredDownloadUrl.trim()
+    val indexUri = runCatching { URL(indexUrl.trim()) }.getOrNull()
+    val indexSegments = indexUri?.path.orEmpty().trim('/').split('/').filter { it.isNotEmpty() }
+    val isRawGithubIndex =
+        indexUri?.host.equals("raw.githubusercontent.com", ignoreCase = true) &&
+            indexSegments.size >= 4 &&
+            indexSegments.last().equals("index.json", ignoreCase = true)
+
+    if (isRawGithubIndex) {
+        // Catalog entries may intentionally omit "file" when they provide their own URL.
+        if (normalizedFile.isEmpty()) {
+            return declaredUrl.takeIf(::isUsableHttpUrl).orEmpty()
+        }
+
+        // Keep the stricter path policy for raw GitHub mirrors; never derive a URL
+        // from encoded paths or traversal segments in a raw GitHub catalog.
+        val safeFile = normalizedFile.takeIf(::isSafeRawGithubRelativeFile) ?: return ""
+        val relativeUrl = "${indexUrl.trimEnd('/').substringBeforeLast('/')}/$safeFile"
+
+        if (!isUsableHttpUrl(declaredUrl)) return relativeUrl
+        return if (isMirrorOrUpstreamDownload(indexSegments, safeFile, declaredUrl)) {
+            relativeUrl
+        } else {
+            declaredUrl
+        }
+    }
+
+    // Custom catalogs may host files on a CDN or elsewhere. Keep their valid explicit
+    // URLs, including percent-encoded paths, instead of forcing them under the index host.
+    if (isUsableHttpUrl(declaredUrl)) return declaredUrl
+
+    val safeFile = normalizedFile.takeIf(::isSafeEncodedRelativeFile) ?: return ""
+    val catalogBase = indexUrl.trim().substringBefore('?').substringBefore('#')
+        .trimEnd('/').substringBeforeLast('/')
+    if (!isUsableHttpUrl(catalogBase)) return ""
+    return "$catalogBase/$safeFile"
+}
+
+private fun isUsableHttpUrl(value: String): Boolean {
+    if (value.isBlank()) return false
+    val uri = runCatching { java.net.URI(value) }.getOrNull() ?: return false
+    return uri.isAbsolute &&
+        (uri.scheme.equals("http", true) || uri.scheme.equals("https", true)) &&
+        !uri.host.isNullOrBlank()
+}
+
+private fun isSafeRawGithubRelativeFile(path: String): Boolean {
+    if (path.isEmpty() || path.startsWith('/')) return false
+    if (!SAFE_STORE_RELATIVE_FILE.matches(path)) return false
+    return path.split('/').all { it.isNotBlank() && it != "." && it != ".." }
+}
+
+private fun isSafeEncodedRelativeFile(path: String): Boolean {
+    if (path.isEmpty() || path.startsWith('/') || path.contains(92.toChar())) return false
+    if (!SAFE_ENCODED_STORE_RELATIVE_FILE.matches(path)) return false
+
+    val segments = path.split('/')
+    if (segments.any { it.isEmpty() }) return false
+    for (segment in segments) {
+        val malformedEscapes = segment.replace(Regex("%[0-9A-Fa-f]{2}"), "")
+        if ('%' in malformedEscapes) return false
+        val decoded = runCatching {
+            java.net.URLDecoder.decode(segment.replace("+", "%2B"), "UTF-8")
+        }.getOrNull() ?: return false
+        if (decoded == "." || decoded == ".." || '/' in decoded || decoded.contains(92.toChar())) {
+            return false
+        }
+    }
+    return true
+}
+
+private fun isMirrorOrUpstreamDownload(
+    indexSegments: List<String>,
+    file: String,
+    declaredDownloadUrl: String,
+): Boolean {
+    val downloadUri = runCatching { java.net.URI(declaredDownloadUrl) }.getOrNull() ?: return false
+    if (!downloadUri.host.equals("raw.githubusercontent.com", ignoreCase = true)) return false
+    val downloadSegments = downloadUri.path.orEmpty().trim('/').split('/').filter { it.isNotEmpty() }
+    if (downloadSegments.size < 4 || indexSegments.size < 4) return false
+
+    // Repoint only URLs for the same catalog repository and relative file. This matches
+    // owner/branch changes in forks while preserving unrelated raw-GitHub/CDN URLs.
+    return downloadSegments[1].equals(indexSegments[1], ignoreCase = true) &&
+        downloadSegments.drop(3).joinToString("/") == file
 }
 
 fun storeIconFor(name: String): ImageVector {
