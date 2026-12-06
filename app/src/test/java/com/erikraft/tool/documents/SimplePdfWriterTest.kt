@@ -88,4 +88,39 @@ class SimplePdfWriterTest {
         assertTrue(oversizedFailure is IllegalArgumentException)
     }
 
+
+    @Test
+    fun payloadReportWrapsOnlyTitlesThatExceedTheAvailableWidth() {
+        val shortTitle = "i".repeat(120)
+        val shortPdf = SimplePdfWriter.createPayloadReport(
+            title = shortTitle,
+            code = "print(1)",
+            payloadType = "Script",
+        )
+        val shortText = String(shortPdf, Charsets.ISO_8859_1)
+        assertTrue("A title that fits must remain on one line", shortText.contains("(${shortTitle}) Tj ET"))
+
+        val localizedTitle = "Relatório de configuração"
+        val localizedPdf = SimplePdfWriter.createPayloadReport(
+            title = localizedTitle,
+            code = "print(1)",
+            payloadType = "Script",
+        )
+        val localizedText = String(localizedPdf, Charsets.ISO_8859_1)
+        assertTrue("A fitting Latin-1 title must remain unchanged", localizedText.contains("(${localizedTitle}) Tj ET"))
+
+        val wideTitle = "W".repeat(120)
+        val widePdf = SimplePdfWriter.createPayloadReport(
+            title = wideTitle,
+            code = "print(1)",
+            payloadType = "Script",
+        )
+        val wideText = String(widePdf, Charsets.ISO_8859_1)
+        val wrappedLines = listOf("W".repeat(47), "W".repeat(47), "W".repeat(26))
+        wrappedLines.forEach { line ->
+            assertTrue("Expected wrapped title segment of length ${line.length}", wideText.contains("(${line}) Tj ET"))
+        }
+        assertFalse("An oversized title must not be emitted as a single overflowing line", wideText.contains("(${wideTitle}) Tj ET"))
+    }
+
 }

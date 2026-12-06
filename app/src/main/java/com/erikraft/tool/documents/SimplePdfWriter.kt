@@ -18,6 +18,24 @@ object SimplePdfWriter {
     private const val LINES_PER_PAGE = 52
     private const val CODE_CHARS = 88
 
+    private const val SECTION_FONT_SIZE = 11
+    private val HELVETICA_BOLD_WIDTHS = intArrayOf(
+        278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278,
+        556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611,
+        975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778,
+        667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556,
+        333, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611,
+        611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584, 611,
+        611, 611, 611, 611, 611, 611, 611, 611, 611, 611, 611, 611, 611, 611, 611, 611,
+        611, 611, 611, 611, 611, 611, 611, 611, 611, 611, 611, 611, 611, 611, 611, 611,
+        278, 333, 556, 556, 556, 556, 280, 556, 333, 737, 370, 556, 584, 333, 737, 333,
+        400, 584, 333, 333, 333, 611, 556, 278, 333, 333, 365, 556, 834, 834, 834, 611,
+        722, 722, 722, 722, 722, 722, 1000, 722, 667, 667, 667, 667, 278, 278, 278, 278,
+        722, 722, 778, 778, 778, 778, 778, 584, 778, 722, 722, 722, 722, 667, 667, 611,
+        556, 556, 556, 556, 556, 556, 889, 556, 556, 556, 556, 556, 278, 278, 278, 278,
+        611, 611, 611, 611, 611, 611, 611, 584, 611, 611, 611, 611, 611, 556, 611, 556
+    )
+
     private enum class Style { TITLE, SECTION, META, CODE, BODY }
     private data class Line(val text: String, val style: Style)
 
@@ -46,7 +64,7 @@ object SimplePdfWriter {
 
         val lines = buildList {
             add(Line("ErikrafT Payload Report", Style.TITLE))
-            add(Line(safeTitle, Style.SECTION))
+            wrapSectionTitle(safeTitle).forEach { add(Line(it, Style.SECTION)) }
             add(Line("Generated: $generatedAt", Style.META))
             add(Line("Author: ${safeAuthor.ifBlank { "Not specified" }}", Style.META))
             add(Line("Payload type: $safeType", Style.META))
@@ -57,6 +75,61 @@ object SimplePdfWriter {
             add(Line("This document contains source text only. The app does not execute the content.", Style.META))
         }
         return writePdf(lines, safeTitle, safeAuthor)
+    }
+
+    private fun sectionTextWidth(text: String): Int = text.sumOf { character ->
+        val code = character.code
+        val widthIndex = if (code in 32..126 || code in 160..255) code - 32 else '?'.code - 32
+        HELVETICA_BOLD_WIDTHS[widthIndex]
+    }
+
+    /**
+     * Wraps the report subtitle using Helvetica-Bold's actual PDF character widths.
+     * A title that already fits is returned byte-for-byte unchanged.
+     */
+    private fun wrapSectionTitle(title: String): List<String> {
+        val maxWidth = (PAGE_WIDTH - 2 * MARGIN) * 1000 / SECTION_FONT_SIZE
+        if (sectionTextWidth(title) <= maxWidth) return listOf(title)
+
+        val result = ArrayList<String>()
+        var current = StringBuilder()
+        val words = title.split(Regex("\\s+")).filter { it.isNotEmpty() }
+
+        for (word in words) {
+            val candidateWidth = sectionTextWidth(
+                if (current.isEmpty()) word else "${current} ${word}"
+            )
+            if (candidateWidth <= maxWidth) {
+                if (current.isNotEmpty()) current.append(' ')
+                current.append(word)
+                continue
+            }
+
+            if (current.isNotEmpty()) {
+                result += current.toString()
+                current = StringBuilder()
+            }
+
+            if (sectionTextWidth(word) <= maxWidth) {
+                current.append(word)
+                continue
+            }
+
+            var segment = StringBuilder()
+            for (character in word) {
+                if (segment.isNotEmpty() &&
+                    sectionTextWidth(segment.toString() + character) > maxWidth
+                ) {
+                    result += segment.toString()
+                    segment = StringBuilder()
+                }
+                segment.append(character)
+            }
+            if (segment.isNotEmpty()) current.append(segment)
+        }
+
+        if (current.isNotEmpty()) result += current.toString()
+        return result.ifEmpty { listOf(title) }
     }
 
     private fun appendCodeLines(code: String): List<String> {
@@ -118,7 +191,7 @@ object SimplePdfWriter {
             if (line.text.isNotEmpty()) {
                 val (font, size) = when (line.style) {
                     Style.TITLE -> "F2" to 18
-                    Style.SECTION -> "F2" to 11
+                    Style.SECTION -> "F2" to SECTION_FONT_SIZE
                     Style.META -> "F1" to 8
                     Style.CODE -> "F3" to 8
                     Style.BODY -> "F1" to 10
