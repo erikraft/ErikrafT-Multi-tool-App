@@ -55,4 +55,37 @@ class SimplePdfWriterTest {
         val text = String(pdf, Charsets.ISO_8859_1)
         assertFalse(text.contains('\u0007'))
     }
+    @Test
+    fun payloadReportContainsMetadataAndMonospacedSource() {
+        val pdf = SimplePdfWriter.createPayloadReport(
+            title = "Example report",
+            code = "print(\"hello\")\n    return 1",
+            author = "ErikrafT",
+            payloadType = "Script",
+        )
+        val text = String(pdf, Charsets.ISO_8859_1)
+
+        assertTrue(text.contains("ErikrafT Payload Report"))
+        assertTrue(text.contains("Payload type: Script"))
+        assertTrue(text.contains("/BaseFont /Courier"))
+        assertTrue(text.contains("print"))
+        assertTrue(text.contains("Static source report"))
+        assertFalse(text.contains("/OpenAction"))
+        assertFalse(text.contains("/JavaScript"))
+        assertFalse(text.contains("/EmbeddedFile"))
+    }
+
+    @Test
+    fun payloadReportRejectsEmptyAndOversizedSource() {
+        val emptyFailure = runCatching {
+            SimplePdfWriter.createPayloadReport("Report", " ", payloadType = "Script")
+        }.exceptionOrNull()
+        assertTrue(emptyFailure is IllegalArgumentException)
+
+        val oversizedFailure = runCatching {
+            SimplePdfWriter.createPayloadReport("Report", "x".repeat(20_001), payloadType = "Script")
+        }.exceptionOrNull()
+        assertTrue(oversizedFailure is IllegalArgumentException)
+    }
+
 }
