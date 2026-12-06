@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>ErikrafT SSTV</title>
+  <link rel="stylesheet" href="./sstv.css">
+</head>
+<body>
+  <main>
+    <header class="top">
+      <div>
+        <p class="eyebrow">ERIKRAFT MULTI-TOOL · OFFLINE</p>
+        <h1>SSTV Studio</h1>
+        <p class="muted">Codifique imagens em áudio SSTV e decodifique transmissões gravadas ou recebidas pelo microfone.</p>
+      </div>
+      <span class="offline">● OFFLINE</span>
+    </header>
+
+    <nav class="tabs" aria-label="SSTV tools">
+      <button class="tab active" data-tab="decode">Decodificar</button>
+      <button class="tab" data-tab="encode">Codificar</button>
+    </nav>
+
+    <section id="decode" class="panel active">
+      <article class="card">
+        <h2>Decodificar áudio</h2>
+        <p class="muted">Detecta automaticamente os modos VIS Robot 36/72, Martin 1/2, Scottie 1/2 e Scottie DX.</p>
+        <label class="file">
+          <span>Selecionar arquivo de áudio</span>
+          <input id="audioFile" type="file" accept="audio/*,.wav,.mp3,.ogg,.m4a,.flac,.webm">
+        </label>
+        <div class="or">ou</div>
+        <div class="actions">
+          <button id="recordButton" class="secondary">● Iniciar gravação</button>
+          <span id="recordTime" class="muted">Microfone sob demanda</span>
+        </div>
+        <audio id="audioPreview" controls hidden></audio>
+        <div class="progress"><div id="decodeProgress"></div></div>
+        <p id="decodeStatus" class="status" aria-live="polite">Aguardando áudio.</p>
+      </article>
+      <article class="card">
+        <div class="section-head">
+          <div><h2>Imagem recebida</h2><p class="muted" id="decodedMode">Modo detectado: —</p></div>
+          <button id="saveDecoded" class="secondary" disabled>Salvar PNG</button>
+        </div>
+        <canvas id="decodedCanvas" width="320" height="240"></canvas>
+      </article>
+    </section>
+
+    <section id="encode" class="panel">
+      <article class="card">
+        <h2>Codificar imagem</h2>
+        <p class="muted">O processamento acontece no dispositivo. O encoder gera WAV PCM compatível com transmissões SSTV.</p>
+        <label class="file">
+          <span>Selecionar imagem</span>
+          <input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp">
+        </label>
+        <div class="section-head">
+          <label class="field">
+            <span>Modo de transmissão</span>
+            <select id="encodeMode">
+              <option value="44">Martin 1 (VIS 44)</option>
+              <option value="40">Martin 2 (VIS 40)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Taxa de amostragem</span>
+            <select id="sampleRate">
+              <option value="11025">11.025 kHz</option>
+              <option value="22050">22.05 kHz</option>
+              <option value="44100">44.1 kHz</option>
+            </select>
+          </label>
+        </div>
+        <canvas id="sourceCanvas" width="320" height="256"></canvas>
+        <button id="encodeButton" disabled>Gerar áudio SSTV</button>
+        <p id="encodeStatus" class="status" aria-live="polite">Selecione uma imagem.</p>
+      </article>
+      <article class="card" id="encodedCard" hidden>
+        <h2>Áudio gerado</h2>
+        <audio id="encodedAudio" controls></audio>
+        <a id="downloadWav" class="download" download="erikraft-sstv.wav">Baixar WAV</a>
+      </article>
+    </section>
+
+    <footer>Sem servidor, conta ou conexão de rede. Áudio e imagens permanecem no aparelho.</footer>
+  </main>
+  <script type="module" src="./sstv.js"></script>
+</body>
+</html>

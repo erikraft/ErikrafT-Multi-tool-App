@@ -492,4 +492,18 @@
     <string name="lab_inject_catalog_desc">Testes SQLi e XSS com evidências de erro, boolean, reflexão e contexto.</string>
     <string name="plugin_manager_about">Saiba mais</string>
     <string name="plugin_documentation_site">Documentação no site</string>
+
+    <string name="sstv_title">SSTV Studio</string>
+    <string name="sstv_desc">Codificador e decodificador SSTV offline: modos Robot, Martin e Scottie, captura do microfone e exportação WAV.</string>
+    <string name="terminal_title">Terminal / Shell</string>
+    <string name="terminal_desc">Execute comandos do shell Android localmente, com limites de execução e saída.</string>
+    <string name="downloads_title">Downloads</string>
+    <string name="downloads_desc">Baixe links HTTP/HTTPS e arquivos BitTorrent magnet ou .torrent no celular.</string>
+    <string name="script_studio_language">Linguagem do script</string>
+    <string name="script_studio_open">Abrir script</string>
+    <string name="script_studio_save">Salvar script</string>
+    <string name="script_studio_saved">Script salvo.</string>
+    <string name="script_studio_loaded">Script carregado no editor.</string>
+    <string name="script_studio_too_large">O script ultrapassa o limite de 100.000 caracteres.</string>
+    <string name="script_studio_character_limit">%1$d / 100.000 caracteres</string>
 </resources>

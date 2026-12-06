@@ -1835,4 +1835,18 @@
     <string name="lab_nfc_catalog_desc">Card vault, manual hex registration, transit/EMV emulation and a simulated tap-to-pay terminal.</string>
     <string name="lab_mitm_catalog_desc">Local HTTP/HTTPS proxy with on-device CA, rules, live request editing and flow capture.</string>
     <string name="lab_inject_catalog_desc">SQLi and XSS probes with error, boolean, reflection and context evidence.</string>
+
+    <string name="sstv_title">SSTV Studio</string>
+    <string name="sstv_desc">Offline SSTV encoder and decoder: Robot, Martin and Scottie modes, microphone capture and WAV export.</string>
+    <string name="terminal_title">Terminal / Shell</string>
+    <string name="terminal_desc">Run Android shell commands locally with bounded execution and output.</string>
+    <string name="downloads_title">Downloads</string>
+    <string name="downloads_desc">Download HTTP/HTTPS links and BitTorrent magnet or .torrent files on mobile.</string>
+    <string name="script_studio_language">Script language</string>
+    <string name="script_studio_open">Open script</string>
+    <string name="script_studio_save">Save script</string>
+    <string name="script_studio_saved">Script saved.</string>
+    <string name="script_studio_loaded">Script loaded into the editor.</string>
+    <string name="script_studio_too_large">Script exceeds the 100,000-character limit.</string>
+    <string name="script_studio_character_limit">%1$d / 100,000 characters</string>
 </resources>
