@@ -473,39 +473,99 @@ object PluginStoreRepository {
 }
 
 private val SAFE_STORE_RELATIVE_FILE = Regex("^[A-Za-z0-9._/-]+$")
+private val SAFE_ENCODED_STORE_RELATIVE_FILE = Regex("^[A-Za-z0-9._~+%/-]+$")
 
-/**
- * Prefer paths relative to a GitHub raw catalog so mirrors do not keep downloading
- * plugin files from a deleted upstream owner referenced inside copied index.json files.
- */
 internal fun resolveStoreDownloadUrl(
     indexUrl: String,
     file: String,
     declaredDownloadUrl: String,
 ): String {
-    val indexUri = runCatching { URL(indexUrl) }.getOrNull()
-    val isRawGithubIndex = indexUri?.host.equals("raw.githubusercontent.com", ignoreCase = true) &&
-        indexUri?.path.orEmpty().split('/').count { it.isNotEmpty() } >= 4
-
-    val safeFile = file.trim().takeIf { path ->
-        path.isNotEmpty() &&
-            !path.startsWith("/") &&
-            SAFE_STORE_RELATIVE_FILE.matches(path) &&
-            path.split('/').all { segment ->
-                segment.isNotBlank() && segment != "." && segment != ".."
-            }
-    }
+    val normalizedFile = file.trim()
+    val declaredUrl = declaredDownloadUrl.trim()
+    val indexUri = runCatching { URL(indexUrl.trim()) }.getOrNull()
+    val indexSegments = indexUri?.path.orEmpty().trim('/').split('/').filter { it.isNotEmpty() }
+    val isRawGithubIndex =
+        indexUri?.host.equals("raw.githubusercontent.com", ignoreCase = true) &&
+            indexSegments.size >= 4 &&
+            indexSegments.last().equals("index.json", ignoreCase = true)
 
     if (isRawGithubIndex) {
-        return safeFile
-            ?.let { "${indexUrl.trimEnd('/').substringBeforeLast('/')}/$it" }
-            .orEmpty()
+        // Catalog entries may intentionally omit "file" when they provide their own URL.
+        if (normalizedFile.isEmpty()) {
+            return declaredUrl.takeIf(::isUsableHttpUrl).orEmpty()
+        }
+
+        // Keep the stricter path policy for raw GitHub mirrors; never derive a URL
+        // from encoded paths or traversal segments in a raw GitHub catalog.
+        val safeFile = normalizedFile.takeIf(::isSafeRawGithubRelativeFile) ?: return ""
+        val relativeUrl = "${indexUrl.trimEnd('/').substringBeforeLast('/')}/$safeFile"
+
+        if (!isUsableHttpUrl(declaredUrl)) return relativeUrl
+        return if (isMirrorOrUpstreamDownload(indexSegments, safeFile, declaredUrl)) {
+            relativeUrl
+        } else {
+            declaredUrl
+        }
     }
 
-    if (safeFile == null) return declaredDownloadUrl.trim()
+    // Custom catalogs may host files on a CDN or elsewhere. Keep their valid explicit
+    // URLs, including percent-encoded paths, instead of forcing them under the index host.
+    if (isUsableHttpUrl(declaredUrl)) return declaredUrl
 
-    val relativeUrl = "${indexUrl.trimEnd('/').substringBeforeLast('/')}/$safeFile"
-    return declaredDownloadUrl.trim().ifBlank { relativeUrl }
+    val safeFile = normalizedFile.takeIf(::isSafeEncodedRelativeFile) ?: return ""
+    val catalogBase = indexUrl.trim().substringBefore('?').substringBefore('#')
+        .trimEnd('/').substringBeforeLast('/')
+    if (!isUsableHttpUrl(catalogBase)) return ""
+    return "$catalogBase/$safeFile"
+}
+
+private fun isUsableHttpUrl(value: String): Boolean {
+    if (value.isBlank()) return false
+    val uri = runCatching { java.net.URI(value) }.getOrNull() ?: return false
+    return uri.isAbsolute &&
+        (uri.scheme.equals("http", true) || uri.scheme.equals("https", true)) &&
+        !uri.host.isNullOrBlank()
+}
+
+private fun isSafeRawGithubRelativeFile(path: String): Boolean {
+    if (path.isEmpty() || path.startsWith('/')) return false
+    if (!SAFE_STORE_RELATIVE_FILE.matches(path)) return false
+    return path.split('/').all { it.isNotBlank() && it != "." && it != ".." }
+}
+
+private fun isSafeEncodedRelativeFile(path: String): Boolean {
+    if (path.isEmpty() || path.startsWith('/') || '\\\\' in path) return false
+    if (!SAFE_ENCODED_STORE_RELATIVE_FILE.matches(path)) return false
+
+    val segments = path.split('/')
+    if (segments.any { it.isEmpty() }) return false
+    for (segment in segments) {
+        val malformedEscapes = segment.replace(Regex("%[0-9A-Fa-f]{2}"), "")
+        if ('%' in malformedEscapes) return false
+        val decoded = runCatching {
+            java.net.URLDecoder.decode(segment.replace("+", "%2B"), "UTF-8")
+        }.getOrNull() ?: return false
+        if (decoded == "." || decoded == ".." || '/' in decoded || '\\\\' in decoded) {
+            return false
+        }
+    }
+    return true
+}
+
+private fun isMirrorOrUpstreamDownload(
+    indexSegments: List<String>,
+    file: String,
+    declaredDownloadUrl: String,
+): Boolean {
+    val downloadUri = runCatching { java.net.URI(declaredDownloadUrl) }.getOrNull() ?: return false
+    if (!downloadUri.host.equals("raw.githubusercontent.com", ignoreCase = true)) return false
+    val downloadSegments = downloadUri.path.orEmpty().trim('/').split('/').filter { it.isNotEmpty() }
+    if (downloadSegments.size < 4 || indexSegments.size < 4) return false
+
+    // Repoint only URLs for the same catalog repository and relative file. This matches
+    // owner/branch changes in forks while preserving unrelated raw-GitHub/CDN URLs.
+    return downloadSegments[1].equals(indexSegments[1], ignoreCase = true) &&
+        downloadSegments.drop(3).joinToString("/") == file
 }
 
 fun storeIconFor(name: String): ImageVector {
