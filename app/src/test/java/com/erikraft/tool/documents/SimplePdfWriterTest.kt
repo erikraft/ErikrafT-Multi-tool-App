@@ -100,6 +100,15 @@ class SimplePdfWriterTest {
         val shortText = String(shortPdf, Charsets.ISO_8859_1)
         assertTrue("A title that fits must remain on one line", shortText.contains("(${shortTitle}) Tj ET"))
 
+        val localizedTitle = "Relatório de configuração"
+        val localizedPdf = SimplePdfWriter.createPayloadReport(
+            title = localizedTitle,
+            code = "print(1)",
+            payloadType = "Script",
+        )
+        val localizedText = String(localizedPdf, Charsets.ISO_8859_1)
+        assertTrue("A fitting Latin-1 title must remain unchanged", localizedText.contains("(${localizedTitle}) Tj ET"))
+
         val wideTitle = "W".repeat(120)
         val widePdf = SimplePdfWriter.createPayloadReport(
             title = wideTitle,
