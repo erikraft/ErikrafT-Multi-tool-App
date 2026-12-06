@@ -83,7 +83,8 @@ class SimplePdfWriterTest {
         assertTrue(emptyFailure is IllegalArgumentException)
 
         val oversizedFailure = runCatching {
-            SimplePdfWriter.createPayloadReport("Report", "x".repeat(20_001), payloadType = "Script")
+            // createPayloadReport caps source text at 100,000 characters.
+            SimplePdfWriter.createPayloadReport("Report", "x".repeat(100_001), payloadType = "Script")
         }.exceptionOrNull()
         assertTrue(oversizedFailure is IllegalArgumentException)
     }

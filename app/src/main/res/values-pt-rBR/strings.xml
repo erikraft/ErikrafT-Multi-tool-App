@@ -230,6 +230,19 @@
     <string name="pdf_tools_benign_header">BENIGNO</string>
     <string name="pdf_tools_finding_count">x%1$d</string>
     <string name="pdf_tools_safety_note">O gerador interno escreve apenas texto estático. Ele nunca adiciona JavaScript, ações de abertura, ações de execução, formulários ou arquivos embutidos. O inspetor é heurístico, não é sandbox nem antivírus.</string>
+    <string name="pdf_tools_templates">Modelos</string>
+    <string name="pdf_tools_engine">Motor de PDF</string>
+    <string name="pdf_tools_engine_reportlab">reportlab (Python)</string>
+    <string name="pdf_tools_engine_builtin">Gerador interno</string>
+    <string name="pdf_tools_engine_reportlab_unavailable">reportlab indisponível: %1$s</string>
+    <string name="pdf_tools_engine_used">Motor: %1$s · %2$d página(s)</string>
+    <string name="pdf_tools_engine_read_failed">Não foi possível reler o PDF gerado.</string>
+    <string name="pdf_tools_engine_generic_error">Falha ao gerar o PDF.</string>
+    <string name="pdf_tools_obfuscate">Ofuscar payload (XOR/base64)</string>
+    <string name="pdf_tools_obfuscate_key">Chave de ofuscação</string>
+    <string name="pdf_tools_batch">Modo em lote (um PDF por linha)</string>
+    <string name="pdf_tools_batch_hint">Cada linha não vazia vira um relatório, gravado na pasta de documentos do app.</string>
+    <string name="pdf_tools_batch_done">%1$d PDF(s) criado(s) em %2$s (%3$d falhou/falharam).</string>
     <string name="catalog_pdf_desc">Crie PDFs de texto simples e inspecione arquivos não confiáveis em busca de tokens de risco.</string>
 
     <!-- Ferramentas de certificado -->

@@ -4,7 +4,7 @@ Este fork do ErikrafT Multi-tool recebeu as funcionalidades do protótipo
 React Native `ErikrafT-Multi-tool-App` portadas para o app Android nativo em
 Kotlin/Compose que já existia em `ErikrafT-Multi-tool-App/`.
 
-> Aplica-se à versão **2.8** (`versionCode 28`).
+> Aplica-se à versão **2.9** (`versionCode 29`).
 
 O destino já era um repositório Git diferente (fork do Dolphy), portanto a
 migração **não substituiu** a árvore Kotlin. As funcionalidades foram
