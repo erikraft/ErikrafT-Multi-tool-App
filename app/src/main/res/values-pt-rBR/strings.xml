@@ -200,4 +200,174 @@
     <string name="perm_onboarding_body_why">Sensores de frequência cardíaca e corporais usados pelas ferramentas de sensores. Opcional.</string>
     <string name="perm_onboarding_system_title">Modificar configurações do sistema</string>
     <string name="perm_onboarding_system_why">Avançado: alguns ajustes de baixo nível precisam deste acesso especial. Opcional; todas as outras ferramentas funcionam sem ele.</string>
+
+    <!-- Ferramentas de PDF -->
+    <string name="pdf_tools_title">Ferramentas de PDF</string>
+    <string name="pdf_tools_create_section">Criar um PDF</string>
+    <string name="pdf_tools_inspect_section">Inspecionar um PDF</string>
+    <string name="pdf_tools_inspect_help">Verificação somente leitura de tokens PDF de risco alto, médio e benigno. Nada é executado.</string>
+    <string name="pdf_tools_document_title">Título</string>
+    <string name="pdf_tools_author">Autor (opcional)</string>
+    <string name="pdf_tools_body">Texto</string>
+    <string name="pdf_tools_generate">Gerar e salvar PDF</string>
+    <string name="pdf_tools_choose_pdf">Escolher PDF para inspecionar</string>
+    <string name="pdf_tools_saved">PDF salvo.</string>
+    <string name="pdf_tools_not_pdf">O arquivo não começa com um cabeçalho PDF.</string>
+    <string name="pdf_tools_no_report">Nenhum token monitorado foi encontrado. Isso não garante que o arquivo seja seguro.</string>
+    <string name="pdf_tools_verdict_high">Resultado: tokens de risco ALTO encontrados</string>
+    <string name="pdf_tools_verdict_medium">Resultado: tokens de risco MÉDIO encontrados</string>
+    <string name="pdf_tools_verdict_benign">Resultado: apenas tokens benignos encontrados</string>
+    <string name="pdf_tools_high_header">RISCO ALTO</string>
+    <string name="pdf_tools_medium_header">RISCO MÉDIO</string>
+    <string name="pdf_tools_benign_header">BENIGNO</string>
+    <string name="pdf_tools_finding_count">x%1$d</string>
+    <string name="pdf_tools_safety_note">O gerador interno escreve apenas texto estático. Ele nunca adiciona JavaScript, ações de abertura, ações de execução, formulários ou arquivos embutidos. O inspetor é heurístico, não é sandbox nem antivírus.</string>
+    <string name="catalog_pdf_desc">Crie PDFs de texto simples e inspecione arquivos não confiáveis em busca de tokens de risco.</string>
+
+    <!-- Ferramentas de certificado -->
+    <string name="cert_tools_title">Ferramentas de certificado</string>
+    <string name="cert_tools_description">Crie um certificado X.509 autoassinado e exporte .crt, .key, .p12 e um README. Os arquivos são gravados na pasta que você escolher.</string>
+    <string name="cert_tools_common_name">Nome comum (CN)</string>
+    <string name="cert_tools_organization">Organização (O, opcional)</string>
+    <string name="cert_tools_ou">Unidade organizacional (OU, opcional)</string>
+    <string name="cert_tools_country">Código do país (C, duas letras)</string>
+    <string name="cert_tools_validity">Validade em dias (1-3650)</string>
+    <string name="cert_tools_password">Senha (opcional)</string>
+    <string name="cert_tools_password_hint">Se definida, o pacote .p12 e a chave privada são criptografados. Deixe em branco para saída sem senha.</string>
+    <string name="cert_tools_generate">Gerar certificado</string>
+    <string name="cert_tools_working">Gerando...</string>
+    <string name="cert_tools_saved">%1$d arquivos salvos na pasta selecionada.</string>
+    <string name="cert_tools_files_title">Arquivos gerados</string>
+    <string name="cert_tools_files_body">certificate.crt (PEM), private.key (PKCS#8), identity.p12 (PKCS#12) e README.txt.</string>
+    <string name="cert_tools_fingerprint">SHA-256: %1$s</string>
+    <string name="cert_tools_valid_until">Válido até: %1$s</string>
+    <string name="cert_tools_safety_note">Este certificado é autoassinado e não é confiável para navegadores ou autoridades certificadoras públicas. Use apenas em desenvolvimento local, laboratórios e testes de dispositivos. Nunca compartilhe private.key ou identity.p12.</string>
+    <string name="catalog_cert_desc">Gere um certificado autoassinado com arquivos .crt, .key e .p12.</string>
+
+    <!-- Padrões Ethernet -->
+    <string name="ethernet_std_title">Padrões Ethernet</string>
+    <string name="ethernet_std_intro_title">Referência, não ferramenta de ataque</string>
+    <string name="ethernet_std_intro_body">Entenda o cabo, o conector e os padrões por trás de um link cabeado e depois abra a tela de diagnóstico para ler o estado do adaptador. A injeção de quadros brutos fica no laboratório com fio e exige root mais o helper ethdos.</string>
+    <string name="ethernet_std_open_diagnostics">Abrir diagnóstico Ethernet</string>
+    <string name="ethernet_std_cable_title">Cabo de par trançado</string>
+    <string name="ethernet_std_cable_body">Os pares de cobre são trançados para cancelar interferência eletromagnética. Trançar um par sobre si mesmo e combiná-lo com um segundo par é o que torna o par trançado sem blindagem (UTP) utilizável para dados em alta velocidade.</string>
+    <string name="ethernet_std_rj45_title">RJ-45 (8P8C)</string>
+    <string name="ethernet_std_rj45_body">O conector modular de 8 posições e 8 contatos usado pela Ethernet. T568A e T568B definem as cores dos pinos; ambos são válidos desde que a mesma fiação seja usada nas duas pontas. Um cabo crossover troca os pares de transmissão e recepção.</string>
+    <string name="ethernet_std_ieee_title">IEEE 802.3</string>
+    <string name="ethernet_std_ieee_body">A família Ethernet definida pelo IEEE 802.3. Especifica enquadramento, endereçamento MAC, duplex e velocidades de 10 Mbps a 400 Gbps. Um quadro carrega endereços MAC de origem e destino, um EtherType e uma carga útil.</string>
+    <string name="ethernet_std_category_title">Cat5e e Cat6</string>
+    <string name="ethernet_std_category_body">Cat5e suporta 1 Gbps em 100 m e é comum em LANs domésticas e de pequenos escritórios. Cat6 é construído com tolerâncias maiores e pode transportar 10 Gbps em trechos mais curtos (cerca de 55 m). Cat6a estende 10 Gbps aos 100 m completos. Ambos usam o mesmo conector RJ-45.</string>
+    <string name="ethernet_std_lan_title">LAN</string>
+    <string name="ethernet_std_lan_body">Uma Local Area Network cobre um único local: casa, escritório ou laboratório. Os dispositivos compartilham um switch ou ponto de acesso e usam endereçamento privado. O tráfego LAN normalmente fica nesse link e não é roteado para a internet.</string>
+    <string name="ethernet_std_wan_title">WAN</string>
+    <string name="ethernet_std_wan_body">Uma Wide Area Network liga LANs entre locais por meio de um provedor de internet ou circuito privado. A porta WAN de um roteador conecta ao provedor; as portas LAN conectam aos dispositivos locais. O NAT normalmente fica entre as duas.</string>
+    <string name="ethernet_std_safety_note">Esta tela é informativa. O diagnóstico lê estado do link, rotas, DNS e cache ARP pelas APIs do Android. O laboratório com fio é o módulo que gera quadros, e ele exige root mais o helper ethdos.</string>
+    <string name="catalog_ethernet_std_desc">Referência de cabo, conector, IEEE 802.3, Cat5e/Cat6, LAN e WAN.</string>
+
+    <!-- Laboratório Ethernet com fio -->
+    <string name="ethdos_title">Laboratório com fio</string>
+    <string name="ethdos_mode">Técnica</string>
+    <string name="ethdos_mode_dhcp">Esgotamento de DHCP</string>
+    <string name="ethdos_mode_dhcp_body">Envia DHCPDISCOVER com um MAC de cliente novo e um novo id de transação a cada pacote, até o servidor entregar todos os endereços do pool.</string>
+    <string name="ethdos_mode_arp">Inundação ARP</string>
+    <string name="ethdos_mode_arp_body">Difunde respostas ARP gratuitas que associam IPs aleatórios da sub-rede a MACs aleatórios. A tabela CAM do switch e o cache ARP dos hosts enchem de entradas que nunca resolvem.</string>
+    <string name="ethdos_mode_mac">Inundação MAC</string>
+    <string name="ethdos_mode_mac_body">Envia quadros com MAC de origem aleatório. Um switch com tabela CAM pequena passa a difundir todas as portas, expondo tráfego que a VLAN deveria separar.</string>
+    <string name="ethdos_mode_stp">Inundação STP</string>
+    <string name="ethdos_mode_stp_body">Injeta BPDUs de configuração 802.1D com prioridade zero, forçando uma tempestade de eleição de root em switches que ainda rodam spanning tree.</string>
+    <string name="ethdos_mode_lldp">Inundação LLDP</string>
+    <string name="ethdos_mode_lldp_body">Enche tabelas de vizinhança com chassis IDs e nomes de sistema fabricados. Alguns painéis de gerência registram cada mudança e gastam CPU com isso.</string>
+    <string name="ethdos_mode_vlan">Tag dupla VLAN</string>
+    <string name="ethdos_mode_vlan_body">Envolve uma requisição ARP em duas tags 802.1Q. Trunks que removem só a tag externa encaminham a interna para a VLAN nativa.</string>
+    <string name="ethdos_detected">Interfaces detectadas: %1$s</string>
+    <string name="ethdos_iface">Interface</string>
+    <string name="ethdos_rate">Pacotes por segundo</string>
+    <string name="ethdos_duration">Duração (s, 0 = até parar)</string>
+    <string name="ethdos_source_mac">MAC de origem</string>
+    <string name="ethdos_source_ip">IPv4 de origem</string>
+    <string name="ethdos_prefix">Prefixo</string>
+    <string name="ethdos_target">IPv4 alvo (opcional)</string>
+    <string name="ethdos_payload">Bytes de payload</string>
+    <string name="ethdos_dry_run">Gravar pcap em vez de transmitir</string>
+    <string name="ethdos_dry_run_body">Os quadros vão para um arquivo de captura na pasta do app. Sem root e sem adaptador.</string>
+    <string name="ethdos_root_ok">Root disponível. Injeção bruta pronta.</string>
+    <string name="ethdos_root_missing">Sem root ou sem helper. Injeção bruta indisponível; use o modo pcap ou instale tools/ethdos.</string>
+    <string name="ethdos_root_checking">Verificando root...</string>
+    <string name="ethdos_helper_path">Helper: %1$s</string>
+    <string name="ethdos_start">Iniciar</string>
+    <string name="ethdos_stop">Parar</string>
+    <string name="ethdos_stats">Contadores</string>
+    <string name="ethdos_stat_sent">Quadros enviados: %1$d</string>
+    <string name="ethdos_stat_failed">Quadros com falha: %1$d</string>
+    <string name="ethdos_stat_bytes">Bytes: %1$d</string>
+    <string name="ethdos_stat_rate">Taxa: %1$d pps</string>
+    <string name="ethdos_stat_elapsed">Decorrido: %1$d s</string>
+    <string name="ethdos_stat_error">Último erro: %1$s</string>
+    <string name="ethdos_capture_path">Captura: %1$s</string>
+    <string name="ethdos_running">Em execução.</string>
+    <string name="ethdos_stopped">Parado.</string>
+    <string name="ethdos_note">Quadros brutos exigem CAP_NET_RAW. O app envia os bytes ao helper ethdos via su; sem o helper só a captura pcap funciona. Taxas acima de alguns milhares de pacotes por segundo ficam limitadas pela CPU do celular e pelo adaptador USB.</string>
+    <string name="catalog_ethdos_desc">Esgotamento de DHCP, inundação ARP e MAC, STP/LLDP e tag dupla de VLAN por adaptador Ethernet USB-C.</string>
+
+    <!-- Laboratório de carga HTTP -->
+    <string name="http_stress_title">Laboratório HTTP</string>
+    <string name="http_stress_profile">Perfil</string>
+    <string name="http_stress_mode_flood">Inundação HTTP</string>
+    <string name="http_stress_mode_flood_body">Mantém um pool de sockets pedindo um caminho com cache-busting. Mede como a origem ou a borda lida com volume concorrente.</string>
+    <string name="http_stress_mode_slowloris">Slowloris</string>
+    <string name="http_stress_mode_slowloris_body">Abre conexões e adiciona um cabeçalho por segundo sem nunca terminar a requisição. Esgota a tabela de conexões de servidores com pool fixo.</string>
+    <string name="http_stress_mode_slow_post">Slow POST</string>
+    <string name="http_stress_mode_slow_post_body">Declara um Content-Length grande e envia o corpo um byte por segundo, prendendo cada worker na leitura do corpo.</string>
+    <string name="http_stress_mode_volumetric">Volumétrico</string>
+    <string name="http_stress_mode_volumetric_body">Envia POSTs com o corpo configurado para consumir banda de subida e buffers de requisição.</string>
+    <string name="http_stress_mode_amplification">Sonda de amplificação</string>
+    <string name="http_stress_mode_amplification_body">Envia uma consulta DNS ANY com EDNS0 e registra o tamanho da resposta. Mede o fator de reflexão a partir do seu próprio endereço; reflexão com origem falsificada exige L2 bruto e fica no laboratório com fio.</string>
+    <string name="http_stress_mode_cdn">Tsunami de CDN</string>
+    <string name="http_stress_mode_cdn_body">Requisições com cache-busting, cabeçalhos no-cache, faixas de bytes e X-Forwarded-For rotativo, para que bordas e origens não sirvam um objeto compartilhado.</string>
+    <string name="http_stress_target">URL alvo</string>
+    <string name="http_stress_domain">Domínio da consulta DNS</string>
+    <string name="http_stress_workers">Workers</string>
+    <string name="http_stress_duration">Duração (s, 0 = até parar)</string>
+    <string name="http_stress_rate">Requisições por segundo (0 = máximo)</string>
+    <string name="http_stress_body">Bytes do corpo</string>
+    <string name="http_stress_start">Iniciar</string>
+    <string name="http_stress_stop">Parar</string>
+    <string name="http_stress_stats">Contadores</string>
+    <string name="http_stress_stat_requests">Requisições: %1$d</string>
+    <string name="http_stress_stat_rate">Taxa: %1$d req/s</string>
+    <string name="http_stress_stat_sent">Bytes enviados: %1$d</string>
+    <string name="http_stress_stat_received">Bytes recebidos: %1$d</string>
+    <string name="http_stress_stat_errors">Erros: %1$d</string>
+    <string name="http_stress_stat_held">Conexões abertas: %1$d</string>
+    <string name="http_stress_stat_elapsed">Decorrido: %1$d s</string>
+    <string name="http_stress_stat_error">Último erro: %1$s</string>
+    <string name="http_stress_running">Em execução.</string>
+    <string name="http_stress_stopped">Parado.</string>
+    <string name="http_stress_note">Cada requisição sai do celular, então a execução consome o plano de dados móveis ou Wi-Fi e aparece nos logs do alvo com o endereço deste aparelho. O teto de taxa é compartilhado entre todos os workers.</string>
+    <string name="catalog_http_stress_desc">Inundação HTTP, slowloris, slow POST, volumétrico, sonda de amplificação e cache-busting de CDN contra uma URL escolhida.</string>
+
+    <!-- Beacon BLE personalizado -->
+    <string name="ble_custom_title">Beacon personalizado</string>
+    <string name="ble_custom_target">Família de beacon</string>
+    <string name="ble_custom_family_swift">Swift Pair</string>
+    <string name="ble_custom_family_swift_body">O Microsoft Swift Pair no Windows mostra o nome do dispositivo literalmente. É a única família em que texto arbitrário aparece no popup.</string>
+    <string name="ble_custom_family_apple">Apple</string>
+    <string name="ble_custom_family_apple_body">Pareamento por proximidade da Apple. O iOS lê o id de modelo e tira o nome do produto da própria tabela, então o texto do popup não é escolhido aqui.</string>
+    <string name="ble_custom_family_buds">Samsung Buds</string>
+    <string name="ble_custom_family_buds_body">Easy Setup da Samsung para fones. O nome exibido vem do banco de modelos da Samsung, não do payload.</string>
+    <string name="ble_custom_family_watch">Samsung Watch</string>
+    <string name="ble_custom_family_watch_body">Easy Setup da Samsung para relógios. Mesma consulta por id de modelo dos fones.</string>
+    <string name="ble_custom_family_fast">Fast Pair</string>
+    <string name="ble_custom_family_fast_body">Google Fast Pair com ids de modelo rotativos. O Android resolve o nome no banco do Fast Pair.</string>
+    <string name="ble_custom_name">Nome</string>
+    <string name="ble_custom_name_required">O Swift Pair precisa de um nome.</string>
+    <string name="ble_custom_rename">Renomear este celular</string>
+    <string name="ble_custom_rename_body">Define o nome Bluetooth local para o texto aparecer nas listas de aparelhos próximos. Restaurado quando a execução para.</string>
+    <string name="ble_custom_start">Iniciar</string>
+    <string name="ble_custom_stop">Parar</string>
+    <string name="ble_custom_count">Anúncios: %1$d</string>
+    <string name="ble_custom_running">Anunciando.</string>
+    <string name="ble_custom_stopped">Parado.</string>
+    <string name="ble_custom_note">Um anúncio pode abrir um prompt de pareamento ou configuração, mas nenhum iOS ou Android de fábrica adiciona um contato a partir de um anúncio BLE. Cartões de contato viajam como vCard pela tela de compartilhamento, com confirmação do receptor. O texto do popup é fixo pelo banco de modelos do fabricante, exceto no Swift Pair.</string>
+    <string name="catalog_ble_custom_desc">Dispara prompts da Apple, Samsung, Fast Pair e Swift Pair com um nome escolhido.</string>
 </resources>

@@ -95,6 +95,7 @@ fun functionDestinationSections(): List<Pair<String, List<FunctionDestination>>>
         sections += OtherSections.BLUETOOTH to (bleSpamCards + listOf(
             FunctionDestination(Icons.Default.BluetoothAudio, audioScanTitle, audioScanDesc, "other/audio_scanner", OtherSections.BLUETOOTH),
             FunctionDestination(Icons.Default.Share, stringResource(R.string.ble_contact_share_title), stringResource(R.string.ble_contact_share_description), "other/ble_contact_share", OtherSections.BLUETOOTH),
+            FunctionDestination(Icons.Default.Bluetooth, stringResource(R.string.ble_custom_title), stringResource(R.string.catalog_ble_custom_desc), "other/ble_custom_beacon", OtherSections.BLUETOOTH),
             FunctionDestination(Icons.Default.ElectricScooter, scooterTitle, scooterDesc, "other/scooter_hack", OtherSections.BLUETOOTH),
             FunctionDestination(Icons.Default.Bluetooth, "NRF Scanner", nrfDesc, "other/nrf_scanner", OtherSections.BLUETOOTH),
             FunctionDestination(Icons.Default.Chat, "ErikrafT Chat", chatDesc, "other/dolphy_chat_global", OtherSections.BLUETOOTH),
@@ -108,6 +109,11 @@ fun functionDestinationSections(): List<Pair<String, List<FunctionDestination>>>
             FunctionDestination(Icons.Default.Cast, tvCastTitle, tvCastDesc, "other/smarttv_cast", OtherSections.OTHER),
             FunctionDestination(Icons.Default.Router, lanTitle, lanDesc, "other/lan_scanner", OtherSections.OTHER),
             FunctionDestination(Icons.Default.Memory, stringResource(R.string.hardware_bridge_title), stringResource(R.string.hardware_bridge_description), "other/hardware_bridge", OtherSections.OTHER),
+            FunctionDestination(Icons.Default.PictureAsPdf, stringResource(R.string.pdf_tools_title), stringResource(R.string.catalog_pdf_desc), "other/pdf_tools", OtherSections.OTHER),
+            FunctionDestination(Icons.Default.WorkspacePremium, stringResource(R.string.cert_tools_title), stringResource(R.string.catalog_cert_desc), "other/certificate_tools", OtherSections.OTHER),
+            FunctionDestination(Icons.Default.SettingsEthernet, stringResource(R.string.ethernet_std_title), stringResource(R.string.catalog_ethernet_std_desc), "other/ethernet_standards", OtherSections.OTHER),
+            FunctionDestination(Icons.Default.Cable, stringResource(R.string.ethdos_title), stringResource(R.string.catalog_ethdos_desc), "other/ethernet_dos", OtherSections.OTHER),
+            FunctionDestination(Icons.Default.Speed, stringResource(R.string.http_stress_title), stringResource(R.string.catalog_http_stress_desc), "other/http_stress", OtherSections.OTHER),
             FunctionDestination(Icons.Default.Security, stringResource(R.string.perm_onboarding_catalog_title), stringResource(R.string.perm_onboarding_catalog_desc), "other/permissions_onboarding", OtherSections.OTHER),
         ) + plugins(OtherSections.OTHER)
 
