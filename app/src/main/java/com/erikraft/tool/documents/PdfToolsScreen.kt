@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -42,6 +43,7 @@ import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 
 private const val MAX_INSPECT_BYTES = 8 * 1024 * 1024
+private const val MAX_SCRIPT_CHARS = 100_000
 
 @Composable
 fun PdfToolsScreen(navController: NavController) {
@@ -58,6 +60,8 @@ fun PdfToolsScreen(navController: NavController) {
     )
     var author by remember { mutableStateOf("") }
     var body by remember { mutableStateOf("") }
+    var language by remember { mutableStateOf("Python") }
+    var pendingScript by remember { mutableStateOf<String?>(null) }
     var pendingPdf by remember { mutableStateOf<ByteArray?>(null) }
     var report by remember { mutableStateOf<PdfInspection?>(null) }
     var inspectedName by remember { mutableStateOf<String?>(null) }
@@ -80,6 +84,53 @@ fun PdfToolsScreen(navController: NavController) {
                 }.onFailure {
                     error = it.localizedMessage ?: it.javaClass.simpleName
                 }
+            }
+        }
+    }
+
+    val scriptSaveLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri ->
+        val source = pendingScript
+        pendingScript = null
+        if (uri != null && source != null) {
+            scope.launch {
+                runCatching {
+                    withContext(Dispatchers.IO) {
+                        writeBytes(context, uri, source.toByteArray(Charsets.UTF_8))
+                    }
+                }.onSuccess {
+                    status = context.getString(R.string.script_studio_saved)
+                    error = null
+                }.onFailure {
+                    error = it.localizedMessage ?: it.javaClass.simpleName
+                }
+            }
+        }
+    }
+
+    val scriptOpenLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            busy = true
+            scope.launch {
+                runCatching {
+                    withContext(Dispatchers.IO) {
+                        val bytes = readBounded(context, uri, MAX_SCRIPT_CHARS + 1)
+                        require(bytes.size <= MAX_SCRIPT_CHARS) {
+                            context.getString(R.string.script_studio_too_large)
+                        }
+                        bytes.toString(Charsets.UTF_8)
+                    }
+                }.onSuccess {
+                    body = it
+                    status = context.getString(R.string.script_studio_loaded)
+                    error = null
+                }.onFailure {
+                    error = it.localizedMessage ?: it.javaClass.simpleName
+                }
+                busy = false
             }
         }
     }
@@ -152,14 +203,57 @@ fun PdfToolsScreen(navController: NavController) {
                             )
                         }
                     }
+                    Text(
+                        stringResource(R.string.script_studio_language),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("Python", "Shell", "JavaScript").forEach { option ->
+                            FilterChip(
+                                selected = language == option,
+                                onClick = { language = option },
+                                label = { Text(option) },
+                            )
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("Kotlin", "Texto").forEach { option ->
+                            FilterChip(
+                                selected = language == option,
+                                onClick = { language = option },
+                                label = { Text(option) },
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Button(
+                            onClick = { scriptOpenLauncher.launch(arrayOf("text/*", "application/octet-stream")) },
+                            enabled = !busy,
+                        ) { Text(stringResource(R.string.script_studio_open)) }
+                        Button(
+                            onClick = {
+                                pendingScript = body
+                                scriptSaveLauncher.launch(scriptFileName(title, language))
+                            },
+                            enabled = body.isNotBlank() && !busy,
+                        ) { Text(stringResource(R.string.script_studio_save)) }
+                    }
                     OutlinedTextField(
                         value = body,
-                        onValueChange = { body = it.take(20_000) },
+                        onValueChange = { body = it.take(MAX_SCRIPT_CHARS) },
                         label = { Text(stringResource(R.string.pdf_tools_body)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        minLines = 8,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 240.dp),
+                        minLines = 12,
+                        maxLines = 28,
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
                         supportingText = {
-                            Text(stringResource(R.string.pdf_tools_code_limit, body.length))
+                            Text(stringResource(R.string.script_studio_character_limit, body.length))
                         },
                     )
                     MaterialCard(modifier = Modifier.fillMaxWidth()) {
@@ -185,7 +279,7 @@ fun PdfToolsScreen(navController: NavController) {
                     Button(
                         onClick = {
                             runCatching {
-                                SimplePdfWriter.createPayloadReport(title, body, author, context.getString(payloadType))
+                                SimplePdfWriter.createPayloadReport(title, body, author, context.getString(payloadType) + " · " + language)
                             }.onSuccess { bytes ->
                                 pendingPdf = bytes
                                 createLauncher.launch(fileName(title))
@@ -317,6 +411,24 @@ private fun verdictColor(risk: PdfRisk?): androidx.compose.ui.graphics.Color = w
     PdfRisk.MEDIUM -> MaterialTheme.colorScheme.tertiary
     PdfRisk.BENIGN -> MaterialTheme.colorScheme.primary
     null -> MaterialTheme.colorScheme.onSurfaceVariant
+}
+
+
+private fun scriptFileName(title: String, language: String): String {
+    val extension = when (language) {
+        "Python" -> "py"
+        "Shell" -> "sh"
+        "JavaScript" -> "js"
+        "Kotlin" -> "kt"
+        else -> "txt"
+    }
+    val base = title.trim()
+        .ifBlank { "script" }
+        .replace(Regex("[^A-Za-z0-9._-]"), "_")
+        .trim('_')
+        .take(48)
+        .ifBlank { "script" }
+    return "$base.$extension"
 }
 
 private fun fileName(title: String): String {

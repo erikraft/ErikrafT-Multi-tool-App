@@ -41,3 +41,6 @@
 -dontwarn com.chaquo.python.**
 
 -keep class com.erikraft.tool.tvcast.DolphyCastOptionsProvider { *; }
+
+# JNI entry points are called from native libtorrent4j code.
+-keep class org.libtorrent4j.swig.libtorrent_jni { *; }

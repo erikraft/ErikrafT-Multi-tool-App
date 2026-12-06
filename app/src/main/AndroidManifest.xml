@@ -265,6 +265,12 @@
                 android:resource="@xml/flipper_widget_info" />
         </receiver>
 
+        <service
+            android:name=".downloads.TorrentService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync"
+            android:stopWithTask="false" />
+
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
             android:authorities="${applicationId}.shizuku"
