@@ -168,19 +168,17 @@ fun SstvScreen(navController: NavController) {
         else navController.popBackStack()
     }
 
-    DisposableEffect(Unit) {
+    DisposableEffect(webView) {
+        val activeWebView = webView
         onDispose {
             fileCallback?.onReceiveValue(null)
-            fileCallback = null
             pendingPermission?.deny()
-            pendingPermission = null
-            webView?.apply {
+            activeWebView?.apply {
                 stopLoading()
                 webChromeClient = null
                 webViewClient = WebViewClient()
                 destroy()
             }
-            webView = null
         }
     }
 }
