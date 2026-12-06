@@ -105,6 +105,10 @@ import com.erikraft.tool.bluetooth.audio.BtAudioStressScanScreen
 import com.erikraft.tool.network.CameraNetworkResultsScreen
 import com.erikraft.tool.network.CameraNetworkScanScreen
 import com.erikraft.tool.network.EthernetStatusScreen
+import com.erikraft.tool.network.EthernetStandardsScreen
+import com.erikraft.tool.network.ethdos.EthernetDosScreen
+import com.erikraft.tool.network.httpstress.HttpStressScreen
+import com.erikraft.tool.ble.spam.CustomBeaconScreen
 import com.erikraft.tool.network.EthernetDiagnosticsScreen
 import com.erikraft.tool.network.LanScannerScreen
 import com.erikraft.tool.network.LanToolsScreen
@@ -113,6 +117,8 @@ import com.erikraft.tool.network.NetworkDiagnosticHubScreen
 import com.erikraft.tool.ble.contacts.BleContactShareScreen
 import com.erikraft.tool.hardware.bridge.HardwareBridgeScreen
 import com.erikraft.tool.onboarding.PermissionsOnboardingScreen
+import com.erikraft.tool.crypto.CertificateToolsScreen
+import com.erikraft.tool.documents.PdfToolsScreen
 import com.erikraft.tool.nfc.NfcViewModel
 import com.erikraft.tool.nfc.NfcViewModelFactory
 import com.erikraft.tool.nfc.ui.*
@@ -769,6 +775,12 @@ fun MainScaffold(
             composable("other/ethernet_diagnostics") { EthernetDiagnosticsScreen(screenNavController) }
             composable("other/ble_contact_share") { BleContactShareScreen(screenNavController) }
             composable("other/hardware_bridge") { HardwareBridgeScreen(screenNavController) }
+            composable("other/pdf_tools") { PdfToolsScreen(screenNavController) }
+            composable("other/certificate_tools") { CertificateToolsScreen(screenNavController) }
+            composable("other/ethernet_standards") { EthernetStandardsScreen(screenNavController) }
+            composable("other/ethernet_dos") { EthernetDosScreen(screenNavController) }
+            composable("other/http_stress") { HttpStressScreen(screenNavController) }
+            composable("other/ble_custom_beacon") { CustomBeaconScreen(screenNavController) }
             composable("lan_camera_scan") { CameraNetworkScanScreen(screenNavController) }
             composable("other/lan_camera_scan") { CameraNetworkScanScreen(screenNavController) }
             composable("lan_camera_results") { CameraNetworkResultsScreen(screenNavController) }

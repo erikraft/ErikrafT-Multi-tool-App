@@ -1545,4 +1545,174 @@
     <string name="perm_onboarding_body_why">Heart-rate and body sensors used by sensor tools. Optional.</string>
     <string name="perm_onboarding_system_title">Modify system settings</string>
     <string name="perm_onboarding_system_why">Advanced: a few low-level toggles need this special access. Optional; every other tool works without it.</string>
+
+    <!-- PDF tools -->
+    <string name="pdf_tools_title">PDF tools</string>
+    <string name="pdf_tools_create_section">Create a PDF</string>
+    <string name="pdf_tools_inspect_section">Inspect a PDF</string>
+    <string name="pdf_tools_inspect_help">Read-only check for high, medium and benign PDF name tokens. Nothing is executed.</string>
+    <string name="pdf_tools_document_title">Title</string>
+    <string name="pdf_tools_author">Author (optional)</string>
+    <string name="pdf_tools_body">Text</string>
+    <string name="pdf_tools_generate">Generate and save PDF</string>
+    <string name="pdf_tools_choose_pdf">Choose PDF to inspect</string>
+    <string name="pdf_tools_saved">PDF saved.</string>
+    <string name="pdf_tools_not_pdf">The file does not start with a PDF header.</string>
+    <string name="pdf_tools_no_report">No tracked tokens were found. This is not a guarantee that the file is safe.</string>
+    <string name="pdf_tools_verdict_high">Verdict: HIGH risk tokens found</string>
+    <string name="pdf_tools_verdict_medium">Verdict: MEDIUM risk tokens found</string>
+    <string name="pdf_tools_verdict_benign">Verdict: only benign tokens found</string>
+    <string name="pdf_tools_high_header">HIGH RISK</string>
+    <string name="pdf_tools_medium_header">MEDIUM RISK</string>
+    <string name="pdf_tools_benign_header">BENIGN</string>
+    <string name="pdf_tools_finding_count">x%1$d</string>
+    <string name="pdf_tools_safety_note">The built-in generator writes static text only. It never adds JavaScript, open actions, launch actions, forms or embedded files. The inspector is a heuristic, not a sandbox or antivirus.</string>
+    <string name="catalog_pdf_desc">Create plain-text PDFs and inspect untrusted files for risky tokens.</string>
+
+    <!-- Certificate tools -->
+    <string name="cert_tools_title">Certificate tools</string>
+    <string name="cert_tools_description">Create a self-signed X.509 certificate and export .crt, .key, .p12 and a README. Files are written to a folder you choose.</string>
+    <string name="cert_tools_common_name">Common name (CN)</string>
+    <string name="cert_tools_organization">Organization (O, optional)</string>
+    <string name="cert_tools_ou">Organizational unit (OU, optional)</string>
+    <string name="cert_tools_country">Country code (C, two letters)</string>
+    <string name="cert_tools_validity">Validity in days (1-3650)</string>
+    <string name="cert_tools_password">Password (optional)</string>
+    <string name="cert_tools_password_hint">If set, the .p12 bundle and the private key are encrypted. Leave blank for unencrypted output.</string>
+    <string name="cert_tools_generate">Generate certificate</string>
+    <string name="cert_tools_working">Generating...</string>
+    <string name="cert_tools_saved">Saved %1$d files to the selected folder.</string>
+    <string name="cert_tools_files_title">Output files</string>
+    <string name="cert_tools_files_body">certificate.crt (PEM), private.key (PKCS#8), identity.p12 (PKCS#12) and README.txt.</string>
+    <string name="cert_tools_fingerprint">SHA-256: %1$s</string>
+    <string name="cert_tools_valid_until">Valid until: %1$s</string>
+    <string name="cert_tools_safety_note">This certificate is self-signed and is not trusted by browsers or public certificate authorities. Use it for local development, labs and device testing only. Never share private.key or identity.p12.</string>
+    <string name="catalog_cert_desc">Generate a self-signed certificate with .crt, .key and .p12 files.</string>
+
+    <!-- Ethernet standards -->
+    <string name="ethernet_std_title">Ethernet standards</string>
+    <string name="ethernet_std_intro_title">Reference, not an attack tool</string>
+    <string name="ethernet_std_intro_body">Understand the cable, connector and standards behind a wired link, then open the diagnostics screen to read the adapter state. Raw frame injection lives in the wired attack lab and needs root plus the ethdos helper.</string>
+    <string name="ethernet_std_open_diagnostics">Open Ethernet diagnostics</string>
+    <string name="ethernet_std_cable_title">Twisted-pair cable</string>
+    <string name="ethernet_std_cable_body">Copper pairs are twisted to cancel electromagnetic interference. Twisting one pair on itself and pairing it with a second pair is what makes unshielded twisted pair (UTP) usable for high-speed data.</string>
+    <string name="ethernet_std_rj45_title">RJ-45 (8P8C)</string>
+    <string name="ethernet_std_rj45_body">The 8-position, 8-contact modular connector used by Ethernet. T568A and T568B define the pin colours; both are valid as long as the same wiring is used at each end. A crossover cable swaps transmit and receive pairs.</string>
+    <string name="ethernet_std_ieee_title">IEEE 802.3</string>
+    <string name="ethernet_std_ieee_body">The Ethernet family defined by IEEE 802.3. It specifies framing, MAC addressing, duplex and speeds from 10 Mbps to 400 Gbps. A frame carries source and destination MAC addresses, an EtherType and a payload.</string>
+    <string name="ethernet_std_category_title">Cat5e and Cat6</string>
+    <string name="ethernet_std_category_body">Cat5e supports 1 Gbps over 100 m and is common for home and small-office LANs. Cat6 is built to higher tolerances and can carry 10 Gbps over shorter runs (around 55 m). Cat6a extends 10 Gbps to the full 100 m. Both use the same RJ-45 connector.</string>
+    <string name="ethernet_std_lan_title">LAN</string>
+    <string name="ethernet_std_lan_body">A Local Area Network covers one site: home, office or lab. Devices share a switch or access point and use private addressing. LAN traffic normally stays on that link and is not routed to the internet.</string>
+    <string name="ethernet_std_wan_title">WAN</string>
+    <string name="ethernet_std_wan_body">A Wide Area Network links LANs across sites through an internet provider or a private circuit. The WAN port on a router connects to the provider; the LAN ports connect to local devices. NAT usually sits between the two.</string>
+    <string name="ethernet_std_safety_note">This screen is informational. Diagnostics reads link state, routes, DNS and the ARP cache through Android APIs. The wired attack lab is the module that generates frames, and it needs root plus the ethdos helper.</string>
+    <string name="catalog_ethernet_std_desc">Cable, connector, IEEE 802.3, Cat5e/Cat6, LAN and WAN reference.</string>
+
+    <!-- Wired Ethernet DoS lab -->
+    <string name="ethdos_title">Wired attack lab</string>
+    <string name="ethdos_mode">Technique</string>
+    <string name="ethdos_mode_dhcp">DHCP starvation</string>
+    <string name="ethdos_mode_dhcp_body">Sends DHCPDISCOVER with a fresh client MAC and a new transaction id for every packet, so the server leases an address to each one until the pool is empty.</string>
+    <string name="ethdos_mode_arp">ARP flood</string>
+    <string name="ethdos_mode_arp_body">Broadcasts gratuitous ARP replies that map random IPs in the subnet to random MACs. Switch CAM tables and host ARP caches fill with entries that never resolve.</string>
+    <string name="ethdos_mode_mac">MAC flooding</string>
+    <string name="ethdos_mode_mac_body">Sends frames with a random source MAC. A switch with a small CAM table falls back to flooding every port, which exposes traffic the VLAN was meant to segment.</string>
+    <string name="ethdos_mode_stp">STP flood</string>
+    <string name="ethdos_mode_stp_body">Injects 802.1D configuration BPDUs with priority zero, forcing a root election storm on switches that still run spanning tree.</string>
+    <string name="ethdos_mode_lldp">LLDP flood</string>
+    <string name="ethdos_mode_lldp_body">Fills neighbour tables with fabricated chassis IDs and system names. Some management stacks log every change and leak CPU doing it.</string>
+    <string name="ethdos_mode_vlan">VLAN double tag</string>
+    <string name="ethdos_mode_vlan_body">Wraps an ARP request in two 802.1Q tags. Trunks that strip only the outer tag forward the inner one into the native VLAN.</string>
+    <string name="ethdos_detected">Detected interfaces: %1$s</string>
+    <string name="ethdos_iface">Interface</string>
+    <string name="ethdos_rate">Packets per second</string>
+    <string name="ethdos_duration">Duration (s, 0 = until stop)</string>
+    <string name="ethdos_source_mac">Source MAC</string>
+    <string name="ethdos_source_ip">Source IPv4</string>
+    <string name="ethdos_prefix">Prefix</string>
+    <string name="ethdos_target">Target IPv4 (optional)</string>
+    <string name="ethdos_payload">Payload bytes</string>
+    <string name="ethdos_dry_run">Write a pcap instead of transmitting</string>
+    <string name="ethdos_dry_run_body">Frames go to a capture file in the app folder. No root and no adapter needed.</string>
+    <string name="ethdos_root_ok">Root available. Raw injection is ready.</string>
+    <string name="ethdos_root_missing">No root or no helper. Raw injection is unavailable; use pcap mode or install tools/ethdos.</string>
+    <string name="ethdos_root_checking">Checking root...</string>
+    <string name="ethdos_helper_path">Helper: %1$s</string>
+    <string name="ethdos_start">Start</string>
+    <string name="ethdos_stop">Stop</string>
+    <string name="ethdos_stats">Counters</string>
+    <string name="ethdos_stat_sent">Frames sent: %1$d</string>
+    <string name="ethdos_stat_failed">Frames failed: %1$d</string>
+    <string name="ethdos_stat_bytes">Bytes: %1$d</string>
+    <string name="ethdos_stat_rate">Rate: %1$d pps</string>
+    <string name="ethdos_stat_elapsed">Elapsed: %1$d s</string>
+    <string name="ethdos_stat_error">Last error: %1$s</string>
+    <string name="ethdos_capture_path">Capture: %1$s</string>
+    <string name="ethdos_running">Running.</string>
+    <string name="ethdos_stopped">Stopped.</string>
+    <string name="ethdos_note">Raw frames require CAP_NET_RAW. The app streams them to the ethdos helper through su; without the helper only pcap capture works. Rates above a few thousand packets per second are limited by the phone CPU and the USB adapter.</string>
+    <string name="catalog_ethdos_desc">DHCP starvation, ARP and MAC flooding, STP/LLDP floods and VLAN double tagging over a USB-C Ethernet adapter.</string>
+
+    <!-- Application-layer stress lab -->
+    <string name="http_stress_title">HTTP stress lab</string>
+    <string name="http_stress_profile">Profile</string>
+    <string name="http_stress_mode_flood">HTTP flood</string>
+    <string name="http_stress_mode_flood_body">Keeps a pool of sockets requesting a cache-busted path. Measures how the origin or edge handles concurrent request volume.</string>
+    <string name="http_stress_mode_slowloris">Slowloris</string>
+    <string name="http_stress_mode_slowloris_body">Opens connections and adds one header line per second without ever finishing the request. Exhausts the connection table of servers with a fixed worker pool.</string>
+    <string name="http_stress_mode_slow_post">Slow POST</string>
+    <string name="http_stress_mode_slow_post_body">Declares a large Content-Length and trickles the body one byte per second, holding each worker in the request body read.</string>
+    <string name="http_stress_mode_volumetric">Volumetric</string>
+    <string name="http_stress_mode_volumetric_body">POSTs bodies of the configured size to consume upstream bandwidth and request buffers.</string>
+    <string name="http_stress_mode_amplification">Amplification probe</string>
+    <string name="http_stress_mode_amplification_body">Sends a DNS ANY query with EDNS0 and records the response size. This measures the reflector factor from your own address; spoofed reflection needs raw L2 and lives in the wired lab.</string>
+    <string name="http_stress_mode_cdn">CDN tsunami</string>
+    <string name="http_stress_mode_cdn_body">Cache-busting requests with no-cache headers, byte ranges and rotating X-Forwarded-For, so edges and origins cannot serve a shared object.</string>
+    <string name="http_stress_target">Target URL</string>
+    <string name="http_stress_domain">Domain for the DNS query</string>
+    <string name="http_stress_workers">Workers</string>
+    <string name="http_stress_duration">Duration (s, 0 = until stop)</string>
+    <string name="http_stress_rate">Requests per second (0 = max)</string>
+    <string name="http_stress_body">Body bytes</string>
+    <string name="http_stress_start">Start</string>
+    <string name="http_stress_stop">Stop</string>
+    <string name="http_stress_stats">Counters</string>
+    <string name="http_stress_stat_requests">Requests: %1$d</string>
+    <string name="http_stress_stat_rate">Rate: %1$d req/s</string>
+    <string name="http_stress_stat_sent">Bytes sent: %1$d</string>
+    <string name="http_stress_stat_received">Bytes received: %1$d</string>
+    <string name="http_stress_stat_errors">Errors: %1$d</string>
+    <string name="http_stress_stat_held">Open connections: %1$d</string>
+    <string name="http_stress_stat_elapsed">Elapsed: %1$d s</string>
+    <string name="http_stress_stat_error">Last error: %1$s</string>
+    <string name="http_stress_running">Running.</string>
+    <string name="http_stress_stopped">Stopped.</string>
+    <string name="http_stress_note">Every request leaves from the phone, so the run is billed against the mobile or Wi-Fi data plan and appears in the target\'s logs with this device\'s address. The rate ceiling is shared across all workers.</string>
+    <string name="catalog_http_stress_desc">HTTP flood, slowloris, slow POST, volumetric, amplification probe and CDN cache-busting against a URL you name.</string>
+
+    <!-- Custom BLE beacon -->
+    <string name="ble_custom_title">Custom beacon</string>
+    <string name="ble_custom_target">Beacon family</string>
+    <string name="ble_custom_family_swift">Swift Pair</string>
+    <string name="ble_custom_family_swift_body">Microsoft Swift Pair on Windows shows the device name verbatim. This is the only family where arbitrary text appears in the popup.</string>
+    <string name="ble_custom_family_apple">Apple</string>
+    <string name="ble_custom_family_apple_body">Apple proximity pairing. iOS reads the model id and takes the product name from its own table, so the popup text cannot be chosen here.</string>
+    <string name="ble_custom_family_buds">Samsung Buds</string>
+    <string name="ble_custom_family_buds_body">Samsung Easy Setup for earbuds. The shown name comes from Samsung\'s model database, not from the payload.</string>
+    <string name="ble_custom_family_watch">Samsung Watch</string>
+    <string name="ble_custom_family_watch_body">Samsung Easy Setup for watches. Same model-id lookup as the buds profile.</string>
+    <string name="ble_custom_family_fast">Fast Pair</string>
+    <string name="ble_custom_family_fast_body">Google Fast Pair with rotating model ids. Android resolves the name from the Fast Pair database.</string>
+    <string name="ble_custom_name">Name</string>
+    <string name="ble_custom_name_required">Swift Pair needs a name.</string>
+    <string name="ble_custom_rename">Rename this phone</string>
+    <string name="ble_custom_rename_body">Sets the local Bluetooth name so the text appears in nearby Bluetooth lists. Restored when the run stops.</string>
+    <string name="ble_custom_start">Start</string>
+    <string name="ble_custom_stop">Stop</string>
+    <string name="ble_custom_count">Advertisements: %1$d</string>
+    <string name="ble_custom_running">Advertising.</string>
+    <string name="ble_custom_stopped">Stopped.</string>
+    <string name="ble_custom_note">An advertisement can raise a pairing or setup prompt, but no stock iOS or Android build adds a contact from a BLE advertisement. Contact cards travel as vCard through the contact share screen, where the receiver confirms. Popup text is fixed by the vendor model database except in Swift Pair.</string>
+    <string name="catalog_ble_custom_desc">Drive Apple, Samsung, Fast Pair and Swift Pair prompts with a chosen name.</string>
 </resources>
