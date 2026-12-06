@@ -1,4 +1,5 @@
 import { encodeSstvSamples } from "./src/sstv/encoder.js";
+import { readImageDimensions } from "./src/image-validation.js";
 
 const $ = (id) => document.getElementById(id);
 const MAX_AUDIO_BYTES = 50 * 1024 * 1024;
@@ -190,8 +191,14 @@ $("imageFile").addEventListener("change", async (event) => {
   if (!file) return;
   try {
     if (file.size <= 0 || file.size > MAX_IMAGE_BYTES) throw new RangeError("A imagem deve ter até 15 MB.");
+    const validatedDimensions = await readImageDimensions(file);
     const bitmap = await createImageBitmap(file);
-    if (bitmap.width > 8192 || bitmap.height > 8192 || bitmap.width * bitmap.height > 16_000_000) {
+    if (
+      bitmap.width !== validatedDimensions.width ||
+      bitmap.height !== validatedDimensions.height ||
+      bitmap.width > 8192 || bitmap.height > 8192 ||
+      bitmap.width * bitmap.height > 16_000_000
+    ) {
       bitmap.close();
       throw new RangeError("A imagem ultrapassa 8192 px ou 16 megapixels.");
     }
