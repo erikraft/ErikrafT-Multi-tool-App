@@ -81,6 +81,16 @@ fun TerminalScreen(navController: NavController) {
             entries.clear()
             return
         }
+        if (value == "help") {
+            append(
+                TerminalEntry(
+                    value,
+                    "Comandos internos:\\n  help  — mostra esta ajuda\\n  pwd   — mostra o diretório atual\\n  cd DIR — muda o diretório\\n  clear — limpa o terminal\\n\\nOs demais comandos são executados por /system/bin/sh com as permissões do app.",
+                    0,
+                ),
+            )
+            return
+        }
         if (value == "pwd") {
             append(TerminalEntry(value, currentDirectory.absolutePath, 0))
             return
