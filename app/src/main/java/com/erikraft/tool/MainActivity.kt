@@ -119,6 +119,9 @@ import com.erikraft.tool.hardware.bridge.HardwareBridgeScreen
 import com.erikraft.tool.onboarding.PermissionsOnboardingScreen
 import com.erikraft.tool.crypto.CertificateToolsScreen
 import com.erikraft.tool.documents.PdfToolsScreen
+import com.erikraft.tool.sstv.SstvScreen
+import com.erikraft.tool.terminal.TerminalScreen
+import com.erikraft.tool.downloads.DownloadsScreen
 import com.erikraft.tool.nfc.NfcViewModel
 import com.erikraft.tool.lab.NfcCardLabScreen
 import com.erikraft.tool.mitm.MitmLabScreen
@@ -779,6 +782,9 @@ fun MainScaffold(
             composable("other/ble_contact_share") { BleContactShareScreen(screenNavController) }
             composable("other/hardware_bridge") { HardwareBridgeScreen(screenNavController) }
             composable("other/pdf_tools") { PdfToolsScreen(screenNavController) }
+            composable("other/sstv") { SstvScreen(screenNavController) }
+            composable("other/terminal") { TerminalScreen(screenNavController) }
+            composable("other/downloads") { DownloadsScreen(screenNavController) }
             composable("other/certificate_tools") { CertificateToolsScreen(screenNavController) }
             composable("other/ethernet_standards") { EthernetStandardsScreen(screenNavController) }
             composable("other/ethernet_dos") { EthernetDosScreen(screenNavController) }
