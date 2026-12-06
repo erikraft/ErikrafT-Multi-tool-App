@@ -82,7 +82,7 @@ object SimplePdfWriter {
         val pages = lines.chunked(LINES_PER_PAGE).ifEmpty { listOf(emptyList()) }
         val objects = ArrayList<ByteArray>()
         objects += ascii("<< /Type /Catalog /Pages 2 0 R >>")
-        val kids = pages.indices.joinToString(" ") { "8 ${it * 2} R" }
+        val kids = pages.indices.joinToString(" ") { "${8 + it * 2} 0 R" }
         objects += ascii("<< /Type /Pages /Kids [$kids] /Count ${pages.size} >>")
         objects += ascii("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>")
         objects += ascii("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>")
