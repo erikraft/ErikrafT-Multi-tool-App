@@ -15,13 +15,16 @@ import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Terminal
+import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -33,9 +36,12 @@ import com.erikraft.tool.BlurHeaderBox
 import com.erikraft.tool.MaterialCard
 import com.erikraft.tool.R
 
+private const val PLUGIN_DOCUMENTATION_URL = "https://tool.erikraft.com/plugins.html"
+
 @Composable
 fun PluginAboutScreen(navController: NavController) {
     val accent = MaterialTheme.colorScheme.primary
+    val uriHandler = LocalUriHandler.current
     BlurHeaderBox(
         title = stringResource(R.string.plugin_about_title),
         onBack = { navController.popBackStack() },
@@ -53,6 +59,18 @@ fun PluginAboutScreen(navController: NavController) {
                     body = stringResource(R.string.plugin_about_guide_body),
                     accent = accent,
                 )
+            }
+            item {
+                Button(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { uriHandler.openUri(PLUGIN_DOCUMENTATION_URL) },
+                ) {
+                    Icon(Icons.Default.OpenInNew, contentDescription = null)
+                    Text(
+                        text = stringResource(R.string.plugin_documentation_site),
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
+                }
             }
             item { SectionTitle(stringResource(R.string.pabout_section_minimal)) }
             item {
