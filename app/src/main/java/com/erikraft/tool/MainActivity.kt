@@ -117,6 +117,9 @@ import com.erikraft.tool.network.NetworkDiagnosticHubScreen
 import com.erikraft.tool.ble.contacts.BleContactShareScreen
 import com.erikraft.tool.hardware.bridge.HardwareBridgeScreen
 import com.erikraft.tool.onboarding.PermissionsOnboardingScreen
+import com.erikraft.tool.smartplug.SmartPlugScreen
+import com.erikraft.tool.vulnerabilities.VulnerabilitiesScreen
+import com.erikraft.tool.zipbomb.ZipBombScreen
 import com.erikraft.tool.crypto.CertificateToolsScreen
 import com.erikraft.tool.documents.PdfToolsScreen
 import com.erikraft.tool.sstv.SstvScreen
@@ -790,6 +793,14 @@ fun MainScaffold(
             composable("other/sstv") { SstvScreen(screenNavController) }
             composable("other/terminal") { TerminalScreen(screenNavController) }
             composable("other/downloads") { DownloadsScreen(screenNavController) }
+            composable("other/smart_plug") { SmartPlugScreen(screenNavController) }
+            composable("smart_plug") { SmartPlugScreen(screenNavController) }
+            composable("other/zipbomb") { ZipBombScreen(screenNavController) }
+            composable("zipbomb") { ZipBombScreen(screenNavController) }
+            composable("other/vulnerabilities") { VulnerabilitiesScreen(screenNavController) }
+            composable("vulnerabilities") { VulnerabilitiesScreen(screenNavController) }
+            composable("other/android_beam") { VulnerabilitiesScreen(screenNavController) }
+            composable("other/quickshare") { VulnerabilitiesScreen(screenNavController) }
             composable("other/certificate_tools") { CertificateToolsScreen(screenNavController) }
             composable("other/ethernet_standards") { EthernetStandardsScreen(screenNavController) }
             composable("other/ethernet_dos") { EthernetDosScreen(screenNavController) }

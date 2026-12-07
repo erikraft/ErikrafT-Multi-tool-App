@@ -139,6 +139,14 @@ internal object AppPermissionCatalog {
             maxSdk = API_T - 1,
         ),
         PermissionGroup(
+            id = "storage_write_legacy",
+            titleRes = R.string.perm_onboarding_storage_write_title,
+            rationaleRes = R.string.perm_onboarding_storage_write_why,
+            access = PermissionAccess.RUNTIME,
+            permissions = listOf(Manifest.permission.WRITE_EXTERNAL_STORAGE),
+            maxSdk = 28,
+        ),
+        PermissionGroup(
             id = "motion",
             titleRes = R.string.perm_onboarding_motion_title,
             rationaleRes = R.string.perm_onboarding_motion_why,
@@ -161,6 +169,15 @@ internal object AppPermissionCatalog {
             rationaleRes = R.string.perm_onboarding_system_why,
             access = PermissionAccess.SPECIAL,
             settingsAction = android.provider.Settings.ACTION_MANAGE_WRITE_SETTINGS,
+            optional = true,
+        ),
+        PermissionGroup(
+            id = "exact_alarms",
+            titleRes = R.string.perm_onboarding_alarms_title,
+            rationaleRes = R.string.perm_onboarding_alarms_why,
+            access = PermissionAccess.SPECIAL,
+            settingsAction = android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+            minSdk = API_S,
             optional = true,
         ),
     )

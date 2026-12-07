@@ -1935,8 +1935,11 @@ private fun waitForStableConnection(
     val deadline = System.currentTimeMillis() + timeoutMs
     var stableSince = -1L
     while (System.currentTimeMillis() < deadline) {
-        val connected = (watcher?.connectedForMs() ?: -1L) >= 0L ||
-            isFullyConnectedToSsid(context, wifiManager, cleanSsid)
+        val connected = (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            watcher?.connectedForMs() ?: -1L
+        } else {
+            -1L
+        }) >= 0L || isFullyConnectedToSsid(context, wifiManager, cleanSsid)
         if (connected) {
             if (stableSince < 0) stableSince = System.currentTimeMillis()
             if (System.currentTimeMillis() - stableSince >= stableMs) {
