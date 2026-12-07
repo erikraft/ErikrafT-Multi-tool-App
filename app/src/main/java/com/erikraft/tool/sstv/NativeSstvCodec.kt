@@ -31,7 +31,7 @@ internal object NativeSstvCodec {
         writer.tone(1900.0, 0.3); writer.tone(1200.0, 0.01)
         writer.tone(1900.0, 0.3); writer.tone(1200.0, 0.03)
         var parity = 0
-        for (bit in 0.0.6) {
+        for (bit in 0..6) {
             val value = (vis shr bit) and 1
             parity = parity xor value
             writer.tone(if (value == 1) 1100.0 else 1300.0, 0.03)
@@ -73,7 +73,7 @@ internal object NativeSstvCodec {
             if (id == "data") { dataAt = body; dataSize = size; break }
             p = body + size + (size and 1)
         }
-        require(fmt == 1 && bits == 16 && channels in 1.0.2 && rate in 8000.0.96000 && dataAt >= 0) { "Decoder accepts 16-bit PCM WAV (mono/stereo, 8–96 kHz)." }
+        require(fmt == 1 && bits == 16 && channels in 1..2 && rate in 8000..96000 && dataAt >= 0) { "Decoder accepts 16-bit PCM WAV (mono/stereo, 8–96 kHz)." }
         val count = dataSize / (2 * channels)
         val audio = FloatArray(count)
         for (i in 0 until count) {
@@ -110,7 +110,7 @@ internal object NativeSstvCodec {
             val c = peak(offset + (rate * 0.305).roundToInt(), probe, 1050.0, 1350.0)
             val d = peak(offset + (rate * 0.315).roundToInt(), probe, 1750.0, 2050.0)
             val e = peak(offset + (rate * 0.615).roundToInt(), probe, 1050.0, 1350.0)
-            if (a in 1835.0.0.1965.0 && c in 1115.0.0.1285.0 && d in 1835.0.0.1965.0 && e in 1115.0.0.1285.0) {
+            if (a in 1835.0..1965.0 && c in 1115.0..1285.0 && d in 1835.0..1965.0 && e in 1115.0..1285.0) {
                 headerEnd = offset + headerSize
                 break
             }
@@ -119,7 +119,7 @@ internal object NativeSstvCodec {
         require(headerEnd >= 0) { "SSTV header not found." }
         val bitSize = (rate * 0.03).roundToInt()
         var vis = 0; var parity = 0
-        for (bit in 0.0.7) {
+        for (bit in 0..7) {
             val hz = peak(headerEnd + bit * bitSize + (bitSize * 0.1).roundToInt(), (bitSize * 0.8).roundToInt(), 1000.0, 1400.0)
             require(hz.isFinite()) { "Invalid SSTV VIS header." }
             val value = if (hz <= 1200.0) 1 else 0
@@ -135,7 +135,7 @@ internal object NativeSstvCodec {
         val window = max(24, (mode.pixel * 4.5 * rate).roundToInt())
         for (y in 0 until H) {
             val lineStart = imageStart + (y * mode.line * rate).roundToInt()
-            for (ch in 0.0.2) for (x in 0 until W) {
+            for (ch in 0..2) for (x in 0 until W) {
                 val center = lineStart + ( (chanOffsets[ch] + x * mode.pixel) * rate).roundToInt()
                 val start = center - window / 2
                 val hz = peak(start, window, 1400.0, 2400.0)
