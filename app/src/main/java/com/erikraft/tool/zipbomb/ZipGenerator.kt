@@ -135,8 +135,11 @@ object ZipGenerator {
             }
             zip.closeEntry()
             onLog("Entrada comprimida. Fechando o arquivo…")
-        } finally {
+            zip.close()
+        } catch (throwable: Throwable) {
+            // Best-effort close, but never swallow the original failure.
             runCatching { zip.close() }
+            throw throwable
         }
     }
 
@@ -182,8 +185,10 @@ object ZipGenerator {
             zip.write(layer)
             zip.closeEntry()
             onProgress(1L, 1L, 1f)
-        } finally {
+            zip.close()
+        } catch (throwable: Throwable) {
             runCatching { zip.close() }
+            throw throwable
         }
         onLog("Amostra aninhada pronta. Expansão teórica: ${formatBytes(expansion)}.")
     }
@@ -226,8 +231,15 @@ object ZipGenerator {
             val collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
             val uri = context.contentResolver.insert(collection, values)
                 ?: error("MediaStore recusou a criação do arquivo.")
-            val stream = context.contentResolver.openOutputStream(uri)
-                ?: error("Não foi possível abrir o arquivo de destino.")
+            val stream = try {
+                context.contentResolver.openOutputStream(uri)
+            } catch (throwable: Throwable) {
+                runCatching { context.contentResolver.delete(uri, null, null) }
+                throw throwable
+            } ?: run {
+                runCatching { context.contentResolver.delete(uri, null, null) }
+                error("Não foi possível abrir o arquivo de destino.")
+            }
             return OutputTarget(
                 uri = uri,
                 displayPath = "Downloads/DolphyZipBombs/$name",
@@ -235,7 +247,8 @@ object ZipGenerator {
                 stream = stream,
                 onFinish = {
                     val done = ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }
-                    context.contentResolver.update(uri, done, null, null)
+                    val rows = context.contentResolver.update(uri, done, null, null)
+                    if (rows != 1) error("MediaStore não publicou o arquivo (linhas afetadas: $rows).")
                 },
                 onAbort = { context.contentResolver.delete(uri, null, null) },
             )
@@ -280,7 +293,8 @@ object ZipGenerator {
     ) {
         fun finish() {
             runCatching { stream.flush() }
-            runCatching { onFinish() }
+            // Propagate publication failures so generate() can abort instead of reporting success.
+            onFinish()
         }
 
         fun abort() {

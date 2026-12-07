@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
@@ -22,6 +22,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlin.math.max
 
@@ -91,7 +94,7 @@ fun ChunkProgressGrid(
                 horizontalArrangement = Arrangement.spacedBy(3.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                items(cells) { cell ->
+                itemsIndexed(cells) { index, cell ->
                     val color = when (cell) {
                         CellStatus.DONE -> DoneGreen
                         CellStatus.DOWNLOADING -> accent
@@ -99,11 +102,18 @@ fun ChunkProgressGrid(
                         CellStatus.FAILED -> FailedRed
                         CellStatus.PENDING -> MaterialTheme.colorScheme.surfaceContainerHighest
                     }
+                    // Shape is a non-colour cue: failed cells are round, retrying cells are cut.
+                    val shape: Shape = when (cell) {
+                        CellStatus.FAILED -> CircleShape
+                        CellStatus.RETRYING -> RoundedCornerShape(topStart = 6.dp, bottomEnd = 6.dp)
+                        else -> RoundedCornerShape(2.dp)
+                    }
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .aspectRatio(1f)
-                            .background(color, RoundedCornerShape(2.dp)),
+                            .background(color, shape)
+                            .semantics { contentDescription = "Chunk $index: ${cellLabel(cell)}" },
                     )
                 }
             }
@@ -140,7 +150,26 @@ fun ChunkProgressGrid(
             LegendDot("Feito", DoneGreen)
             LegendDot("Falhou", FailedRed)
         }
+        Spacer(Modifier.height(6.dp))
+        // Accessible grouped status: reports the same information without relying on colour.
+        Text(
+            "Grupos — feitos: ${cells.count { it == CellStatus.DONE }} · " +
+                "ativos: ${cells.count { it == CellStatus.DOWNLOADING }} · " +
+                "tentando: ${cells.count { it == CellStatus.RETRYING }} · " +
+                "falhas: ${cells.count { it == CellStatus.FAILED }} · " +
+                "pendentes: ${cells.count { it == CellStatus.PENDING }}",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
+}
+
+private fun cellLabel(status: CellStatus): String = when (status) {
+    CellStatus.PENDING -> "pendente"
+    CellStatus.DOWNLOADING -> "ativo"
+    CellStatus.RETRYING -> "tentando novamente"
+    CellStatus.DONE -> "concluído"
+    CellStatus.FAILED -> "falhou"
 }
 
 @Composable

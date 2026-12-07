@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.util.Log
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -61,13 +62,17 @@ data class SmartPlugState(
     val lastChangedAt: Long = 0L,
     val lastSource: String = "manual",
     val schedules: List<PlugSchedule> = emptyList(),
+    /** schedule id → epoch millis of the currently armed (undelivered) occurrence. */
+    val pendingTriggers: Map<Long, Long> = emptyMap(),
 ) {
     val nextSchedule: PlugSchedule?
-        get() = schedules
-            .filter { it.enabled && it.days.isNotEmpty() }
-            .mapNotNull { schedule -> nextTrigger(schedule, ZonedDateTime.now())?.let { schedule to it } }
-            .minByOrNull { it.second }
-            ?.first
+        get() = nextScheduleAt(ZonedDateTime.now())
+
+    fun nextScheduleAt(now: ZonedDateTime): PlugSchedule? = schedules
+        .filter { it.enabled && it.days.isNotEmpty() }
+        .mapNotNull { schedule -> nextTrigger(schedule, now)?.let { schedule to it } }
+        .minByOrNull { it.second }
+        ?.first
 
     val activeSchedules: Int
         get() = schedules.count { it.enabled }
@@ -126,7 +131,9 @@ object SmartPlugRepository {
             val schedules = _state.value.schedules.toMutableList()
             val index = schedules.indexOfFirst { it.id == schedule.id }
             if (index >= 0) schedules[index] = schedule else schedules.add(schedule)
-            persist(_state.value.copy(schedules = schedules.sortedBy { it.hour * 60 + it.minute }))
+            // Any edit invalidates the stored occurrence for that schedule so it is recomputed.
+            val pending = _state.value.pendingTriggers - schedule.id
+            persist(_state.value.copy(schedules = schedules.sortedBy { it.hour * 60 + it.minute }, pendingTriggers = pending))
         }
         SmartPlugScheduler.reschedule(appContext)
     }
@@ -134,7 +141,12 @@ object SmartPlugRepository {
     fun deleteSchedule(context: Context, id: Long) {
         synchronized(lock) {
             init(context)
-            persist(_state.value.copy(schedules = _state.value.schedules.filterNot { it.id == id }))
+            persist(
+                _state.value.copy(
+                    schedules = _state.value.schedules.filterNot { it.id == id },
+                    pendingTriggers = _state.value.pendingTriggers - id,
+                ),
+            )
         }
         SmartPlugScheduler.reschedule(appContext)
     }
@@ -147,6 +159,7 @@ object SmartPlugRepository {
                     schedules = _state.value.schedules.map {
                         if (it.id == id) it.copy(enabled = enabled) else it
                     },
+                    pendingTriggers = if (enabled) _state.value.pendingTriggers else _state.value.pendingTriggers - id,
                 ),
             )
         }
@@ -160,6 +173,24 @@ object SmartPlugRepository {
         }
     }
 
+    /** Stores the currently armed occurrence per schedule. */
+    internal fun setPendingTriggers(context: Context, pending: Map<Long, Long>) {
+        synchronized(lock) {
+            init(context)
+            if (_state.value.pendingTriggers == pending) return
+            persist(_state.value.copy(pendingTriggers = pending))
+        }
+    }
+
+    /** Marks one schedule's occurrence as delivered so the next call advances it. */
+    internal fun clearPendingTrigger(context: Context, id: Long) {
+        synchronized(lock) {
+            init(context)
+            if (id !in _state.value.pendingTriggers) return
+            persist(_state.value.copy(pendingTriggers = _state.value.pendingTriggers - id))
+        }
+    }
+
     private fun persist(value: SmartPlugState) {
         val prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val json = JSONObject()
@@ -169,6 +200,12 @@ object SmartPlugRepository {
             .put(
                 "schedules",
                 JSONArray().apply { value.schedules.forEach { put(it.toJson()) } },
+            )
+            .put(
+                "pendingTriggers",
+                JSONObject().apply {
+                    value.pendingTriggers.forEach { (id, trigger) -> put(id.toString(), trigger) }
+                },
             )
         prefs.edit().putString(KEY_STATE, json.toString()).apply()
         _state.value = value
@@ -187,11 +224,18 @@ object SmartPlugRepository {
                         ?.let(::add)
                 }
             }.sortedBy { it.hour * 60 + it.minute }
+            val pendingJson = json.optJSONObject("pendingTriggers") ?: JSONObject()
+            val pending = buildMap {
+                pendingJson.keys().forEach { key ->
+                    key.toLongOrNull()?.let { id -> put(id, pendingJson.optLong(key)) }
+                }
+            }
             SmartPlugState(
                 isOn = json.optBoolean("isOn", false),
                 lastChangedAt = json.optLong("lastChangedAt", 0L),
                 lastSource = json.optString("lastSource", "manual"),
                 schedules = schedules,
+                pendingTriggers = pending,
             )
         }.getOrElse { SmartPlugState() }
     }
@@ -207,6 +251,8 @@ class SmartPlugAlarmReceiver : BroadcastReceiver() {
         if (schedule != null && schedule.enabled) {
             SmartPlugRepository.setPower(context, turnOn, "schedule")
         }
+        // The occurrence was delivered: advance before recomputing the next one.
+        SmartPlugRepository.clearPendingTrigger(context, scheduleId)
         SmartPlugScheduler.reschedule(context)
     }
 
@@ -216,48 +262,92 @@ class SmartPlugAlarmReceiver : BroadcastReceiver() {
     }
 }
 
+/** Rearms every saved schedule after a reboot; AlarmManager drops alarms across restarts. */
+class SmartPlugBootReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
+        SmartPlugRepository.init(context)
+        SmartPlugScheduler.reschedule(context)
+    }
+}
+
 object SmartPlugScheduler {
     private const val TAG = "SmartPlugScheduler"
 
+    /**
+     * Recomputes and arms every enabled schedule. Idempotent: a stored, still-future occurrence
+     * is preserved instead of being replaced, so saving another schedule or re-running recovery
+     * never drops an undelivered event. When exact alarms are not permitted the Inexact fallback
+     * keeps delivery working. Callers must trigger this independently of schedule edits — the
+     * boot receiver and the Smart Plug screen resume both do, which is how a revoked
+     * exact-alarm grant is recovered without relying on a revocation broadcast.
+     */
     fun reschedule(context: Context) {
         val app = context.applicationContext
         val alarmManager = app.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
         SmartPlugRepository.init(app)
-        val schedules = SmartPlugRepository.state.value.schedules.filter { it.enabled }
-        val now = ZonedDateTime.now()
+        val state = SmartPlugRepository.state.value
+        val now = System.currentTimeMillis()
 
-        schedules.forEach { schedule ->
-            val trigger = nextTrigger(schedule, now) ?: return@forEach
-            val intent = Intent(app, SmartPlugAlarmReceiver::class.java).apply {
-                putExtra(SmartPlugAlarmReceiver.EXTRA_SCHEDULE_ID, schedule.id)
-                putExtra(SmartPlugAlarmReceiver.EXTRA_TURN_ON, schedule.turnOn)
+        val enabledIds = state.schedules.filter { it.enabled }.map { it.id }.toSet()
+        (state.pendingTriggers.keys - enabledIds).forEach { id -> cancelAlarm(alarmManager, app, id) }
+        state.schedules.filterNot { it.enabled }.forEach { schedule -> cancelAlarm(alarmManager, app, schedule.id) }
+
+        val pending = state.pendingTriggers.toMutableMap()
+        state.schedules.filter { it.enabled }.forEach { schedule ->
+            val stored = pending[schedule.id]
+            val trigger = if (stored != null && stored > now) {
+                stored
+            } else {
+                nextTrigger(schedule, ZonedDateTime.now())?.toInstant()?.toEpochMilli()
             }
-            val pending = PendingIntent.getBroadcast(
-                app,
-                requestCode(schedule),
-                intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-            )
-            runCatching {
-                val exactAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
-                    alarmManager.canScheduleExactAlarms()
-                if (exactAllowed) {
-                    alarmManager.setExactAndAllowWhileIdle(
-                        AlarmManager.RTC_WAKEUP,
-                        trigger.toInstant().toEpochMilli(),
-                        pending,
-                    )
-                } else {
-                    alarmManager.setAndAllowWhileIdle(
-                        AlarmManager.RTC_WAKEUP,
-                        trigger.toInstant().toEpochMilli(),
-                        pending,
-                    )
-                }
-            }.onFailure { Log.w(TAG, "Could not schedule plug event", it) }
+            if (trigger == null) {
+                pending.remove(schedule.id)
+            } else {
+                armAlarm(alarmManager, app, schedule, trigger)
+                pending[schedule.id] = trigger
+            }
         }
+        SmartPlugRepository.setPendingTriggers(app, pending)
     }
 
-    private fun requestCode(schedule: PlugSchedule): Int =
-        ((schedule.id xor (schedule.hour * 60L + schedule.minute)) and 0x7FFFFFFF).toInt()
+    private fun armAlarm(alarmManager: AlarmManager, app: Context, schedule: PlugSchedule, triggerMillis: Long) {
+        val intent = alarmIntent(app, schedule.id).apply {
+            putExtra(SmartPlugAlarmReceiver.EXTRA_SCHEDULE_ID, schedule.id)
+            putExtra(SmartPlugAlarmReceiver.EXTRA_TURN_ON, schedule.turnOn)
+        }
+        val pending = PendingIntent.getBroadcast(
+            app,
+            requestCode(schedule.id),
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        runCatching {
+            val exactAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
+            if (exactAllowed) {
+                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerMillis, pending)
+            } else {
+                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerMillis, pending)
+            }
+        }.onFailure { Log.w(TAG, "Could not schedule plug event", it) }
+    }
+
+    private fun cancelAlarm(alarmManager: AlarmManager, app: Context, scheduleId: Long) {
+        val pending = PendingIntent.getBroadcast(
+            app,
+            requestCode(scheduleId),
+            alarmIntent(app, scheduleId),
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
+        ) ?: return
+        runCatching { alarmManager.cancel(pending) }
+        pending.cancel()
+    }
+
+    /** A stable identity: the data URI carries the schedule id so edits replace the same alarm. */
+    private fun alarmIntent(app: Context, scheduleId: Long): Intent =
+        Intent(app, SmartPlugAlarmReceiver::class.java).apply {
+            data = Uri.parse("dolphy://smartplug/schedule/$scheduleId")
+        }
+
+    private fun requestCode(scheduleId: Long): Int = (scheduleId and 0x7FFFFFFF).toInt()
 }

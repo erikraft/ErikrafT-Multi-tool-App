@@ -1,5 +1,10 @@
 package com.erikraft.tool.zipbomb
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,6 +53,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.navigation.NavController
 import com.erikraft.tool.BlurHeaderBox
 import com.erikraft.tool.MaterialCard
@@ -75,6 +81,8 @@ fun ZipBombScreen(navController: NavController) {
     var progressLabel by remember { mutableStateOf("") }
     var savedPath by remember { mutableStateOf<String?>(null) }
     var job by remember { mutableStateOf<Job?>(null) }
+    var runToken by remember { mutableStateOf(0L) }
+    var pendingPreset by remember { mutableStateOf<ZipPreset?>(null) }
 
     fun log(message: String) {
         val stamp = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
@@ -91,45 +99,80 @@ fun ZipBombScreen(navController: NavController) {
         logScroll.animateScrollTo(logScroll.maxValue)
     }
 
-    fun start() {
+    fun runGeneration(preset: ZipPreset) {
         if (generating) return
-        val preset = selected
+        val token = runToken + 1
+        runToken = token
         generating = true
         progress = 0f
         progressLabel = ""
         savedPath = null
         log("Iniciando preset ${preset.title} (${preset.targetLabel})…")
         job = scope.launch {
-            val result = ZipGenerator.generate(
-                context = context,
-                preset = preset,
-                onLog = { message -> log(message) },
-                onProgress = { written, total, fraction ->
-                    progress = fraction.coerceIn(0f, 1f)
-                    progressLabel = if (total > 0) {
-                        "${ZipGenerator.formatBytes(BigInteger.valueOf(written))} / ${ZipGenerator.formatBytes(BigInteger.valueOf(total))}"
-                    } else {
-                        ""
+            try {
+                val result = ZipGenerator.generate(
+                    context = context,
+                    preset = preset,
+                    onLog = { message -> if (token == runToken) log(message) },
+                    onProgress = { written, total, fraction ->
+                        if (token == runToken) {
+                            progress = fraction.coerceIn(0f, 1f)
+                            progressLabel = if (total > 0) {
+                                "${ZipGenerator.formatBytes(BigInteger.valueOf(written))} / ${ZipGenerator.formatBytes(BigInteger.valueOf(total))}"
+                            } else {
+                                ""
+                            }
+                        }
+                    },
+                )
+                if (token == runToken) {
+                    result.onSuccess { archive ->
+                        savedPath = archive.displayPath
+                        log("Concluído: ${archive.displayName}")
+                        progress = 1f
+                    }.onFailure { error ->
+                        log("Falha: ${error.localizedMessage ?: error.javaClass.simpleName}")
                     }
-                },
-            )
-            result.onSuccess { archive ->
-                savedPath = archive.displayPath
-                log("Concluído: ${archive.displayName}")
-                progress = 1f
-            }.onFailure { error ->
-                log("Falha: ${error.localizedMessage ?: error.javaClass.simpleName}")
+                }
+            } finally {
+                // Keep the screen busy until this run finishes, cancelled or not.
+                if (token == runToken) generating = false
             }
-            generating = false
         }
     }
 
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        val preset = pendingPreset
+        pendingPreset = null
+        if (preset == null) return@rememberLauncherForActivityResult
+        if (granted) {
+            runGeneration(preset)
+        } else {
+            log("Permissão de armazenamento negada: salvar em Downloads exige acesso no Android 9 ou anterior.")
+        }
+    }
+
+    fun start() {
+        if (generating) return
+        val preset = selected
+        val legacyStorageNeeded = Build.VERSION.SDK_INT <= Build.VERSION_CODES.P &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) !=
+            PackageManager.PERMISSION_GRANTED
+        if (legacyStorageNeeded) {
+            pendingPreset = preset
+            permissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            return
+        }
+        runGeneration(preset)
+    }
+
     fun cancel() {
+        if (!generating) return
+        log("Cancelando geração…")
         job?.cancel()
-        job = null
-        generating = false
-        progress = 0f
-        log("Geração cancelada pelo usuário.")
+        // `generating` stays true; the cancelled run's finally clears it once it has stopped.
     }
 
     BlurHeaderBox(

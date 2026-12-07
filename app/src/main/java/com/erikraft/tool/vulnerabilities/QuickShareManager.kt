@@ -33,8 +33,13 @@ object QuickShareManager {
         log: (String) -> Unit,
     ): Boolean {
         val context = activity.applicationContext
+        // A distinct file per send: the share URI must keep resolving to this send's payload
+        // even after later sends, so these files are never overwritten or deleted here.
         val file = runCatching {
-            File(activity.cacheDir, "quickshare-probe.txt").apply {
+            File(
+                activity.cacheDir,
+                "quickshare-probe-${System.currentTimeMillis()}-${java.util.UUID.randomUUID()}.txt",
+            ).apply {
                 writeText(payload)
             }
         }.getOrElse { error ->

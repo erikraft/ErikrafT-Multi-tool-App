@@ -1,7 +1,9 @@
 package com.erikraft.tool.downloads
 
+import android.Manifest
 import android.content.ContentValues
 import android.content.Context
+import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.Uri
 import android.os.Build
@@ -9,6 +11,8 @@ import android.os.Environment
 import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
 import android.util.Log
+import androidx.core.content.ContextCompat
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -29,10 +33,14 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.RandomAccessFile
+import java.net.BindException
+import java.net.ConnectException
 import java.net.Inet4Address
 import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.net.NoRouteToHostException
 import java.net.Socket
+import java.net.SocketException
 import java.net.URI
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
@@ -49,6 +57,7 @@ private const val MIN_CHUNK_BYTES = 1L * 1024 * 1024
 private const val MAX_CHUNKS = 4_096
 private const val MAX_PARALLEL_STREAMS = 4
 private const val MAX_RETRIES = 4
+private const val MAX_VALIDATOR_RESTARTS = 1
 private const val STALL_TIMEOUT_MS = 20_000L
 private const val SOCKET_TIMEOUT_MS = 25_000
 private const val CONNECT_TIMEOUT_MS = 15_000
@@ -109,12 +118,22 @@ data class ChunkedDownloadState(
  * chunk transfers. Each square in the UI maps to one chunk of at most 8 MiB (1 MiB for small
  * files). Streams are bound to a local interface when one is available, and a watchdog drops
  * any socket that stays silent for more than 20 seconds so the chunk can be requeued.
+ *
+ * Range transfers are only trusted while the file stays byte-identical: a strong validator
+ * (ETag or Last-Modified) captured at probe time must be present and unchanged on every 206
+ * response, otherwise the partial output is discarded and the run restarts once. Servers that
+ * ignore Range (200) or omit a complete length are handled as a single whole-file stream.
  */
 object ChunkedDownloadManager {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val idCounter = AtomicLong(System.currentTimeMillis())
+    private val tokenCounter = AtomicLong(0L)
     private val jobs = ConcurrentHashMap<Long, Job>()
+    private val currentToken = ConcurrentHashMap<Long, Long>()
     private val activeSockets = ConcurrentHashMap<Long, MutableSet<Socket>>()
+    private val cancelledTokens = ConcurrentHashMap.newKeySet<Long>()
+    private val finalizingTokens = ConcurrentHashMap.newKeySet<Long>()
+    private val lifecycleLock = Any()
     private val _downloads = MutableStateFlow<Map<Long, ChunkedDownloadState>>(emptyMap())
     val downloads: StateFlow<Map<Long, ChunkedDownloadState>> = _downloads.asStateFlow()
 
@@ -136,213 +155,310 @@ object ChunkedDownloadManager {
             localAddresses = 0,
         )
         _downloads.update { it + (id to initial) }
-        val job = scope.launch {
-            runDownload(context.applicationContext, id, URI(url), fileName)
-        }
-        jobs[id] = job
-        job.invokeOnCompletion { jobs.remove(id) }
+        launchRun(context, id, URI(url), fileName)
         return id
     }
 
     fun retry(context: Context, id: Long) {
         val state = _downloads.value[id] ?: return
         if (jobs[id]?.isActive == true) return
-        _downloads.update {
-            it + (id to state.copy(
+        forceState(id) {
+            it.copy(
                 status = ChunkedDownloadStatus.PROBING,
                 chunks = emptyList(),
                 message = "Reiniciando…",
                 retries = 0,
                 savedPath = null,
-            ))
+                bytesPerSecond = 0L,
+                activeStreams = 0,
+            )
         }
-        val job = scope.launch {
-            runDownload(context.applicationContext, id, URI(state.url), state.fileName)
-        }
-        jobs[id] = job
-        job.invokeOnCompletion { jobs.remove(id) }
+        launchRun(context, id, URI(state.url), state.fileName)
     }
 
     fun cancel(id: Long) {
-        jobs.remove(id)?.cancel()
+        val token = currentToken[id] ?: return
+        synchronized(lifecycleLock) {
+            // Once finalisation owns the run, a cancel must not race the publication.
+            if (finalizingTokens.contains(token)) return
+            cancelledTokens.add(token)
+        }
         activeSockets.remove(id)?.forEach { runCatching { it.close() } }
-        _downloads.update { map ->
-            val current = map[id] ?: return@update map
-            map + (id to current.copy(
-                status = ChunkedDownloadStatus.CANCELLED,
-                message = "Cancelado.",
-                activeStreams = 0,
-            ))
+        jobs[id]?.cancel()
+        forceState(id) {
+            it.copy(status = ChunkedDownloadStatus.CANCELLED, message = "Cancelado.", activeStreams = 0)
         }
     }
 
     fun remove(id: Long) {
-        jobs.remove(id)?.cancel()
+        currentToken[id]?.let { token ->
+            synchronized(lifecycleLock) { cancelledTokens.add(token) }
+        }
+        jobs[id]?.cancel()
         activeSockets.remove(id)?.forEach { runCatching { it.close() } }
         _downloads.update { it - id }
     }
 
-    private suspend fun runDownload(context: Context, id: Long, uri: URI, fileName: String) {
-        var sink: DownloadSink? = null
+    private fun launchRun(context: Context, id: Long, uri: URI, fileName: String) {
+        val previous = jobs[id]
+        val token = tokenCounter.incrementAndGet()
+        currentToken[id] = token
+        val job = scope.launch {
+            // A retry must wait for the cancelled run and its cleanup before writing.
+            previous?.join()
+            runDownload(context.applicationContext, id, token, uri, fileName)
+        }
+        jobs[id] = job
+        job.invokeOnCompletion {
+            // Remove only if the map still points at this run.
+            jobs.remove(id, job)
+            currentToken.remove(id, token)
+            cancelledTokens.remove(token)
+            finalizingTokens.remove(token)
+        }
+    }
+
+    private suspend fun runDownload(context: Context, id: Long, token: Long, uri: URI, fileName: String) {
+        var restarts = 0
         try {
-            updateState(id) {
-                it.copy(
-                    status = ChunkedDownloadStatus.PROBING,
-                    message = "Consultando tamanho e suporte a Range…",
-                )
-            }
-            val probe = RawHttpClient.open(uri, rangeStart = 0L, rangeEnd = 0L, localAddress = null)
-            val total = probe.totalBytes()
-            val acceptsRanges = probe.statusCode == 206
-            probe.close()
-            if (!acceptsRanges && total <= 0L) {
-                throw IOException("O servidor não informou o tamanho do arquivo.")
-            }
+            while (true) {
+                var sink: DownloadSink? = null
+                try {
+                    updateState(id, token) {
+                        it.copy(status = ChunkedDownloadStatus.PROBING, message = "Consultando tamanho e suporte a Range…")
+                    }
+                    val sockets = activeSockets.getOrPut(id) { ConcurrentHashMap.newKeySet() }
+                    val register: (Socket) -> Unit = { socket -> sockets.add(socket) }
 
-            val chunkSize = chooseChunkSize(total)
-            val chunks = buildChunks(total, chunkSize, acceptsRanges)
-            val addresses = collectLocalAddresses(context)
-            sink = openSink(context, fileName)
+                    // Probe with a one-byte Range to learn support and total size.
+                    val ranged = RawHttpClient.open(uri, rangeStart = 0L, rangeEnd = 0L, localAddress = null, onSocketCreated = register)
+                    var acceptsRanges: Boolean
+                    var total: Long
+                    var validator: String?
+                    try {
+                        acceptsRanges = ranged.statusCode == 206
+                        total = ranged.totalBytes()
+                        validator = ranged.validator
+                        // A 206 without a complete Content-Range length cannot seed the plan.
+                        if (acceptsRanges && total <= 0L) acceptsRanges = false
+                    } finally {
+                        ranged.close()
+                    }
 
-            updateState(id) {
-                it.copy(
-                    status = ChunkedDownloadStatus.RUNNING,
-                    totalBytes = total,
-                    chunkSize = chunkSize,
-                    chunks = chunks,
-                    localAddresses = addresses.size,
-                    message = if (acceptsRanges) {
-                        "Baixando ${chunks.size} chunks em até $MAX_PARALLEL_STREAMS streams."
-                    } else {
-                        "Range não suportado; baixando em um único stream."
-                    },
-                )
-            }
-
-            val queue = ConcurrentLinkedQueue(chunks.map { it.index })
-            val retries = ConcurrentHashMap<Int, Int>()
-            val active = ConcurrentHashMap<Int, ActiveStream>()
-            val writer = WorkerWriter(sink)
-            val startedAt = System.currentTimeMillis()
-            val lastEmit = AtomicLong(0L)
-
-            coroutineScope {
-                val localAddressFor = { worker: Int ->
-                    if (addresses.isEmpty()) null else addresses[worker % addresses.size]
-                }
-                val watchdog = launch {
-                    while (isActive) {
-                        delay(1_000)
-                        val now = System.currentTimeMillis()
-                        active.forEach { (index, stream) ->
-                            if (now - stream.lastActivity > STALL_TIMEOUT_MS) {
-                                log(id, "Chunk $index silencioso por >20s; descartando socket.")
-                                runCatching { stream.socket.close() }
-                                active.remove(index)
-                            }
+                    // Whole-file mode: the server ignored Range, or the ranged probe was unusable.
+                    if (!acceptsRanges) {
+                        val full = RawHttpClient.open(uri, rangeStart = -1L, rangeEnd = -1L, localAddress = null, onSocketCreated = register)
+                        try {
+                            total = full.totalBytes()
+                            validator = full.validator ?: validator
+                        } finally {
+                            full.close()
                         }
                     }
-                }
+                    val wholeFile = !acceptsRanges
+                    if (!wholeFile && total <= 0L) {
+                        throw IOException("O servidor não informou o tamanho do arquivo.")
+                    }
 
-                val workers = List(minOf(MAX_PARALLEL_STREAMS, max(1, chunks.size))) { workerIndex ->
-                    launch {
-                        val localAddress = localAddressFor(workerIndex)
-                        while (isActive) {
-                            val index = queue.poll() ?: break
-                            val chunk = chunks[index]
-                            var attempt = retries.getOrDefault(index, 0)
+                    val chunkSize = chooseChunkSize(total)
+                    val chunks = buildChunks(total, chunkSize, acceptsRanges)
+                    val addresses = collectLocalAddresses(context)
+                    sink = openSink(context, fileName, token)
+
+                    updateState(id, token) {
+                        it.copy(
+                            status = ChunkedDownloadStatus.RUNNING,
+                            totalBytes = total,
+                            chunkSize = chunkSize,
+                            chunks = chunks,
+                            localAddresses = addresses.size,
+                            message = when {
+                                wholeFile && total > 0L -> "Range não suportado; baixando ${formatBytes(total)} em um único stream."
+                                wholeFile -> "Tamanho desconhecido; baixando em um único stream."
+                                else -> "Baixando ${chunks.size} chunks em até $MAX_PARALLEL_STREAMS streams."
+                            },
+                        )
+                    }
+
+                    val queue = ConcurrentLinkedQueue(chunks.map { it.index })
+                    val retries = ConcurrentHashMap<Int, Int>()
+                    val active = ConcurrentHashMap<Int, ActiveStream>()
+                    val writer = WorkerWriter(sink)
+                    val startedAt = System.currentTimeMillis()
+                    val lastEmit = AtomicLong(0L)
+
+                    coroutineScope {
+                        val watchdog = launch {
                             while (isActive) {
-                                try {
-                                    markChunk(id, index, ChunkStatus.DOWNLOADING, 0L, attempt)
-                                    transferChunk(
-                                        id = id,
-                                        uri = uri,
-                                        chunk = chunk,
-                                        localAddress = localAddress,
-                                        total = total,
-                                        active = active,
-                                        activeSockets = activeSockets,
-                                        writer = writer,
-                                        onBytes = { bytes ->
-                                            if (total > 0L) {
-                                                val known = _downloads.value[id]?.chunks?.getOrNull(index)?.written ?: 0L
-                                                if (bytes - known >= 512L * 1024 || bytes >= chunk.length) {
-                                                    updateChunk(id, index) { cp ->
-                                                        cp.copy(written = bytes, status = ChunkStatus.DOWNLOADING)
-                                                    }
-                                                }
-                                            }
-                                            val now = System.currentTimeMillis()
-                                            if (now - lastEmit.get() >= PROGRESS_INTERVAL_MS) {
-                                                lastEmit.set(now)
-                                                val elapsed = (now - startedAt).coerceAtLeast(1L)
-                                                val done = _downloads.value[id]?.downloadedBytes ?: 0L
-                                                updateState(id) {
-                                                    it.copy(
-                                                        status = ChunkedDownloadStatus.RUNNING,
-                                                        bytesPerSecond = done * 1000L / elapsed,
-                                                        activeStreams = active.size,
-                                                    )
-                                                }
-                                            }
-                                        },
-                                    )
-                                    markChunk(id, index, ChunkStatus.DONE, chunk.length, attempt)
-                                    break
-                                } catch (throwable: Throwable) {
-                                    active.remove(index)
-                                    if (!isActive) break
-                                    attempt++
-                                    retries[index] = attempt
-                                    log(id, "Chunk $index falhou (tentativa $attempt): ${throwable.message ?: throwable.javaClass.simpleName}")
-                                    if (attempt >= MAX_RETRIES) {
-                                        markChunk(id, index, ChunkStatus.FAILED, 0L, attempt)
-                                        break
+                                delay(1_000)
+                                val now = System.currentTimeMillis()
+                                active.forEach { (index, stream) ->
+                                    if (now - stream.lastActivity > STALL_TIMEOUT_MS) {
+                                        log(id, "Chunk $index silencioso por >20s; descartando socket.")
+                                        runCatching { stream.socket.close() }
+                                        active.remove(index)
                                     }
-                                    markChunk(id, index, ChunkStatus.RETRYING, 0L, attempt)
-                                    delay(600L * attempt)
                                 }
                             }
                         }
-                    }
-                }
-                workers.forEach { it.join() }
-                watchdog.cancel()
-            }
 
-            val result = _downloads.value[id]
-            if (result != null && result.chunks.all { it.status == ChunkStatus.DONE }) {
-                sink.finish()
-                updateState(id) {
-                    it.copy(
-                        status = ChunkedDownloadStatus.COMPLETED,
-                        activeStreams = 0,
-                        message = "Concluído.",
-                        savedPath = sink.displayPath,
-                    )
-                }
-                log(id, "Download concluído: ${sink.displayPath}")
-            } else {
-                sink.abort()
-                updateState(id) {
-                    it.copy(
-                        status = ChunkedDownloadStatus.FAILED,
-                        activeStreams = 0,
-                        message = "Um ou mais chunks falharam após $MAX_RETRIES tentativas.",
-                    )
+                        val workers = List(minOf(MAX_PARALLEL_STREAMS, max(1, chunks.size))) { workerIndex ->
+                            launch {
+                                val preferred = if (addresses.isEmpty()) null else addresses[workerIndex % addresses.size]
+                                var localAddress = preferred
+                                var fellBack = false
+                                while (isActive) {
+                                    val index = queue.poll() ?: break
+                                    val chunk = chunks[index]
+                                    var attempt = retries.getOrDefault(index, 0)
+                                    while (isActive) {
+                                        try {
+                                            markChunk(id, token, index, ChunkStatus.DOWNLOADING, 0L, attempt)
+                                            transferChunk(
+                                                id = id,
+                                                uri = uri,
+                                                chunk = chunk,
+                                                localAddress = localAddress,
+                                                total = total,
+                                                wholeFile = wholeFile,
+                                                validator = validator,
+                                                active = active,
+                                                sockets = sockets,
+                                                writer = writer,
+                                                onSocketCreated = register,
+                                                onBytes = { bytes ->
+                                                    if (total > 0L) {
+                                                        val known = _downloads.value[id]?.chunks?.getOrNull(index)?.written ?: 0L
+                                                        if (bytes - known >= 512L * 1024 || bytes >= chunk.length) {
+                                                            updateChunk(id, token, index) { cp ->
+                                                                cp.copy(written = bytes, status = ChunkStatus.DOWNLOADING)
+                                                            }
+                                                        }
+                                                    }
+                                                    val now = System.currentTimeMillis()
+                                                    if (now - lastEmit.get() >= PROGRESS_INTERVAL_MS) {
+                                                        lastEmit.set(now)
+                                                        val elapsed = (now - startedAt).coerceAtLeast(1L)
+                                                        val done = _downloads.value[id]?.downloadedBytes ?: 0L
+                                                        updateState(id, token) {
+                                                            it.copy(
+                                                                status = ChunkedDownloadStatus.RUNNING,
+                                                                bytesPerSecond = done * 1000L / elapsed,
+                                                                activeStreams = active.size,
+                                                            )
+                                                        }
+                                                    }
+                                                },
+                                            )
+                                            markChunk(id, token, index, ChunkStatus.DONE, chunk.length, attempt)
+                                            break
+                                        } catch (throwable: Throwable) {
+                                            active.remove(index)
+                                            if (!isActive) break
+                                            if (throwable is ValidatorChangedException) {
+                                                // Stop the whole run: the sampled file no longer matches.
+                                                throw throwable
+                                            }
+                                            if (localAddress != null && !fellBack && isAddressFailure(throwable)) {
+                                                // The chosen interface stopped working; fall back to the default route.
+                                                fellBack = true
+                                                localAddress = null
+                                                log(id, "Chunk $index: falha de bind/conexão em $localAddress; repetindo pela rota padrão.")
+                                                continue
+                                            }
+                                            attempt++
+                                            retries[index] = attempt
+                                            log(id, "Chunk $index falhou (tentativa $attempt): ${throwable.message ?: throwable.javaClass.simpleName}")
+                                            if (attempt >= MAX_RETRIES) {
+                                                markChunk(id, token, index, ChunkStatus.FAILED, 0L, attempt)
+                                                break
+                                            }
+                                            markChunk(id, token, index, ChunkStatus.RETRYING, 0L, attempt)
+                                            delay(600L * attempt)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        workers.forEach { it.join() }
+                        watchdog.cancel()
+                    }
+
+                    val result = _downloads.value[id]
+                    if (result != null && result.chunks.isNotEmpty() && result.chunks.all { it.status == ChunkStatus.DONE }) {
+                        val claimed = synchronized(lifecycleLock) {
+                            if (cancelledTokens.contains(token)) {
+                                false
+                            } else {
+                                finalizingTokens.add(token)
+                                true
+                            }
+                        }
+                        if (!claimed) {
+                            sink.abort()
+                            updateState(id, token) {
+                                it.copy(status = ChunkedDownloadStatus.CANCELLED, activeStreams = 0, message = "Cancelado.")
+                            }
+                            return
+                        }
+                        try {
+                            sink.finish()
+                            updateState(id, token) {
+                                it.copy(
+                                    status = ChunkedDownloadStatus.COMPLETED,
+                                    activeStreams = 0,
+                                    message = "Concluído.",
+                                    savedPath = sink.displayPath,
+                                )
+                            }
+                            log(id, "Download concluído: ${sink.displayPath}")
+                        } finally {
+                            finalizingTokens.remove(token)
+                        }
+                        return
+                    }
+
+                    sink.abort()
+                    updateState(id, token) {
+                        it.copy(
+                            status = ChunkedDownloadStatus.FAILED,
+                            activeStreams = 0,
+                            message = "Um ou mais chunks falharam após $MAX_RETRIES tentativas.",
+                        )
+                    }
+                    return
+                } catch (throwable: ValidatorChangedException) {
+                    runCatching { sink?.abort() }
+                    if (restarts >= MAX_VALIDATOR_RESTARTS || !currentCoroutineContext().isActive) {
+                        updateState(id, token) {
+                            it.copy(
+                                status = ChunkedDownloadStatus.FAILED,
+                                activeStreams = 0,
+                                message = "O arquivo mudou no servidor durante o download.",
+                            )
+                        }
+                        return
+                    }
+                    restarts++
+                    updateState(id, token) {
+                        it.copy(message = "Arquivo alterado no servidor; reiniciando o download…")
+                    }
+                } catch (throwable: Throwable) {
+                    runCatching { sink?.abort() }
+                    val cancelled = throwable is CancellationException
+                    updateState(id, token) {
+                        it.copy(
+                            status = if (cancelled) ChunkedDownloadStatus.CANCELLED else ChunkedDownloadStatus.FAILED,
+                            activeStreams = 0,
+                            message = if (cancelled) "Cancelado." else "Falha: ${throwable.localizedMessage ?: throwable.javaClass.simpleName}",
+                        )
+                    }
+                    if (!cancelled) log(id, "Falha no download: ${throwable.localizedMessage ?: throwable.javaClass.simpleName}")
+                    return
                 }
             }
-        } catch (throwable: Throwable) {
-            runCatching { sink?.abort() }
-            val cancelled = throwable is kotlinx.coroutines.CancellationException
-            updateState(id) {
-                it.copy(
-                    status = if (cancelled) ChunkedDownloadStatus.CANCELLED else ChunkedDownloadStatus.FAILED,
-                    activeStreams = 0,
-                    message = if (cancelled) "Cancelado." else "Falha: ${throwable.localizedMessage ?: throwable.javaClass.simpleName}",
-                )
-            }
-            if (!cancelled) log(id, "Falha no download: ${throwable.localizedMessage ?: throwable.javaClass.simpleName}")
+        } finally {
+            activeSockets.remove(id)
         }
     }
 
@@ -352,37 +468,61 @@ object ChunkedDownloadManager {
         chunk: ChunkProgress,
         localAddress: InetAddress?,
         total: Long,
+        wholeFile: Boolean,
+        validator: String?,
         active: ConcurrentHashMap<Int, ActiveStream>,
-        activeSockets: ConcurrentHashMap<Long, MutableSet<Socket>>,
+        sockets: MutableSet<Socket>,
         writer: WorkerWriter,
+        onSocketCreated: (Socket) -> Unit,
         onBytes: (Long) -> Unit,
     ) {
-        val endInclusive = if (chunk.endExclusive > chunk.start) chunk.endExclusive - 1 else -1L
-        val response = RawHttpClient.open(
-            uri = uri,
-            rangeStart = chunk.start,
-            rangeEnd = endInclusive,
-            localAddress = localAddress,
-        )
-        val socketSet = activeSockets.getOrPut(id) { ConcurrentHashMap.newKeySet() }
-        socketSet.add(response.socket)
+        val response = if (wholeFile) {
+            RawHttpClient.open(uri, rangeStart = -1L, rangeEnd = -1L, localAddress = localAddress, onSocketCreated = onSocketCreated)
+        } else {
+            val endInclusive = if (chunk.endExclusive > chunk.start) chunk.endExclusive - 1 else -1L
+            RawHttpClient.open(uri, rangeStart = chunk.start, rangeEnd = endInclusive, localAddress = localAddress, onSocketCreated = onSocketCreated)
+        }
         val stream = ActiveStream(response.socket, System.currentTimeMillis())
         active[chunk.index] = stream
         try {
-            if (response.statusCode != 206 && !(response.statusCode == 200 && chunk.start == 0L)) {
-                throw IOException("Resposta HTTP ${response.statusCode} para o chunk ${chunk.index}.")
+            if (wholeFile) {
+                if (response.statusCode != 200) {
+                    throw IOException("Resposta HTTP ${response.statusCode} inesperada para o arquivo inteiro.")
+                }
+            } else {
+                if (response.statusCode != 206) {
+                    throw IOException("Resposta HTTP ${response.statusCode} para o chunk ${chunk.index}.")
+                }
+                val range = response.contentRange
+                    ?: throw IOException("Resposta 206 sem Content-Range para o chunk ${chunk.index}.")
+                val expectedEnd = chunk.endExclusive - 1
+                if (range.start != chunk.start || range.end != expectedEnd) {
+                    throw IOException("Content-Range ${range.start}-${range.end} não cobre o chunk ${chunk.index} ($chunk.start-$expectedEnd).")
+                }
+                if (total > 0L && range.total != null && range.total != total) {
+                    throw IOException("O tamanho do arquivo mudou ($total → ${range.total}).")
+                }
             }
-            val expected = if (chunk.endExclusive > chunk.start) chunk.endExclusive - chunk.start else -1L
+
+            if (validator != null) {
+                val got = response.validator
+                if (got == null || got != validator) throw ValidatorChangedException()
+            }
+
+            val expected = when {
+                !wholeFile -> chunk.endExclusive - chunk.start
+                total > 0L -> total
+                else -> response.contentLength ?: -1L
+            }
             var written = 0L
             val buffer = ByteArray(128 * 1024)
-            val chunked = response.isChunked
-            if (chunked) {
-                written = readChunked(response.input, buffer, chunk.start, writer) { count ->
+            if (response.isChunked) {
+                written = readChunked(response.input, buffer, chunk.start, expected, writer) { count ->
                     stream.lastActivity = System.currentTimeMillis()
                     onBytes(count)
                 }
             } else {
-                val limit = if (expected > 0) expected else Long.MAX_VALUE
+                val limit = if (expected >= 0L) expected else Long.MAX_VALUE
                 while (written < limit) {
                     if (!currentCoroutineContext().isActive) throw IOException("Cancelado")
                     val toRead = minOf(buffer.size.toLong(), limit - written).toInt()
@@ -399,15 +539,12 @@ object ChunkedDownloadManager {
                     onBytes(written)
                 }
             }
-            if (expected > 0 && written < expected) {
+            if (expected > 0L && written < expected) {
                 throw IOException("Chunk ${chunk.index} incompleto: $written/$expected bytes.")
             }
-            if (total <= 0L) {
-                // Unknown total: one open-ended chunk, so expose progress only once complete.
-                onBytes(written)
-            }
+            if (expected == 0L) onBytes(0L)
         } finally {
-            socketSet.remove(response.socket)
+            sockets.remove(response.socket)
             active.remove(chunk.index)
             response.close()
         }
@@ -417,51 +554,66 @@ object ChunkedDownloadManager {
         input: InputStream,
         buffer: ByteArray,
         base: Long,
+        limit: Long,
         writer: WorkerWriter,
         onBytes: (Long) -> Unit,
     ): Long {
         var written = 0L
         while (true) {
             val sizeLine = readHttpLine(input)
-            val size = sizeLine.substringBefore(';').trim().toLongOrNull(16) ?: break
+                ?: throw IOException("Framing chunked interrompido antes do terminador.")
+            val size = sizeLine.substringBefore(';').trim().toLongOrNull(16)
+                ?: throw IOException("Tamanho de chunk inválido: '$sizeLine'.")
             if (size == 0L) {
-                readHttpLine(input)
+                consumeTrailers(input)
                 break
             }
             var remaining = size
             while (remaining > 0) {
-                val read = input.read(buffer, 0, minOf(buffer.size.toLong(), remaining).toInt())
+                val bound = if (limit >= 0L) limit - written else Long.MAX_VALUE
+                if (limit >= 0L && bound <= 0L) {
+                    throw IOException("Segmento chunked excede o intervalo planejado do chunk.")
+                }
+                val toRead = minOf(buffer.size.toLong(), remaining, bound).toInt()
+                if (toRead <= 0) throw IOException("Segmento chunked excede o intervalo planejado do chunk.")
+                val read = input.read(buffer, 0, toRead)
                 if (read < 0) throw IOException("Conexão encerrada durante chunked transfer.")
                 writer.write(base + written, buffer, read)
                 written += read
                 remaining -= read
                 onBytes(written)
             }
-            readHttpLine(input)
+            readHttpLine(input) ?: throw IOException("Framing chunked interrompido.")
         }
         return written
+    }
+
+    /** Reads trailer headers until the terminating blank line; EOF here is a framing error. */
+    private fun consumeTrailers(input: InputStream) {
+        while (true) {
+            val line = readHttpLine(input) ?: throw IOException("Framing chunked interrompido nos trailers.")
+            if (line.isEmpty()) return
+        }
     }
 
     private fun chooseChunkSize(total: Long): Long {
         if (total <= 0L) return MAX_CHUNK_BYTES
         if (total <= MIN_CHUNK_BYTES) return total
         if (total <= MAX_CHUNK_BYTES) return MIN_CHUNK_BYTES
-        val byChunkCap = (total + MAX_CHUNKS - 1) / MAX_CHUNKS
+        // Ceiling division without overflow (total is a positive Long here).
+        val byChunkCap = total / MAX_CHUNKS + if (total % MAX_CHUNKS == 0L) 0L else 1L
         return max(MAX_CHUNK_BYTES, byChunkCap)
     }
 
     private fun buildChunks(total: Long, chunkSize: Long, acceptsRanges: Boolean): List<ChunkProgress> {
-        if (total <= 0L) {
-            return listOf(ChunkProgress(0, 0L, -1L, 0L, ChunkStatus.PENDING))
-        }
-        if (!acceptsRanges) {
-            return listOf(ChunkProgress(0, 0L, total, 0L, ChunkStatus.PENDING))
+        if (total <= 0L || !acceptsRanges) {
+            return listOf(ChunkProgress(0, 0L, if (total > 0L) total else -1L, 0L, ChunkStatus.PENDING))
         }
         val chunks = mutableListOf<ChunkProgress>()
         var start = 0L
         var index = 0
         while (start < total) {
-            val end = minOf(start + chunkSize, total)
+            val end = start + minOf(chunkSize, total - start)
             chunks += ChunkProgress(index, start, end, 0L, ChunkStatus.PENDING)
             start = end
             index++
@@ -487,12 +639,22 @@ object ChunkedDownloadManager {
         }.getOrDefault(emptyList())
     }
 
-    private fun markChunk(id: Long, index: Int, status: ChunkStatus, written: Long, attempts: Int) {
-        updateChunk(id, index) { it.copy(status = status, written = written, attempts = attempts) }
+    private fun isAddressFailure(throwable: Throwable): Boolean = when (throwable) {
+        is BindException, is ConnectException, is NoRouteToHostException -> true
+        is SocketException -> {
+            val message = throwable.message?.lowercase().orEmpty()
+            message.contains("bind") || message.contains("assign") || message.contains("cannot assign")
+        }
+        else -> false
     }
 
-    private fun updateChunk(id: Long, index: Int, transform: (ChunkProgress) -> ChunkProgress) {
+    private fun markChunk(id: Long, token: Long, index: Int, status: ChunkStatus, written: Long, attempts: Int) {
+        updateChunk(id, token, index) { it.copy(status = status, written = written, attempts = attempts) }
+    }
+
+    private fun updateChunk(id: Long, token: Long, index: Int, transform: (ChunkProgress) -> ChunkProgress) {
         _downloads.update { map ->
+            if (currentToken[id] != token) return@update map
             val current = map[id] ?: return@update map
             val chunks = current.chunks.toMutableList()
             if (index !in chunks.indices) return@update map
@@ -501,7 +663,15 @@ object ChunkedDownloadManager {
         }
     }
 
-    private fun updateState(id: Long, transform: (ChunkedDownloadState) -> ChunkedDownloadState) {
+    private fun updateState(id: Long, token: Long, transform: (ChunkedDownloadState) -> ChunkedDownloadState) {
+        _downloads.update { map ->
+            if (currentToken[id] != token) return@update map
+            val current = map[id] ?: return@update map
+            map + (id to transform(current))
+        }
+    }
+
+    private fun forceState(id: Long, transform: (ChunkedDownloadState) -> ChunkedDownloadState) {
         _downloads.update { map ->
             val current = map[id] ?: return@update map
             map + (id to transform(current))
@@ -517,6 +687,9 @@ object ChunkedDownloadManager {
         @Volatile var lastActivity: Long,
     )
 
+    /** Thrown when a 206 response no longer matches the validator captured at probe time. */
+    private class ValidatorChangedException : IOException("O arquivo mudou no servidor.")
+
     /** Writes chunk payloads at absolute offsets through the shared positional sink. */
     private class WorkerWriter(
         private val sink: DownloadSink,
@@ -526,7 +699,7 @@ object ChunkedDownloadManager {
         }
     }
 
-    private fun openSink(context: Context, fileName: String): DownloadSink {
+    private fun openSink(context: Context, fileName: String, runToken: Long): DownloadSink {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val values = ContentValues().apply {
                 put(MediaStore.Downloads.DISPLAY_NAME, fileName)
@@ -537,20 +710,48 @@ object ChunkedDownloadManager {
             val collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
             val uri = context.contentResolver.insert(collection, values)
                 ?: throw IOException("MediaStore recusou o arquivo de destino.")
-            val descriptor = context.contentResolver.openFileDescriptor(uri, "rw")
-                ?: throw IOException("Não foi possível abrir o arquivo de destino.")
+            val descriptor = try {
+                context.contentResolver.openFileDescriptor(uri, "rw")
+            } catch (throwable: Throwable) {
+                runCatching { context.contentResolver.delete(uri, null, null) }
+                throw throwable
+            }
+            if (descriptor == null) {
+                runCatching { context.contentResolver.delete(uri, null, null) }
+                throw IOException("Não foi possível abrir o arquivo de destino.")
+            }
             val stream = ParcelFileDescriptor.AutoCloseOutputStream(descriptor)
             val sink = ChannelSink(stream.channel, stream)
+            val storedName = runCatching {
+                context.contentResolver.query(
+                    uri,
+                    arrayOf(MediaStore.Downloads.DISPLAY_NAME),
+                    null,
+                    null,
+                    null,
+                )?.use { cursor ->
+                    if (cursor.moveToFirst()) cursor.getString(0) else null
+                }
+            }.getOrNull() ?: fileName
+            sink.displayPath = "Downloads/DolphyChunked/$storedName"
             sink.onFinish = {
                 val done = ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }
-                context.contentResolver.update(uri, done, null, null)
+                val rows = context.contentResolver.update(uri, done, null, null)
+                if (rows != 1) throw IOException("MediaStore não publicou o download (linhas afetadas: $rows).")
             }
             sink.onAbort = {
                 runCatching { context.contentResolver.delete(uri, null, null) }
             }
-            sink.displayPath = "Downloads/DolphyChunked/$fileName"
             sink
         } else {
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) !=
+                PackageManager.PERMISSION_GRANTED
+            ) {
+                throw IOException(
+                    "Sem acesso a arquivos (WRITE_EXTERNAL_STORAGE). Conceda a permissão de armazenamento " +
+                        "nas configurações do app para salvar em Downloads no Android 9 ou anterior.",
+                )
+            }
             val directory = File(
                 Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
                 "DolphyChunked",
@@ -558,12 +759,36 @@ object ChunkedDownloadManager {
             if (!directory.exists() && !directory.mkdirs()) {
                 throw IOException("Não foi possível criar a pasta de downloads.")
             }
-            val file = File(directory, fileName)
-            val raf = RandomAccessFile(file, "rw")
+            // Write to a per-run temporary file, then publish under a non-colliding name.
+            val tempFile = File(directory, ".$fileName.$runToken.part")
+            val raf = RandomAccessFile(tempFile, "rw")
             val sink = RandomFileSink(raf)
-            sink.onAbort = { runCatching { file.delete() } }
-            sink.displayPath = file.absolutePath
+            sink.displayPath = fileName
+            sink.onFinish = {
+                val finalFile = uniqueFile(directory, fileName)
+                if (!tempFile.renameTo(finalFile)) {
+                    throw IOException("Não foi possível publicar o download em $finalFile.")
+                }
+                sink.displayPath = finalFile.absolutePath
+            }
+            sink.onAbort = {
+                runCatching { tempFile.delete() }
+            }
             sink
+        }
+    }
+
+    private fun uniqueFile(directory: File, name: String): File {
+        val direct = File(directory, name)
+        if (!direct.exists()) return direct
+        val dot = name.lastIndexOf('.')
+        val base = if (dot > 0) name.substring(0, dot) else name
+        val extension = if (dot > 0) name.substring(dot) else ""
+        var index = 1
+        while (true) {
+            val candidate = File(directory, "$base ($index)$extension")
+            if (!candidate.exists()) return candidate
+            index++
         }
     }
 
@@ -575,15 +800,33 @@ object ChunkedDownloadManager {
         var onFinish: () -> Unit = {}
         var onAbort: () -> Unit = {}
         abstract fun write(position: Long, data: ByteArray, offset: Int, length: Int)
+
+        /** Completes the download, propagating the first finalisation failure. */
         fun finish() {
-            runCatching { flush() }
-            runCatching { close() }
-            runCatching { onFinish() }
+            var error: Throwable? = null
+            try {
+                flush()
+            } catch (throwable: Throwable) {
+                error = throwable
+            }
+            try {
+                close()
+            } catch (throwable: Throwable) {
+                error = error?.apply { addSuppressed(throwable) } ?: throwable
+            }
+            try {
+                onFinish()
+            } catch (throwable: Throwable) {
+                error = error?.apply { addSuppressed(throwable) } ?: throwable
+            }
+            error?.let { throw it }
         }
+
         fun abort() {
             runCatching { close() }
             runCatching { onAbort() }
         }
+
         open fun flush() {}
     }
 
@@ -600,12 +843,22 @@ object ChunkedDownloadManager {
         }
 
         override fun flush() {
-            runCatching { channel.force(true) }
+            channel.force(true)
         }
 
         override fun close() {
-            runCatching { channel.close() }
-            runCatching { stream.close() }
+            var error: Throwable? = null
+            try {
+                channel.close()
+            } catch (throwable: Throwable) {
+                error = throwable
+            }
+            try {
+                stream.close()
+            } catch (throwable: Throwable) {
+                error = error?.apply { addSuppressed(throwable) } ?: throwable
+            }
+            error?.let { throw it }
         }
     }
 
@@ -617,11 +870,11 @@ object ChunkedDownloadManager {
         }
 
         override fun flush() {
-            runCatching { file.fd.sync() }
+            file.fd.sync()
         }
 
         override fun close() {
-            runCatching { file.close() }
+            file.close()
         }
     }
 }
@@ -635,19 +888,38 @@ private fun chunkedSafeName(value: String?): String {
     return name.ifBlank { "download-${System.currentTimeMillis()}.bin" }
 }
 
-private fun readHttpLine(input: InputStream): String {
+/** Reads a CRLF-terminated line, returning null only at a clean EOF before any byte. */
+private fun readHttpLine(input: InputStream): String? {
     val builder = StringBuilder()
+    var sawByte = false
     while (true) {
         val value = input.read()
-        if (value == -1) break
+        if (value == -1) {
+            if (!sawByte) return null
+            throw IOException("Fim de arquivo inesperado no meio de uma linha HTTP.")
+        }
+        sawByte = true
         if (value == '\n'.code) break
         if (value != '\r'.code) builder.append(value.toChar())
     }
     return builder.toString()
 }
 
+private fun formatBytes(bytes: Long): String {
+    val units = listOf("B", "KB", "MB", "GB", "TB")
+    var value = bytes.toDouble()
+    var index = 0
+    while (value >= 1024 && index < units.lastIndex) {
+        value /= 1024
+        index++
+    }
+    return "%.1f %s".format(java.util.Locale.getDefault(), value, units[index])
+}
+
 /** Minimal HTTP/1.1 Range client over a bound socket (no external HTTP dependency). */
 private object RawHttpClient {
+    data class ContentRange(val start: Long, val end: Long, val total: Long?)
+
     class Response(
         val socket: Socket,
         val input: InputStream,
@@ -657,13 +929,21 @@ private object RawHttpClient {
         val isChunked: Boolean
             get() = headers["transfer-encoding"]?.contains("chunked", ignoreCase = true) == true
 
+        val contentLength: Long?
+            get() = headers["content-length"]?.trim()?.toLongOrNull()
+
+        val contentRange: ContentRange?
+            get() = parseContentRange(headers["content-range"])
+
+        /** ETag first, then Last-Modified; null when the server offers no validator. */
+        val validator: String?
+            get() = headers["etag"]?.trim()?.takeIf { it.isNotEmpty() }
+                ?: headers["last-modified"]?.trim()?.takeIf { it.isNotEmpty() }
+
         fun totalBytes(): Long {
-            val contentRange = headers["content-range"]
-            if (contentRange != null) {
-                val total = contentRange.substringAfter('/', "").trim()
-                total.toLongOrNull()?.let { return it }
-            }
-            return headers["content-length"]?.toLongOrNull() ?: -1L
+            // Never trust the partial Content-Length of a 206; only Content-Range carries the total.
+            if (statusCode == 206) return contentRange?.total ?: -1L
+            return contentLength ?: -1L
         }
 
         override fun close() {
@@ -677,15 +957,19 @@ private object RawHttpClient {
         rangeStart: Long,
         rangeEnd: Long,
         localAddress: InetAddress?,
+        onSocketCreated: (Socket) -> Unit,
     ): Response {
         var current = uri
         var redirects = 0
         while (true) {
             val scheme = current.scheme?.lowercase()
                 ?: throw IOException("URL sem esquema.")
+            if (scheme != "http" && scheme != "https") {
+                throw IOException("Esquema não suportado: '$scheme'.")
+            }
             val host = current.host ?: throw IOException("URL sem host.")
             val port = if (current.port > 0) current.port else if (scheme == "https") 443 else 80
-            val socket = openSocket(scheme, host, port, localAddress)
+            val socket = openSocket(scheme, host, port, localAddress, onSocketCreated)
             try {
                 val path = (current.rawPath.ifBlank { "/" }) +
                     (current.rawQuery?.let { "?$it" } ?: "")
@@ -713,13 +997,12 @@ private object RawHttpClient {
                     flush()
                 }
                 val input = BufferedInputStream(socket.getInputStream(), 128 * 1024)
-                val statusLine = readHttpLine(input)
-                if (statusLine.isBlank()) throw IOException("Resposta vazia do servidor.")
+                val statusLine = readHttpLine(input) ?: throw IOException("Resposta vazia do servidor.")
                 val status = statusLine.split(' ').getOrNull(1)?.toIntOrNull()
                     ?: throw IOException("Status HTTP inválido: $statusLine")
                 val headers = mutableMapOf<String, String>()
                 while (true) {
-                    val line = readHttpLine(input)
+                    val line = readHttpLine(input) ?: break
                     if (line.isEmpty()) break
                     val separator = line.indexOf(':')
                     if (separator > 0) {
@@ -731,7 +1014,13 @@ private object RawHttpClient {
                     val location = headers["location"]
                     if (!location.isNullOrBlank() && redirects < 5) {
                         runCatching { socket.close() }
-                        current = current.resolve(location)
+                        val resolved = current.resolve(location)
+                        val resolvedScheme = resolved.scheme?.lowercase()
+                        if (resolvedScheme != "http" && resolvedScheme != "https") {
+                            throw IOException("Redirecionamento para esquema não suportado: '$resolvedScheme'.")
+                        }
+                        // Policy: HTTPS → HTTP downgrades are preserved (allowed) as the app already did.
+                        current = resolved
                         redirects++
                         continue
                     }
@@ -749,21 +1038,25 @@ private object RawHttpClient {
         host: String,
         port: Int,
         localAddress: InetAddress?,
+        onSocketCreated: (Socket) -> Unit,
     ): Socket {
         val address = InetSocketAddress(host, port)
         if (scheme != "https") {
             val socket = Socket()
+            onSocketCreated(socket)
             if (localAddress != null) socket.bind(InetSocketAddress(localAddress, 0))
             socket.connect(address, CONNECT_TIMEOUT_MS)
             socket.soTimeout = SOCKET_TIMEOUT_MS
             return socket
         }
         val raw = Socket()
+        onSocketCreated(raw)
         if (localAddress != null) raw.bind(InetSocketAddress(localAddress, 0))
         raw.connect(address, CONNECT_TIMEOUT_MS)
         raw.soTimeout = SOCKET_TIMEOUT_MS
         val ssl = (SSLSocketFactory.getDefault() as SSLSocketFactory)
             .createSocket(raw, host, port, true) as SSLSocket
+        onSocketCreated(ssl)
         ssl.soTimeout = SOCKET_TIMEOUT_MS
         val parameters = ssl.sslParameters
         parameters.endpointIdentificationAlgorithm = "HTTPS"
@@ -771,4 +1064,17 @@ private object RawHttpClient {
         ssl.startHandshake()
         return ssl
     }
+}
+
+private fun parseContentRange(value: String?): RawHttpClient.ContentRange? {
+    if (value == null) return null
+    val trimmed = value.trim()
+    if (!trimmed.lowercase().startsWith("bytes")) return null
+    val spec = trimmed.substringAfter(' ').trim()
+    val rangePart = spec.substringBefore('/')
+    val totalPart = spec.substringAfter('/', "")
+    val start = rangePart.substringBefore('-').trim().toLongOrNull() ?: return null
+    val end = rangePart.substringAfter('-').trim().toLongOrNull() ?: return null
+    val total = totalPart.trim().takeIf { it.isNotEmpty() && it != "*" }?.toLongOrNull()
+    return RawHttpClient.ContentRange(start, end, total)
 }
