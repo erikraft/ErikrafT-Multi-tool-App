@@ -84,8 +84,8 @@ fun SstvScreen(navController: NavController) {
                     val options = BitmapFactory.Options().apply {
                         inSampleSize = 1
                         while (maxOf(
-                            bounds.outWidth / (inSampleSize * 2),
-                            bounds.outHeight / (inSampleSize * 2)
+                            bounds.outWidth / inSampleSize,
+                            bounds.outHeight / inSampleSize
                         ) > 640) inSampleSize *= 2
                     }
                     resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
