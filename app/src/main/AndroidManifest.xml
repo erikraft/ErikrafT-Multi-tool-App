@@ -198,6 +198,14 @@
             android:label="HID Keyboard"
             android:theme="@style/Theme.Dolphy" />
 
+        <service android:name=".chat.ChatBackgroundService" android:exported="false" android:foregroundServiceType="connectedDevice" android:stopWithTask="false" />
+        <service
+            android:name=".chat.AccessibilityInspectorService"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+            android:exported="true">
+            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/accessibility_inspector_config" />
+        </service>
         <service
             android:name=".nfc.NfcType4HostApduService"
             android:description="@string/app_name"

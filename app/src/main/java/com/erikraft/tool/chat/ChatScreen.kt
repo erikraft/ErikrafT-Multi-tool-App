@@ -1,5 +1,6 @@
 package com.erikraft.tool.chat
 
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -92,6 +93,17 @@ private fun ChatContent(navController: NavController) {
     var text by rememberSaveable { mutableStateOf("") }
     var showName by rememberSaveable { mutableStateOf(false) }
     var name by rememberSaveable { mutableStateOf("") }
+    DisposableEffect(context) {
+        context.stopService(Intent(context, ChatBackgroundService::class.java))
+        onDispose {
+            if (context.getSharedPreferences("dolphy_chat_prefs", 0).getBoolean("background_chat_enabled", false)) {
+                runCatching {
+                    val service = Intent(context, ChatBackgroundService::class.java)
+                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) context.startForegroundService(service) else context.startService(service)
+                }
+            }
+        }
+    }
     LaunchedEffect(manager) { if (!manager.startWithSavedName()) manager.start(android.os.Build.MODEL) }
     DisposableEffect(manager) { onDispose { manager.close() } }
     LaunchedEffect(messages.size) { if (messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex) }
