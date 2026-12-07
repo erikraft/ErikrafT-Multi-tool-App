@@ -11,6 +11,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 internal const val MAX_WAV_BYTES = 50 * 1024 * 1024
 
@@ -90,30 +91,43 @@ internal object NativeSstvCodec {
         }
         fun peak(start: Int, length: Int, low: Double, high: Double): Double {
             if (start < 0 || length < 16 || start.toLong() + length > audio.size) return Double.NaN
-            val first = max(1, (low * length / rate).roundToInt())
-            val last = min((high * length / rate).roundToInt(), length / 2 - 1)
-            if (first > last) return Double.NaN
-            val powers = DoubleArray(last - first + 1)
-            var bestIndex = 0
-            for (bin in first..last) {
-                val hz = bin * rate.toDouble() / length
-                val coeff = 2 * cos(2 * PI * hz / rate)
-                var q1 = 0.0; var q2 = 0.0
-                for (i in 0 until length) {
-                    val win = 0.5 * (1 - cos(2 * PI * i / (length - 1)))
-                    val q0 = coeff * q1 - q2 + audio[start + i] * win
-                    q2 = q1; q1 = q0
-                }
-                val power = q1 * q1 + q2 * q2 - coeff * q1 * q2
-                powers[bin - first] = power
-                if (power > powers[bestIndex]) bestIndex = bin - first
+            val weighted = DoubleArray(length) { index ->
+                audio[start + index] * 0.5 * (1 - cos(2 * PI * index / (length - 1)))
             }
-            val center = powers[bestIndex]
-            val left = if (bestIndex > 0) powers[bestIndex - 1] else center
-            val right = if (bestIndex < powers.lastIndex) powers[bestIndex + 1] else center
-            val denominator = left - 2.0 * center + right
-            val correction = if (denominator != 0.0) (0.5 * (left - right) / denominator).coerceIn(-0.5, 0.5) else 0.0
-            return (first + bestIndex + correction) * rate.toDouble() / length
+            fun powerAt(frequency: Double): Double {
+                val coefficient = 2 * cos(2 * PI * frequency / rate)
+                var q1 = 0.0
+                var q2 = 0.0
+                for (sample in weighted) {
+                    val q0 = coefficient * q1 - q2 + sample
+                    q2 = q1
+                    q1 = q0
+                }
+                return q1 * q1 + q2 * q2 - coefficient * q1 * q2
+            }
+            val ratio = (sqrt(5.0) - 1.0) / 2.0
+            var left = low
+            var right = high
+            var x1 = right - ratio * (right - left)
+            var x2 = left + ratio * (right - left)
+            var p1 = powerAt(x1)
+            var p2 = powerAt(x2)
+            repeat(18) {
+                if (p1 < p2) {
+                    left = x1
+                    x1 = x2
+                    p1 = p2
+                    x2 = left + ratio * (right - left)
+                    p2 = powerAt(x2)
+                } else {
+                    right = x2
+                    x2 = x1
+                    p2 = p1
+                    x1 = right - ratio * (right - left)
+                    p1 = powerAt(x1)
+                }
+            }
+            return (left + right) / 2.0
         }
         val probe = max(32, (rate * 0.01).roundToInt())
         val headerSize = (rate * 0.64).roundToInt()
