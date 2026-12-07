@@ -36,7 +36,7 @@ import com.erikraft.tool.BlurHeaderBox
 import com.erikraft.tool.MaterialCard
 import com.erikraft.tool.R
 
-private const val PLUGIN_DOCUMENTATION_URL = "https://tool.erikraft.com/plugins.html"
+private const val PLUGIN_DOCUMENTATION_URL = "https://tool.erikraft.com"
 
 @Composable
 fun PluginAboutScreen(navController: NavController) {
