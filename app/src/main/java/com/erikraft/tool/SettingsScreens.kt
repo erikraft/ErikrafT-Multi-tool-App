@@ -746,46 +746,48 @@ fun SettingsScreen(spamViewModel: SpamViewModel, dolphyViewModel: DolphyViewMode
                             R.string.settings_music_theme_track_main
                         }
                     )
-                    Box(
+                    OutlinedButton(
+                        onClick = { musicTrackMenuExpanded = true },
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(start = 14.dp, end = 14.dp, bottom = 12.dp)
                     ) {
-                        OutlinedButton(
-                            onClick = { musicTrackMenuExpanded = true },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(stringResource(R.string.settings_music_theme_track) + ": " + selectedMusicTrackLabel)
-                        }
-                        DropdownMenu(
-                            expanded = musicTrackMenuExpanded,
-                            onDismissRequest = { musicTrackMenuExpanded = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.settings_music_theme_track_main)) },
-                                onClick = {
-                                    spamViewModel.setMusicThemeTrack(MusicThemeTrack.MAIN)
-                                    musicTrackMenuExpanded = false
-                                },
-                                trailingIcon = {
-                                    if (musicThemeTrack == MusicThemeTrack.MAIN) {
-                                        Icon(Icons.Default.Check, contentDescription = null)
-                                    }
+                        Text(stringResource(R.string.settings_music_theme_track) + ": " + selectedMusicTrackLabel)
+                    }
+                    if (musicTrackMenuExpanded) {
+                        AlertDialog(
+                            onDismissRequest = { musicTrackMenuExpanded = false },
+                            title = { Text(stringResource(R.string.settings_music_theme_track)) },
+                            text = {
+                                Column {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.settings_music_theme_track_main)) },
+                                        onClick = {
+                                            spamViewModel.setMusicThemeTrack(MusicThemeTrack.MAIN)
+                                            musicTrackMenuExpanded = false
+                                        },
+                                        trailingIcon = {
+                                            if (musicThemeTrack == MusicThemeTrack.MAIN) {
+                                                Icon(Icons.Default.Check, contentDescription = null)
+                                            }
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.settings_music_theme_track_classic)) },
+                                        onClick = {
+                                            spamViewModel.setMusicThemeTrack(MusicThemeTrack.CLASSIC)
+                                            musicTrackMenuExpanded = false
+                                        },
+                                        trailingIcon = {
+                                            if (musicThemeTrack == MusicThemeTrack.CLASSIC) {
+                                                Icon(Icons.Default.Check, contentDescription = null)
+                                            }
+                                        }
+                                    )
                                 }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.settings_music_theme_track_classic)) },
-                                onClick = {
-                                    spamViewModel.setMusicThemeTrack(MusicThemeTrack.CLASSIC)
-                                    musicTrackMenuExpanded = false
-                                },
-                                trailingIcon = {
-                                    if (musicThemeTrack == MusicThemeTrack.CLASSIC) {
-                                        Icon(Icons.Default.Check, contentDescription = null)
-                                    }
-                                }
-                            )
-                        }
+                            },
+                            confirmButton = {},
+                        )
                     }
                 }
             }
