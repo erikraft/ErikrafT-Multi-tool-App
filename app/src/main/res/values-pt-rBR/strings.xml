@@ -165,7 +165,7 @@
     <string name="perm_onboarding_heading">Habilite o que você precisa</string>
     <string name="perm_onboarding_intro">O app pede uma permissão apenas quando uma ferramenta precisa dela. Cada cartão explica o recurso por trás do pedido. Você pode pular qualquer etapa e voltar a esta tela depois.</string>
     <string name="perm_onboarding_progress">%1$d de %2$d permissões recomendadas habilitadas</string>
-    <string name="perm_onboarding_grant_all">Habilitar permissões recomendadas</string>
+    <string name="perm_onboarding_grant_all">Solicitar todas as permissões de execução</string>
     <string name="perm_onboarding_refresh">Atualizar status</string>
     <string name="perm_onboarding_continue">Continuar</string>
     <string name="perm_onboarding_settings_hint">Se o Android não mostrar mais o diálogo, abra as configurações do app e habilite a permissão manualmente.</string>
