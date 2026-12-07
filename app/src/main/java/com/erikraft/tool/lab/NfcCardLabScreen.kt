@@ -63,6 +63,7 @@ fun NfcCardLabScreen(navController: NavController, nfcViewModel: NfcViewModel) {
     var showEditor by remember { mutableStateOf(false) }
     var terminalCard by remember { mutableStateOf<NfcCard?>(null) }
     var deleteTarget by remember { mutableStateOf<NfcCard?>(null) }
+    var confirmClearAll by remember { mutableStateOf(false) }
 
     fun refresh() {
         cards = CardLabStore.load(context)
@@ -134,6 +135,14 @@ fun NfcCardLabScreen(navController: NavController, nfcViewModel: NfcViewModel) {
                     ) {
                         androidx.compose.material3.Icon(Icons.Outlined.Download, null)
                         Text("  " + stringResource(R.string.lab_import_scan))
+                    }
+                }
+            }
+
+            if (cards.isNotEmpty()) {
+                item {
+                    OutlinedButton(onClick = { confirmClearAll = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Apagar todos os cartões (${cards.size})")
                     }
                 }
             }
@@ -232,6 +241,18 @@ fun NfcCardLabScreen(navController: NavController, nfcViewModel: NfcViewModel) {
                 }
             }
         }
+    }
+
+    if (confirmClearAll) {
+        AlertDialog(
+            onDismissRequest = { confirmClearAll = false },
+            title = { Text("Apagar todos os cartões?") },
+            text = { Text("Todos os cartões salvos no laboratório serão removidos e a emulação ativa será desativada. Essa ação não pode ser desfeita.") },
+            confirmButton = {
+                TextButton(onClick = { CardLabStore.clearAll(context); refresh(); confirmClearAll = false }) { Text("Apagar tudo") }
+            },
+            dismissButton = { TextButton(onClick = { confirmClearAll = false }) { Text(stringResource(R.string.lab_cancel)) } },
+        )
     }
 
     if (showEditor) {
