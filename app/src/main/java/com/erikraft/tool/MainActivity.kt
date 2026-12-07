@@ -433,10 +433,12 @@ fun MainScreen(
     val navController = rememberNavController()
     val expressiveEnabled by spamViewModel.expressiveEnabled.collectAsState()
     val musicThemeEnabled by spamViewModel.musicThemeEnabled.collectAsState()
+    val musicThemeTrack by spamViewModel.musicThemeTrack.collectAsState()
     val lastSeenVersion by spamViewModel.lastSeenVersion.collectAsState()
     val context = LocalContext.current
 
-    MusicThemePlayback(enabled = musicThemeEnabled)
+    // Keep playback above the navigation host so onboarding and regular screens share one loop.
+    MusicThemePlayback(enabled = musicThemeEnabled, track = musicThemeTrack)
     val uriHandler = LocalUriHandler.current
     var activePluginUri by rememberSaveable { mutableStateOf(pendingPluginUri.value) }
 
