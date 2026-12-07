@@ -1,0 +1,162 @@
+package com.erikraft.tool.sstv
+
+import android.graphics.Bitmap
+import android.graphics.Color
+import java.io.ByteArrayOutputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+internal object NativeSstvCodec {
+    private const val RATE = 22050
+    private const val W = 320
+    private const val H = 256
+    private data class Mode(val name: String, val scan: Double) {
+        val pixel = scan / W
+        val line = .004862 + .000572 + 3 * (.000572 + scan)
+    }
+    private val modes = mapOf(44 to Mode("Martin 1", .146432), 40 to Mode("Martin 2", .073216))
+
+    fun encode(bitmap: Bitmap, vis: Int): ByteArray {
+        val mode = modes[vis] ?: error("Unsupported SSTV mode")
+        val scaled = Bitmap.createScaledBitmap(bitmap, W, H, true)
+        val pixels = IntArray(W * H)
+        scaled.getPixels(pixels, 0, W, 0, 0, W, H)
+        val samples = ArrayList<Short>(RATE * 100)
+        var phase = 0.0
+        fun tone(hz: Double, seconds: Double) {
+            val count = (RATE * seconds).roundToInt().coerceAtLeast(1)
+            val step = 2 * PI * hz / RATE
+            repeat(count) {
+                samples.add((sin(phase) * .72 * Short.MAX_VALUE).roundToInt().toShort())
+                phase += step
+                if (phase >= 2 * PI) phase -= 2 * PI
+            }
+        }
+        tone(1900.0, .3); tone(1200.0, .01); tone(1900.0, .3); tone(1200.0, .03)
+        var parity = 0
+        for (bit in 0..6) {
+            val value = (vis shr bit) and 1
+            parity = parity xor value
+            tone(if (value == 1) 1100.0 else 1300.0, .03)
+        }
+        tone(if (parity == 1) 1100.0 else 1300.0, .03); tone(1200.0, .03)
+        for (y in 0 until H) {
+            tone(1200.0, .004862); tone(1500.0, .000572)
+            for (channel in intArrayOf(1, 2, 0)) {
+                for (x in 0 until W) {
+                    val c = pixels[y * W + x]
+                    val v = when (channel) { 0 -> Color.red(c); 1 -> Color.green(c); else -> Color.blue(c) }
+                    tone(1500.0 + v / 255.0 * 800.0, mode.pixel)
+                }
+                tone(1500.0, .000572)
+            }
+        }
+        scaled.recycle()
+        val dataSize = samples.size * 2
+        val header = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN)
+        header.put("RIFF".toByteArray()); header.putInt(36 + dataSize); header.put("WAVE".toByteArray())
+        header.put("fmt ".toByteArray()); header.putInt(16); header.putShort(1); header.putShort(1)
+        header.putInt(RATE); header.putInt(RATE * 2); header.putShort(2); header.putShort(16)
+        header.put("data".toByteArray()); header.putInt(dataSize)
+        val pcm = ByteBuffer.allocate(dataSize).order(ByteOrder.LITTLE_ENDIAN)
+        samples.forEach { pcm.putShort(it) }
+        return ByteArrayOutputStream(44 + dataSize).apply { write(header.array()); write(pcm.array()) }.toByteArray()
+    }
+
+    fun decode(bytes: ByteArray): Pair<Bitmap, String> {
+        require(bytes.size >= 44 && String(bytes, 0, 4, Charsets.US_ASCII) == "RIFF" && String(bytes, 8, 4, Charsets.US_ASCII) == "WAVE") { "Choose a PCM WAV file." }
+        val b = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+        var p = 12; var fmt = 0; var channels = 0; var rate = 0; var bits = 0; var dataAt = -1; var dataSize = 0
+        while (p + 8 <= bytes.size) {
+            val id = String(bytes, p, 4, Charsets.US_ASCII)
+            val size = b.getInt(p + 4).coerceAtLeast(0)
+            val body = p + 8
+            if (body + size > bytes.size) break
+            if (id == "fmt " && size >= 16) {
+                fmt = b.getShort(body).toInt() and 65535
+                channels = b.getShort(body + 2).toInt() and 65535
+                rate = b.getInt(body + 4)
+                bits = b.getShort(body + 14).toInt() and 65535
+            }
+            if (id == "data") { dataAt = body; dataSize = size; break }
+            p = body + size + (size and 1)
+        }
+        require(fmt == 1 && bits == 16 && channels in 1..2 && rate in 8000..96000 && dataAt >= 0) { "Decoder accepts 16-bit PCM WAV (mono/stereo, 8–96 kHz)." }
+        val count = dataSize / (2 * channels)
+        val audio = FloatArray(count)
+        for (i in 0 until count) {
+            var sum = 0
+            for (c in 0 until channels) sum += b.getShort(dataAt + (i * channels + c) * 2).toInt()
+            audio[i] = sum.toFloat() / channels / 32768f
+        }
+        fun peak(start: Int, length: Int, low: Double, high: Double): Double {
+            if (start < 0 || length < 16 || start + length > audio.size) return Double.NaN
+            val first = max(1, (low * length / rate).roundToInt())
+            val last = min((high * length / rate).roundToInt(), length / 2 - 1)
+            var best = Double.NaN; var bestPower = 0.0
+            for (bin in first..last) {
+                val hz = bin * rate.toDouble() / length
+                val coeff = 2 * cos(2 * PI * hz / rate)
+                var q1 = 0.0; var q2 = 0.0
+                for (i in 0 until length) {
+                    val win = .5 * (1 - cos(2 * PI * i / (length - 1)))
+                    val q0 = coeff * q1 - q2 + audio[start + i] * win
+                    q2 = q1; q1 = q0
+                }
+                val power = q1 * q1 + q2 * q2 - coeff * q1 * q2
+                if (power > bestPower) { bestPower = power; best = hz }
+            }
+            return best
+        }
+        val probe = max(32, (rate * .01).roundToInt())
+        val headerSize = (rate * .64).roundToInt()
+        var headerEnd = -1
+        var offset = 0
+        val lastOffset = min(audio.size - headerSize, rate * 60)
+        while (offset <= lastOffset) {
+            val a = peak(offset + (rate * .15).roundToInt(), probe, 1750.0, 2050.0)
+            val c = peak(offset + (rate * .305).roundToInt(), probe, 1050.0, 1350.0)
+            val d = peak(offset + (rate * .315).roundToInt(), probe, 1750.0, 2050.0)
+            val e = peak(offset + (rate * .615).roundToInt(), probe, 1050.0, 1350.0)
+            if (a in 1835.0..1965.0 && c in 1115.0..1285.0 && d in 1835.0..1965.0 && e in 1115.0..1285.0) {
+                headerEnd = offset + headerSize
+                break
+            }
+            offset += max(1, (rate * .005).roundToInt())
+        }
+        require(headerEnd >= 0) { "SSTV header not found." }
+        val bitSize = (rate * .03).roundToInt()
+        var vis = 0; var parity = 0
+        for (bit in 0..7) {
+            val hz = peak(headerEnd + bit * bitSize + (bitSize * .1).roundToInt(), (bitSize * .8).roundToInt(), 1000.0, 1400.0)
+            require(hz.isFinite()) { "Invalid SSTV VIS header." }
+            val value = if (hz <= 1200.0) 1 else 0
+            parity = parity xor value
+            if (bit < 7 && value == 1) vis = vis or (1 shl bit)
+        }
+        require(parity == 0) { "Invalid SSTV parity." }
+        val mode = modes[vis] ?: error("Unsupported VIS code " + vis + ". Native decoder supports Martin 1 and Martin 2.")
+        val imageStart = headerEnd + bitSize * 9
+        val pixels = IntArray(W * H) { Color.BLACK }
+        val channelsOut = Array(3) { IntArray(W) }
+        val chanOffsets = doubleArrayOf(.005434, .005434 + mode.scan + .000572, .005434 + 2 * (mode.scan + .000572))
+        val window = max(24, (mode.pixel * 4.5 * rate).roundToInt())
+        for (y in 0 until H) {
+            val lineStart = imageStart + (y * mode.line * rate).roundToInt()
+            for (ch in 0..2) for (x in 0 until W) {
+                val center = lineStart + ((chanOffsets[ch] + (x + .5) * mode.pixel) * rate).roundToInt()
+                val start = center - window / 2
+                val hz = peak(start, window, 1400.0, 2400.0)
+                channelsOut[ch][x] = if (hz.isFinite()) ((hz - 1500) / 3.1372549).roundToInt().coerceIn(0, 255) else 0
+            }
+            for (x in 0 until W) pixels[y * W + x] = Color.rgb(channelsOut[2][x], channelsOut[0][x], channelsOut[1][x])
+        }
+        return Bitmap.createBitmap(pixels, W, H, Bitmap.Config.ARGB_8888) to mode.name
+    }
+}
