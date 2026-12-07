@@ -182,12 +182,30 @@ class SpamViewModel(private val application: Application) : AndroidViewModel(app
 
     private val _appStyleMode = MutableStateFlow(prefs.getInt("app_style_mode", APP_STYLE_MODE_COMPACT))
 
-    private val _musicThemeEnabled = MutableStateFlow(prefs.getBoolean("music_theme_enabled", false))
+    private val _musicThemeEnabled = MutableStateFlow(prefs.getBoolean("music_theme_enabled", true))
     val musicThemeEnabled: StateFlow<Boolean> = _musicThemeEnabled.asStateFlow()
+
+    private val _musicThemeTrack = MutableStateFlow(
+        when (prefs.getString("music_theme_track", MusicThemeTrack.MAIN)) {
+            MusicThemeTrack.CLASSIC -> MusicThemeTrack.CLASSIC
+            else -> MusicThemeTrack.MAIN
+        }
+    )
+    val musicThemeTrack: StateFlow<String> = _musicThemeTrack.asStateFlow()
 
     fun setMusicThemeEnabled(enabled: Boolean) {
         prefs.edit { putBoolean("music_theme_enabled", enabled) }
         _musicThemeEnabled.value = enabled
+    }
+
+    fun setMusicThemeTrack(track: String) {
+        val safeTrack = if (track == MusicThemeTrack.CLASSIC) {
+            MusicThemeTrack.CLASSIC
+        } else {
+            MusicThemeTrack.MAIN
+        }
+        prefs.edit { putString("music_theme_track", safeTrack) }
+        _musicThemeTrack.value = safeTrack
     }
     val appStyleMode: StateFlow<Int> = _appStyleMode
 
