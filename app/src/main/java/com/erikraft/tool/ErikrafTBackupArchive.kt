@@ -91,6 +91,7 @@ internal object ErikrafTBackupArchive {
             .put("format_version", FORMAT_VERSION)
             .put("package_name", context.packageName)
             .put("app_version", BuildConfig.VERSION_NAME)
+            .put("includes_plugin_storage", true)
             .put("created_at_epoch_ms", System.currentTimeMillis())
             .put("files", manifestEntries)
 
@@ -234,7 +235,9 @@ internal object ErikrafTBackupArchive {
 
             val backupManifest = manifest ?: throw IOException("This file is not an ErikrafT backup.")
             validateManifest(context, backupManifest, extracted, totalBytes)
-            preservePluginsWhenMissing(context, stagedData, extracted.keys)
+            if (!backupManifest.optBoolean("includes_plugin_storage", false)) {
+                preservePluginsWhenMissing(context, stagedData, extracted.keys)
+            }
             stagedFileCount = extracted.size
 
             val rootJournal = JSONArray()
