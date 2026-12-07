@@ -19,6 +19,13 @@ class AppPermissionCatalogTest {
     }
 
     @Test
+    fun android14IncludesSelectedMediaPermission() {
+        val selectedMedia = AppPermissionCatalog.visibleAt(34)
+            .flatMap { it.permissions }
+        assertTrue(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED in selectedMedia)
+    }
+
+    @Test
     fun android13SwapsLegacyStorageForScopedMedia() {
         val ids = AppPermissionCatalog.visibleAt(33).map { it.id }.toSet()
         assertTrue("media" in ids)
