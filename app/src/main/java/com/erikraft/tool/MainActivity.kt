@@ -3725,6 +3725,7 @@ fun DolphyScreen(viewModel: DolphyViewModel, navController: NavController? = nul
                         color = accentColor,
                         trackColor = accentColor.copy(alpha = 0.15f)
                     )
+                    PassportFeatureCatalog(navController)
                 }
             }
         }
