@@ -57,6 +57,36 @@ class AppPermissionCatalogTest {
     }
 
     @Test
+    fun catalogCoversEveryRuntimePermissionDeclaredByTheAppAcrossSupportedSdkLevels() {
+        val catalogPermissions = (26..36)
+            .flatMap { AppPermissionCatalog.requestablePermissionsAt(it) }
+            .toSet()
+        val declaredRuntimePermissions = setOf(
+            Manifest.permission.BLUETOOTH_SCAN,
+            Manifest.permission.BLUETOOTH_CONNECT,
+            Manifest.permission.BLUETOOTH_ADVERTISE,
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.ACCESS_COARSE_LOCATION,
+            Manifest.permission.NEARBY_WIFI_DEVICES,
+            Manifest.permission.CAMERA,
+            Manifest.permission.RECORD_AUDIO,
+            Manifest.permission.READ_CONTACTS,
+            Manifest.permission.POST_NOTIFICATIONS,
+            Manifest.permission.READ_MEDIA_IMAGES,
+            Manifest.permission.READ_MEDIA_AUDIO,
+            Manifest.permission.READ_MEDIA_VIDEO,
+            Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED,
+            Manifest.permission.READ_EXTERNAL_STORAGE,
+            Manifest.permission.ACTIVITY_RECOGNITION,
+            Manifest.permission.BODY_SENSORS,
+        )
+        assertTrue(
+            "The onboarding catalog must cover every runtime permission declared by the app",
+            catalogPermissions.containsAll(declaredRuntimePermissions),
+        )
+    }
+
+    @Test
     fun specialAccessIsNotSentToTheRuntimeLauncher() {
         val requestable = AppPermissionCatalog.requestablePermissionsAt(33)
         assertFalse(Manifest.permission.WRITE_SETTINGS in requestable)
