@@ -507,6 +507,7 @@
     <string name="lab_mitm_catalog_desc">Proxy local HTTP/HTTPS com CA no aparelho, regras, edição ao vivo e captura de fluxos.</string>
     <string name="lab_inject_catalog_desc">Testes SQLi e XSS com evidências de erro, boolean, reflexão e contexto.</string>
     <string name="plugin_manager_about">Saiba mais</string>
+    <string name="other_search_hint">Pesquisar ferramentas e plugins</string>
     <string name="plugin_documentation_site">Documentação no site</string>
 
     <string name="sstv_title">SSTV Studio</string>
