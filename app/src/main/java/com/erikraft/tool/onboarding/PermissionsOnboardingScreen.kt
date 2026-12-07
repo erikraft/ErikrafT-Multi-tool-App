@@ -117,7 +117,7 @@ fun PermissionsOnboardingScreen(
     }
 
     fun grantAllMissing() {
-        val missing = AppPermissionCatalog.recommendedPermissionsAt(sdk).filterNot(::isGranted)
+        val missing = AppPermissionCatalog.requestablePermissionsAt(sdk).filterNot(::isGranted)
         if (missing.isEmpty()) {
             refreshKey++
         } else {
