@@ -142,6 +142,45 @@ internal object NativeSstvCodec {
                 a in 1835.0..1965.0 && c in 1115.0..1285.0 && d in 1835.0..1965.0 && e in 1115.0..1285.0
             }
         }
+        val transitionLength = max(32, (rate * 0.0025).roundToInt())
+        val transitionOffsets = intArrayOf(
+            (rate * 0.300).roundToInt(),
+            (rate * 0.310).roundToInt(),
+            (rate * 0.610).roundToInt(),
+        )
+        val beforeTransitionFrequencies = doubleArrayOf(1900.0, 1200.0, 1900.0)
+        val afterTransitionFrequencies = doubleArrayOf(1200.0, 1900.0, 1200.0)
+
+        fun tonePower(start: Int, frequency: Double): Double {
+            if (start < 0 || start.toLong() + transitionLength > audio.size) return 0.0
+            val coefficient = 2 * cos(2 * PI * frequency / rate)
+            var q1 = 0.0
+            var q2 = 0.0
+            for (index in 0 until transitionLength) {
+                val weight = 0.5 * (1 - cos(2 * PI * index / (transitionLength - 1)))
+                val q0 = coefficient * q1 - q2 + audio[start + index] * weight
+                q2 = q1
+                q1 = q0
+            }
+            return (q1 * q1 + q2 * q2 - coefficient * q1 * q2).coerceAtLeast(0.0)
+        }
+
+        fun transitionScore(candidate: Int): Double {
+            var score = 0.0
+            for (index in transitionOffsets.indices) {
+                val boundary = candidate + transitionOffsets[index]
+                score += tonePower(
+                    boundary - transitionLength,
+                    beforeTransitionFrequencies[index],
+                )
+                score += tonePower(
+                    boundary,
+                    afterTransitionFrequencies[index],
+                )
+            }
+            return score
+        }
+
         var headerEnd = -1
         var offset = 0
         val lastOffset = min(audio.size - headerSize, rate * 60)
@@ -150,13 +189,20 @@ internal object NativeSstvCodec {
             if (headerMatches(offset, broad = true)) {
                 val refineStart = max(0, offset - coarseStep)
                 val refineEnd = min(lastOffset, offset + coarseStep)
+                var bestOffset = -1
+                var bestScore = Double.NEGATIVE_INFINITY
                 for (candidate in refineStart..refineEnd) {
-                    if (headerMatches(candidate, broad = false)) {
-                        headerEnd = candidate + headerSize
-                        break
+                    if (!headerMatches(candidate, broad = false)) continue
+                    val score = transitionScore(candidate)
+                    if (score > bestScore) {
+                        bestScore = score
+                        bestOffset = candidate
                     }
                 }
-                if (headerEnd >= 0) break
+                if (bestOffset >= 0) {
+                    headerEnd = bestOffset + headerSize
+                    break
+                }
             }
             offset += coarseStep
         }
