@@ -63,6 +63,7 @@ fun NfcCardLabScreen(navController: NavController, nfcViewModel: NfcViewModel) {
     var showEditor by remember { mutableStateOf(false) }
     var terminalCard by remember { mutableStateOf<NfcCard?>(null) }
     var deleteTarget by remember { mutableStateOf<NfcCard?>(null) }
+    var confirmClearAll by remember { mutableStateOf(false) }
 
     fun refresh() {
         cards = CardLabStore.load(context)
@@ -134,6 +135,14 @@ fun NfcCardLabScreen(navController: NavController, nfcViewModel: NfcViewModel) {
                     ) {
                         androidx.compose.material3.Icon(Icons.Outlined.Download, null)
                         Text("  " + stringResource(R.string.lab_import_scan))
+                    }
+                }
+            }
+
+            if (cards.isNotEmpty()) {
+                item {
+                    OutlinedButton(onClick = { confirmClearAll = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.lab_remove_all, cards.size))
                     }
                 }
             }
@@ -232,6 +241,20 @@ fun NfcCardLabScreen(navController: NavController, nfcViewModel: NfcViewModel) {
                 }
             }
         }
+    }
+
+    if (confirmClearAll) {
+        AlertDialog(
+            onDismissRequest = { confirmClearAll = false },
+            title = { Text(stringResource(R.string.lab_remove_all_title)) },
+            text = { Text(stringResource(R.string.lab_remove_all_confirm)) },
+            confirmButton = {
+                TextButton(onClick = { CardLabStore.clearAll(context); refresh(); confirmClearAll = false }) {
+                    Text(stringResource(R.string.lab_remove_all_action))
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmClearAll = false }) { Text(stringResource(R.string.lab_cancel)) } },
+        )
     }
 
     if (showEditor) {

@@ -149,6 +149,11 @@ object CardLabStore {
         if (activeId(context) == id) clearActive(context)
     }
 
+    fun clearAll(context: Context) {
+        save(context, emptyList())
+        clearActive(context)
+    }
+
     fun setActive(context: Context, card: NfcCard?) {
         if (card == null) {
             clearActive(context)

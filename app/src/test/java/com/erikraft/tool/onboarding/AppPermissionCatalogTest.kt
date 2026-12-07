@@ -19,6 +19,13 @@ class AppPermissionCatalogTest {
     }
 
     @Test
+    fun android14IncludesSelectedMediaPermission() {
+        val selectedMedia = AppPermissionCatalog.visibleAt(34)
+            .flatMap { it.permissions }
+        assertTrue(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED in selectedMedia)
+    }
+
+    @Test
     fun android13SwapsLegacyStorageForScopedMedia() {
         val ids = AppPermissionCatalog.visibleAt(33).map { it.id }.toSet()
         assertTrue("media" in ids)
@@ -39,7 +46,10 @@ class AppPermissionCatalogTest {
     @Test
     fun versionWindowsNeverOverlapOnTheSamePermission() {
         for (sdk in 26..36) {
+            // The selected-media group intentionally repeats the full media permissions: a
+            // partial-access request must offer images/video together with the selected tier.
             val permissions = AppPermissionCatalog.runtimeGroupsAt(sdk)
+                .filterNot { it.id == "media_selected" }
                 .flatMap { it.permissions }
             assertEquals(
                 "Duplicate runtime permission on API $sdk",
@@ -47,6 +57,45 @@ class AppPermissionCatalogTest {
                 permissions.distinct().size,
             )
         }
+    }
+
+    @Test
+    fun selectedMediaRequestsFullAndPartialAccessAndCountsPartialAsGranted() {
+        val group = AppPermissionCatalog.groups.first { it.id == "media_selected" }
+        assertTrue(Manifest.permission.READ_MEDIA_IMAGES in group.permissions)
+        assertTrue(Manifest.permission.READ_MEDIA_VIDEO in group.permissions)
+        assertTrue(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED in group.permissions)
+        assertTrue("Selected-only access must count as enabled", group.grantedWhenAnyPermission)
+    }
+
+    @Test
+    fun catalogCoversEveryRuntimePermissionDeclaredByTheAppAcrossSupportedSdkLevels() {
+        val catalogPermissions = (26..36)
+            .flatMap { AppPermissionCatalog.requestablePermissionsAt(it) }
+            .toSet()
+        val declaredRuntimePermissions = setOf(
+            Manifest.permission.BLUETOOTH_SCAN,
+            Manifest.permission.BLUETOOTH_CONNECT,
+            Manifest.permission.BLUETOOTH_ADVERTISE,
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.ACCESS_COARSE_LOCATION,
+            Manifest.permission.NEARBY_WIFI_DEVICES,
+            Manifest.permission.CAMERA,
+            Manifest.permission.RECORD_AUDIO,
+            Manifest.permission.READ_CONTACTS,
+            Manifest.permission.POST_NOTIFICATIONS,
+            Manifest.permission.READ_MEDIA_IMAGES,
+            Manifest.permission.READ_MEDIA_AUDIO,
+            Manifest.permission.READ_MEDIA_VIDEO,
+            Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED,
+            Manifest.permission.READ_EXTERNAL_STORAGE,
+            Manifest.permission.ACTIVITY_RECOGNITION,
+            Manifest.permission.BODY_SENSORS,
+        )
+        assertTrue(
+            "The onboarding catalog must cover every runtime permission declared by the app",
+            catalogPermissions.containsAll(declaredRuntimePermissions),
+        )
     }
 
     @Test

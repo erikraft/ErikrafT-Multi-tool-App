@@ -69,7 +69,11 @@ fun PermissionsOnboardingScreen(
     fun isSpecialGranted(): Boolean = runCatching { Settings.System.canWrite(context) }.getOrDefault(false)
 
     fun groupGranted(group: PermissionGroup): Boolean = when (group.access) {
-        PermissionAccess.RUNTIME -> group.permissions.all(::isGranted)
+        PermissionAccess.RUNTIME -> if (group.grantedWhenAnyPermission) {
+            group.permissions.any(::isGranted)
+        } else {
+            group.permissions.all(::isGranted)
+        }
         PermissionAccess.SPECIAL -> isSpecialGranted()
     }
 
@@ -117,7 +121,7 @@ fun PermissionsOnboardingScreen(
     }
 
     fun grantAllMissing() {
-        val missing = AppPermissionCatalog.recommendedPermissionsAt(sdk).filterNot(::isGranted)
+        val missing = AppPermissionCatalog.requestablePermissionsAt(sdk).filterNot(::isGranted)
         if (missing.isEmpty()) {
             refreshKey++
         } else {

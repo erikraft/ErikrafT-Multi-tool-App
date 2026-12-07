@@ -44,8 +44,8 @@ internal object ErikrafTBackupArchive {
     private val restoreStateLock = Any()
     private val _restoreProcessState = MutableStateFlow(RestoreProcessState())
     val restoreProcessState: StateFlow<RestoreProcessState> = _restoreProcessState.asStateFlow()
-    private val dataDirectories = listOf("files", "databases", "shared_prefs", "no_backup")
-
+    private val legacyDataDirectories = listOf("files", "databases", "shared_prefs", "no_backup")
+    private val dataDirectories = legacyDataDirectories + "app_dolphy_plugins"
     data class BackupSummary(val fileCount: Int, val totalBytes: Long)
 
     private data class BackupFile(
@@ -63,6 +63,14 @@ internal object ErikrafTBackupArchive {
         if (segments.size < 2 || segments.any { it.isBlank() || it == "." || it == ".." }) return false
         return segments.first() in dataDirectories
     }
+
+    /**
+     * Data roots a manifest carries. Older archives never contained the plugin directory,
+     * so restoring one must not replace the plugins installed on this device.
+     */
+    private fun rootsForManifest(manifest: JSONObject): List<String> =
+        if (manifest.optBoolean("includes_plugin_storage", false)) dataDirectories
+        else legacyDataDirectories
 
     fun createBackup(context: Context, destination: Uri): BackupSummary {
         if (_restoreProcessState.value.isRunning || _restoreProcessState.value.restartRequired) {
@@ -90,6 +98,7 @@ internal object ErikrafTBackupArchive {
             .put("format_version", FORMAT_VERSION)
             .put("package_name", context.packageName)
             .put("app_version", BuildConfig.VERSION_NAME)
+            .put("includes_plugin_storage", true)
             .put("created_at_epoch_ms", System.currentTimeMillis())
             .put("files", manifestEntries)
 
@@ -235,8 +244,12 @@ internal object ErikrafTBackupArchive {
             validateManifest(context, backupManifest, extracted, totalBytes)
             stagedFileCount = extracted.size
 
+            // The journal lists exactly the roots the archive replaces: five for plugin
+            // backups (including intentionally empty ones), four for legacy archives, whose
+            // plugins stay untouched and are never copied into the staging area.
+            val restoreDirectories = rootsForManifest(backupManifest)
             val rootJournal = JSONArray()
-            dataDirectories.forEach { name ->
+            restoreDirectories.forEach { name ->
                 rootJournal.put(
                     JSONObject()
                         .put("name", name)
@@ -300,7 +313,7 @@ internal object ErikrafTBackupArchive {
 
         val roots = journal.optJSONArray("roots")
             ?: throw IOException("The pending restore journal is missing its root list.")
-        if (roots.length() != dataDirectories.size) {
+        if (roots.length() !in legacyDataDirectories.size..dataDirectories.size) {
             throw IOException("The pending restore journal does not list all app data roots.")
         }
         val states = linkedMapOf<String, Boolean>()
@@ -320,13 +333,15 @@ internal object ErikrafTBackupArchive {
                 throw IOException("The pending restore journal contains duplicate roots.")
             }
         }
-        if (states.keys != dataDirectories.toSet()) {
-            throw IOException("The pending restore journal is incomplete.")
+        val journalDirectories = when (states.keys) {
+            legacyDataDirectories.toSet() -> legacyDataDirectories
+            dataDirectories.toSet() -> dataDirectories
+            else -> throw IOException("The pending restore journal is incomplete.")
         }
 
         val stagedData = File(transactionRoot, "new")
         val previousData = File(transactionRoot, "previous")
-        dataDirectories.forEach { name ->
+        journalDirectories.forEach { name ->
             completeStagedRoot(
                 current = File(context.dataDir, name),
                 staged = File(stagedData, name),
@@ -334,7 +349,7 @@ internal object ErikrafTBackupArchive {
                 hadCurrent = states.getValue(name),
             )
         }
-        if (dataDirectories.any { !File(context.dataDir, it).isDirectory }) {
+        if (journalDirectories.any { !File(context.dataDir, it).isDirectory }) {
             throw IOException("The restore did not install all app data roots.")
         }
 

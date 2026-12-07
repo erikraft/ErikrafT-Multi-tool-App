@@ -28,6 +28,8 @@ internal data class PermissionGroup(
     val minSdk: Int = 0,
     val maxSdk: Int = Int.MAX_VALUE,
     val optional: Boolean = false,
+    /** Partial access (for example selected photos only) still counts as enabled. */
+    val grantedWhenAnyPermission: Boolean = false,
 ) {
     fun isVisibleAt(sdkInt: Int): Boolean = sdkInt in minSdk..maxSdk
 }
@@ -114,6 +116,19 @@ internal object AppPermissionCatalog {
                 Manifest.permission.READ_MEDIA_VIDEO,
             ),
             minSdk = API_T,
+        ),
+        PermissionGroup(
+            id = "media_selected",
+            titleRes = R.string.perm_onboarding_media_selected_title,
+            rationaleRes = R.string.perm_onboarding_media_selected_why,
+            access = PermissionAccess.RUNTIME,
+            permissions = listOf(
+                Manifest.permission.READ_MEDIA_IMAGES,
+                Manifest.permission.READ_MEDIA_VIDEO,
+                Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED,
+            ),
+            minSdk = 34,
+            grantedWhenAnyPermission = true,
         ),
         PermissionGroup(
             id = "storage_legacy",
