@@ -291,4 +291,45 @@ fun SstvScreen(navController: NavController) {
             }
         }
     }
+
+    if (confirmClearHistory) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirmClearHistory = false },
+            title = { Text("Apagar histórico SSTV?") },
+            text = { Text("Todas as operações SSTV salvas serão removidas. Essa ação não pode ser desfeita.") },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = {
+                        SstvHistoryStore.clear(context)
+                        history = emptyList()
+                        confirmClearHistory = false
+                    },
+                ) { Text("Apagar tudo") }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { confirmClearHistory = false }) { Text("Cancelar") }
+            },
+        )
+    }
+
+    deleteHistoryId?.let { id ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { deleteHistoryId = null },
+            title = { Text("Remover registro?") },
+            text = { Text("Este registro será removido do histórico SSTV.") },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = {
+                        SstvHistoryStore.delete(context, id)
+                        history = SstvHistoryStore.load(context)
+                        deleteHistoryId = null
+                    },
+                ) { Text("Remover") }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { deleteHistoryId = null }) { Text("Cancelar") }
+            },
+        )
+    }
+
 }
