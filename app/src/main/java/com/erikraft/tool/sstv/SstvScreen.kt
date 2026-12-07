@@ -78,8 +78,8 @@ fun SstvScreen(navController: NavController) {
                 val loaded = withContext(Dispatchers.IO) {
                     val resolver = context.contentResolver
                     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                    resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-                        ?: error("Could not read image.")
+                    val boundsStream = resolver.openInputStream(uri) ?: error("Could not read image.")
+                    boundsStream.use { BitmapFactory.decodeStream(it, null, bounds) }
                     require(bounds.outWidth > 0 && bounds.outHeight > 0) { "Invalid image." }
                     val options = BitmapFactory.Options().apply {
                         inSampleSize = 1
