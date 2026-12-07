@@ -44,7 +44,7 @@ internal object ErikrafTBackupArchive {
     private val restoreStateLock = Any()
     private val _restoreProcessState = MutableStateFlow(RestoreProcessState())
     val restoreProcessState: StateFlow<RestoreProcessState> = _restoreProcessState.asStateFlow()
-    private val dataDirectories = listOf("files", "databases", "shared_prefs", "no_backup")
+    private val dataDirectories = listOf("files", "databases", "shared_prefs", "no_backup", "app_dolphy_plugins")
 
     data class BackupSummary(val fileCount: Int, val totalBytes: Long)
 
