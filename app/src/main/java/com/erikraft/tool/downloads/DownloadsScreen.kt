@@ -72,6 +72,7 @@ fun DownloadsScreen(navController: NavController) {
     }
     val httpItems = remember { mutableStateListOf<HttpDownloadItem>() }
     val torrentItems by TorrentDownloads.items.collectAsState()
+    val chunkedDownloads by ChunkedDownloadManager.downloads.collectAsState()
     var link by remember { mutableStateOf("") }
     var magnet by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
@@ -146,6 +147,20 @@ fun DownloadsScreen(navController: NavController) {
         val validUrl = runCatching { DownloadInputValidator.httpUrl(link) }
             .onFailure { message = it.localizedMessage ?: "URL inválida." }
             .getOrNull() ?: return
+        runCatching { ChunkedDownloadManager.start(context, validUrl) }
+            .onSuccess {
+                link = ""
+                message = "Download em chunks iniciado. Acompanhe na Progress Grid abaixo."
+            }
+            .onFailure {
+                message = it.localizedMessage ?: "Não foi possível iniciar o download em chunks."
+            }
+    }
+
+    fun startClassicHttpDownload() {
+        val validUrl = runCatching { DownloadInputValidator.httpUrl(link) }
+            .onFailure { message = it.localizedMessage ?: "URL inválida." }
+            .getOrNull() ?: return
         val uri = Uri.parse(validUrl)
         runCatching {
             val name = safeDownloadName(uri.lastPathSegment)
@@ -160,7 +175,7 @@ fun DownloadsScreen(navController: NavController) {
             downloadIds.add(id)
             persistDownloadIds()
             link = ""
-            message = "Download iniciado. O Android continuará a transferência em segundo plano."
+            message = "Download clássico iniciado. O Android continuará a transferência em segundo plano."
             refreshHttpDownloads()
         }.onFailure {
             message = it.localizedMessage ?: "Não foi possível iniciar o download."
@@ -198,7 +213,7 @@ fun DownloadsScreen(navController: NavController) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("Links diretos", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         Text(
-                            "Downloads HTTP/HTTPS gerenciados pelo Android, com notificação e persistência em segundo plano.",
+                            "Download paralelo por HTTP Range: cada quadrado da Progress Grid representa um chunk de até 8 MB, com streams simultâneos, binding de interface local e watchdog de 20 s.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -210,7 +225,82 @@ fun DownloadsScreen(navController: NavController) {
                             singleLine = true,
                         )
                         Button(onClick = { startHttpDownload() }, modifier = Modifier.fillMaxWidth(), enabled = link.isNotBlank()) {
-                            Text("Baixar link")
+                            Text("Baixar link em chunks")
+                        }
+                        TextButton(
+                            onClick = { startClassicHttpDownload() },
+                            enabled = link.isNotBlank(),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text("Usar DownloadManager clássico")
+                        }
+                    }
+                }
+            }
+
+            item {
+                Text("Progress Grid", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            }
+            if (chunkedDownloads.isEmpty()) {
+                item {
+                    Text(
+                        "Nenhum download em chunks iniciado nesta sessão.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else {
+                items(chunkedDownloads.values.sortedByDescending { it.id }, key = { "chunk-${it.id}" }) { item ->
+                    MaterialCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(item.fileName, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                when (item.status) {
+                                    ChunkedDownloadStatus.PROBING -> "Sondando servidor"
+                                    ChunkedDownloadStatus.RUNNING -> "Baixando em chunks"
+                                    ChunkedDownloadStatus.COMPLETED -> "Concluído"
+                                    ChunkedDownloadStatus.FAILED -> "Falhou"
+                                    ChunkedDownloadStatus.CANCELLED -> "Cancelado"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            ChunkProgressGrid(
+                                state = item,
+                                accent = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            if (item.localAddresses > 0) {
+                                Text(
+                                    "${item.localAddresses} interface(s) local(is) detectada(s) para binding.",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            item.savedPath?.let { path ->
+                                Text(
+                                    "Salvo em: $path",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                when (item.status) {
+                                    ChunkedDownloadStatus.RUNNING, ChunkedDownloadStatus.PROBING -> {
+                                        TextButton(onClick = { ChunkedDownloadManager.cancel(item.id) }) {
+                                            Text("Cancelar")
+                                        }
+                                    }
+                                    ChunkedDownloadStatus.FAILED, ChunkedDownloadStatus.CANCELLED -> {
+                                        TextButton(onClick = { ChunkedDownloadManager.retry(context, item.id) }) {
+                                            Text("Tentar novamente")
+                                        }
+                                    }
+                                    else -> Unit
+                                }
+                                TextButton(onClick = { ChunkedDownloadManager.remove(item.id) }) {
+                                    Text("Remover")
+                                }
+                            }
                         }
                     }
                 }

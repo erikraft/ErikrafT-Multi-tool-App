@@ -66,7 +66,15 @@ fun PermissionsOnboardingScreen(
     fun isGranted(permission: String): Boolean =
         ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
 
-    fun isSpecialGranted(): Boolean = runCatching { Settings.System.canWrite(context) }.getOrDefault(false)
+    fun isSpecialGranted(group: PermissionGroup): Boolean = when (group.settingsAction) {
+        Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            (context.getSystemService(Context.ALARM_SERVICE) as? android.app.AlarmManager)
+                ?.canScheduleExactAlarms() == true
+        } else {
+            true
+        }
+        else -> runCatching { Settings.System.canWrite(context) }.getOrDefault(false)
+    }
 
     fun groupGranted(group: PermissionGroup): Boolean = when (group.access) {
         PermissionAccess.RUNTIME -> if (group.grantedWhenAnyPermission) {
@@ -74,7 +82,7 @@ fun PermissionsOnboardingScreen(
         } else {
             group.permissions.all(::isGranted)
         }
-        PermissionAccess.SPECIAL -> isSpecialGranted()
+        PermissionAccess.SPECIAL -> isSpecialGranted(group)
     }
 
     val launcher = rememberLauncherForActivityResult(
