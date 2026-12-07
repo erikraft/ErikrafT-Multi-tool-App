@@ -811,13 +811,16 @@ fun SettingsScreen(spamViewModel: SpamViewModel, dolphyViewModel: DolphyViewMode
                         }
                         DolphySwitch(checked = backgroundChatEnabled, onCheckedChange = { enabled ->
                             val prefs = context.getSharedPreferences("dolphy_chat_prefs", Context.MODE_PRIVATE)
-                            val permissions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            val bluetoothPermissions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                                 listOf(android.Manifest.permission.BLUETOOTH_SCAN, android.Manifest.permission.BLUETOOTH_CONNECT, android.Manifest.permission.BLUETOOTH_ADVERTISE).all { context.checkSelfPermission(it) == android.content.pm.PackageManager.PERMISSION_GRANTED }
                             } else context.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                            val notificationPermission = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                                context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                            val permissions = bluetoothPermissions && notificationPermission
                             if (enabled && !permissions) {
                                 backgroundChatEnabled = false
                                 prefs.edit().putBoolean("background_chat_enabled", false).apply()
-                                android.widget.Toast.makeText(context, "Abra o ErikrafT Chat e conceda as permissões Bluetooth antes de ativar.", android.widget.Toast.LENGTH_LONG).show()
+                                android.widget.Toast.makeText(context, "Abra o ErikrafT Chat e conceda as permissões Bluetooth e de notificações antes de ativar.", android.widget.Toast.LENGTH_LONG).show()
                             } else {
                                 backgroundChatEnabled = enabled
                                 prefs.edit().putBoolean("background_chat_enabled", enabled).apply()
