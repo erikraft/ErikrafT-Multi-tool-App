@@ -1510,7 +1510,7 @@
     <string name="perm_onboarding_heading">Enable what you need</string>
     <string name="perm_onboarding_intro">This app asks for a permission only when a tool needs it. Each card explains the feature behind the request. You can skip any step and return to this screen later.</string>
     <string name="perm_onboarding_progress">%1$d of %2$d recommended permissions enabled</string>
-    <string name="perm_onboarding_grant_all">Enable recommended permissions</string>
+    <string name="perm_onboarding_grant_all">Request all runtime permissions</string>
     <string name="perm_onboarding_refresh">Refresh status</string>
     <string name="perm_onboarding_continue">Continue</string>
     <string name="perm_onboarding_settings_hint">If Android no longer shows a dialog, open the app settings and enable the permission manually.</string>
