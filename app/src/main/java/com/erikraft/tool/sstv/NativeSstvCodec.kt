@@ -129,11 +129,11 @@ internal object NativeSstvCodec {
             }
             return (left + right) / 2.0
         }
-        val probe = max(32, (rate * 0.01).roundToInt())
+        val probe = max(32, (rate * 0.005).roundToInt())
         val headerSize = (rate * 0.64).roundToInt()
         fun headerMatches(candidate: Int, broad: Boolean): Boolean {
             val a = peak(candidate + (rate * 0.15).roundToInt(), probe, 1750.0, 2050.0)
-            val c = peak(candidate + (rate * 0.305).roundToInt(), probe, 1050.0, 1350.0)
+            val c = peak(candidate + (rate * 0.3025).roundToInt(), probe, 1050.0, 1350.0)
             val d = peak(candidate + (rate * 0.315).roundToInt(), probe, 1750.0, 2050.0)
             val e = peak(candidate + (rate * 0.615).roundToInt(), probe, 1050.0, 1350.0)
             return if (broad) {
@@ -145,7 +145,7 @@ internal object NativeSstvCodec {
         var headerEnd = -1
         var offset = 0
         val lastOffset = min(audio.size - headerSize, rate * 60)
-        val coarseStep = max(1, (rate * 0.005).roundToInt())
+        val coarseStep = max(1, (rate * 0.001).roundToInt())
         while (offset <= lastOffset) {
             if (headerMatches(offset, broad = true)) {
                 val refineStart = max(0, offset - coarseStep)
