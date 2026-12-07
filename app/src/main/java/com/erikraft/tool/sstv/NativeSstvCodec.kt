@@ -12,6 +12,8 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
+internal const val MAX_WAV_BYTES = 50 * 1024 * 1024
+
 internal object NativeSstvCodec {
     private const val RATE = 22050
     private const val W = 320
@@ -54,16 +56,18 @@ internal object NativeSstvCodec {
     }
 
     fun decode(bytes: ByteArray): Pair<Bitmap, String> {
-        require(bytes.size <= 50 * 1024 * 1024) { "WAV file exceeds the 50 MB offline decoding limit." }
-        require(bytes.size <= 50 * 1024 * 1024) { "WAV file exceeds the 50 MB decoding limit." }
+        require(bytes.size <= MAX_WAV_BYTES) { "WAV file exceeds the 50 MB offline decoding limit." }
         require(bytes.size >= 44 && String(bytes, 0, 4, Charsets.US_ASCII) == "RIFF" && String(bytes, 8, 4, Charsets.US_ASCII) == "WAVE") { "Choose a PCM WAV file." }
         val b = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
         var p = 12; var fmt = 0; var channels = 0; var rate = 0; var bits = 0; var dataAt = -1; var dataSize = 0
-        while (p + 8 <= bytes.size) {
+        while (p <= bytes.size - 8) {
             val id = String(bytes, p, 4, Charsets.US_ASCII)
-            val size = b.getInt(p + 4).coerceAtLeast(0)
-            val body = p + 8
-            if (body + size > bytes.size) break
+            val sizeLong = b.getInt(p + 4).toLong() and 0xFFFF_FFFFL
+            val bodyLong = p.toLong() + 8L
+            val remaining = bytes.size.toLong() - bodyLong
+            require(sizeLong <= remaining) { "Truncated WAV chunk." }
+            val size = sizeLong.toInt()
+            val body = bodyLong.toInt()
             if (id == "fmt " && size >= 16) {
                 fmt = b.getShort(body).toInt() and 65535
                 channels = b.getShort(body + 2).toInt() and 65535
@@ -71,9 +75,12 @@ internal object NativeSstvCodec {
                 bits = b.getShort(body + 14).toInt() and 65535
             }
             if (id == "data") { dataAt = body; dataSize = size; break }
-            p = body + size + (size and 1)
+            val next = bodyLong + sizeLong + (sizeLong and 1L)
+            require(next <= bytes.size.toLong()) { "Truncated WAV chunk padding." }
+            p = next.toInt()
         }
         require(fmt == 1 && bits == 16 && channels in 1..2 && rate in 8000..96000 && dataAt >= 0) { "Decoder accepts 16-bit PCM WAV (mono/stereo, 8–96 kHz)." }
+        require(dataSize % (2 * channels) == 0) { "WAV data contains an incomplete PCM frame." }
         val count = dataSize / (2 * channels)
         val audio = FloatArray(count)
         for (i in 0 until count) {
