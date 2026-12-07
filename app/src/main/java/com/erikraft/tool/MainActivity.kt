@@ -698,6 +698,9 @@ fun MainScaffold(
             composable(
                 "settings"
             ) { SettingsScreen(spamViewModel, dolphyViewModel, screenNavController) }
+            composable("accessibility_inspector") {
+                com.erikraft.tool.chat.AccessibilityInspectorScreen(onBack = { screenNavController.popBackStack() })
+            }
             composable("backup_restore") {
                 BackupRestoreScreen(
                     initialBackupUri = activeBackupUri,

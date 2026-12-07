@@ -39,10 +39,13 @@ data class ChatUser(val id: String, val name: String, val address: String, val l
 
 object GlobalChatData {
     val globalMessages = mutableStateListOf<GlobalMessage>()
+    @Volatile var onReceivedMessage: ((GlobalMessage) -> Unit)? = null
     fun put(message: GlobalMessage) {
         val index = globalMessages.indexOfFirst { it.id == message.id }
+        val isNew = index < 0
         if (index >= 0) globalMessages[index] = message else globalMessages.add(message)
         while (globalMessages.size > 500) globalMessages.removeAt(0)
+        if (isNew && message.delivery == MessageDelivery.RECEIVED) onReceivedMessage?.invoke(message)
     }
 }
 
