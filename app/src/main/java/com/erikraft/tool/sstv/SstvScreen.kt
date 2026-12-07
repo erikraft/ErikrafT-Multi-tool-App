@@ -217,8 +217,13 @@ fun SstvScreen(navController: NavController) {
                                         wavFile = it
                                         val modeLabel = if (selectedMode == 44) "Martin 1" else "Martin 2"
                                         status = "Encoded " + modeLabel + " WAV (" + it.length() / 1024 + " KB)."
-                                        SstvHistoryStore.add(context, "Encode", modeLabel, "WAV ${it.length() / 1024} KB")
-                                        history = SstvHistoryStore.load(context)
+                                        runCatching {
+                                            SstvHistoryStore.add(context, "Encode", modeLabel, "WAV ${it.length() / 1024} KB")
+                                        }.onSuccess {
+                                            history = SstvHistoryStore.load(context)
+                                        }.onFailure {
+                                            error = it.message ?: "Could not save SSTV history."
+                                        }
                                     }.onFailure { error = it.message ?: "Encoding failed." }
                                     busy = false
                                 }
@@ -301,8 +306,9 @@ fun SstvScreen(navController: NavController) {
             confirmButton = {
                 androidx.compose.material3.TextButton(
                     onClick = {
-                        SstvHistoryStore.clear(context)
-                        history = emptyList()
+                        runCatching { SstvHistoryStore.clear(context) }
+                            .onSuccess { history = emptyList() }
+                            .onFailure { error = it.message ?: "Could not clear SSTV history." }
                         confirmClearHistory = false
                     },
                 ) { Text("Apagar tudo") }
@@ -321,8 +327,9 @@ fun SstvScreen(navController: NavController) {
             confirmButton = {
                 androidx.compose.material3.TextButton(
                     onClick = {
-                        SstvHistoryStore.delete(context, id)
-                        history = SstvHistoryStore.load(context)
+                        runCatching { SstvHistoryStore.delete(context, id) }
+                            .onSuccess { history = SstvHistoryStore.load(context) }
+                            .onFailure { error = it.message ?: "Could not remove SSTV history entry." }
                         deleteHistoryId = null
                     },
                 ) { Text("Remover") }
