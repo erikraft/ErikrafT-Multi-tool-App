@@ -70,7 +70,7 @@ public final class InstallerApp {
             return 1;
         }
         try {
-            Path prefix = Path.of(prefixValue);
+            Path prefix = resolvePrefix(prefixValue);
             Path dest = prefix.resolve("erikraft-multitool");
             if (!dest.toAbsolutePath().normalize().equals(source.toAbsolutePath().normalize())) {
                 copyTree(source, dest, f -> { });
@@ -244,7 +244,7 @@ public final class InstallerApp {
             log.append("\nCannot install: the application bundle was not found next to this installer.\n");
             return;
         }
-        Path prefix = Path.of(prefixField.getText().trim());
+        Path prefix = resolvePrefix(prefixField.getText());
         Path dest = prefix.resolve("erikraft-multitool");
         progress.setValue(0);
         log.append("\nInstalling to " + dest + "\n");
@@ -256,7 +256,7 @@ public final class InstallerApp {
                     log.append("Already running from the destination; registering only.\n");
                 }
                 writeLauncher(prefix, dest);
-                if (desktopEntry.isSelected()) writeDesktopEntry(dest);
+                if (desktopEntry.isSelected()) writeDesktopEntry(prefix, dest);
                 persistDataDir();
                 SwingUtilities.invokeLater(() -> {
                     progress.setValue(100);
@@ -302,7 +302,7 @@ public final class InstallerApp {
         log.append("Wrote launcher " + launcher + "\n");
     }
 
-    private void writeDesktopEntry(Path dest) throws IOException {
+    private void writeDesktopEntry(Path prefix, Path dest) throws IOException {
         Path dir = Path.of(System.getProperty("user.home"), ".local/share/applications");
         Files.createDirectories(dir);
         Path icon = dest.resolve("share").resolve("erikraft-multitool.png");
@@ -311,7 +311,7 @@ public final class InstallerApp {
             + "Type=Application\n"
             + "Name=ErikrafT Multi-tool\n"
             + "Comment=Offline and network security tools\n"
-            + "Exec=" + prefixField.getText().trim() + "/bin/erikraft-multitool %U\n"
+            + "Exec=" + prefix.resolve("bin").resolve("erikraft-multitool") + " %U\n"
             + iconLine
             + "Terminal=false\n"
             + "Categories=Utility;\n";
@@ -320,12 +320,27 @@ public final class InstallerApp {
     }
 
     private void launchApp() {
-        Path launcher = Path.of(prefixField.getText().trim(), "bin", "erikraft-multitool");
+        Path launcher = resolvePrefix(prefixField.getText()).resolve("bin").resolve("erikraft-multitool");
         try {
             new ProcessBuilder(launcher.toString()).start();
         } catch (IOException e) {
             log.append("Could not launch: " + e.getMessage() + "\n");
         }
+    }
+
+    /**
+     * Resolves the installation prefix to an absolute, normalized path. Accepts an absolute
+     * path unchanged, a relative path (resolved against the working directory) and a leading
+     * {@code ~} (expanded to the user's home).
+     */
+    static Path resolvePrefix(String raw) {
+        String value = raw == null ? "" : raw.trim();
+        if (value.isEmpty()) {
+            value = System.getProperty("user.home") + "/.local";
+        } else if (value.equals("~") || value.startsWith("~/")) {
+            value = System.getProperty("user.home") + value.substring(1);
+        }
+        return Path.of(value).toAbsolutePath().normalize();
     }
 
     private void shutdown() {
