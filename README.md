@@ -111,6 +111,12 @@ Release builds use a dedicated keystore supplied through GitHub Actions secrets 
 
 Network features that use Android's normal network stack follow the active system connection, including Ethernet when the phone, adapter, and Android build expose a compatible wired connection. Wi-Fi-specific functions still require Wi-Fi.
 
+## Linux Desktop edition
+
+A native Linux Desktop port of the offline and network tools lives in [`desktop/`](desktop/), distributed as an installable `.deb`. It bundles its own Java runtime (no JRE required on the host), ships a custom graphical installer with looping theme music, and keeps the Android project untouched. See [desktop/README.md](desktop/README.md) for the full architecture, feature matrix, build and packaging instructions.
+
+    cd desktop && ./build.sh        # produces desktop/dist/erikraft-multitool_<version>_<arch>.deb
+
 ## Repository layout
 
 - **app/src/main/java/com/erikraft/tool:** inherited Android app, navigation, shared UI, and root-level feature implementations.
@@ -124,9 +130,24 @@ Network features that use Android's normal network stack follow the active syste
 - **com/erikraft/tool/network:** network discovery and diagnostics.
 - **com/erikraft/tool/plugin:** plugin runtime and integration.
 - **com/erikraft/tool/printer, qr, and tvcast:** printing, QR/local pages, and media casting.
+- **desktop:** native Linux Desktop port (Java/Swing) and its `.deb` packaging, independent from the Android build.
 - **docs:** project, architecture, hardware compatibility, and plugin documentation.
 
 The installed Android application ID, Gradle namespace, and Kotlin source package are all `com.erikraft.tool`. Because the application ID changed from the previous release, Android treats this as a separate app: it can coexist with an older installation, but it will not update that app or automatically inherit its private data. Export or back up data before switching.
+
+## 💾 Backup Local & Evolução do Projeto
+
+Para garantir que você nunca perca acesso ao projeto ou possa continuar o desenvolvimento caso o repositório saia do ar ou sofra alguma alteração, recomendamos manter cópias locais:
+
+**Código Fonte Completo (Para Desenvolvedores):**
+
+Baixe o ZIP do código fonte para ter uma cópia local completa. Isso permite que você evolua o projeto, faça builds personalizados e tenha o controle total do código, mesmo se o GitHub estiver fora do ar.
+👉 [Baixar Código Fonte (ZIP)](https://github.com/erikraft/ErikrafT-Multi-tool-App/archive/refs/heads/main.zip)
+
+**Aplicativo Final (Para Usuários):**
+
+Para usar o app diretamente no seu dispositivo, baixe sempre a versão mais recente dos Releases. Caso o site principal fique indisponível, você terá o APK atualizado em mãos.
+👉 [Ver Releases e Baixar APK](https://github.com/erikraft/ErikrafT-Multi-tool-App/releases)
 
 ## License and acknowledgements
 
