@@ -738,7 +738,7 @@ fun SettingsScreen(spamViewModel: SpamViewModel, dolphyViewModel: DolphyViewMode
                             onCheckedChange = { spamViewModel.setMusicThemeEnabled(it) }
                         )
                     }
-                    var musicTrackMenuExpanded by remember { mutableStateOf(false) }
+                    var showMusicTrackDialog by remember { mutableStateOf(false) }
                     val selectedMusicTrackLabel = stringResource(
                         if (musicThemeTrack == MusicThemeTrack.CLASSIC) {
                             R.string.settings_music_theme_track_classic
@@ -752,38 +752,62 @@ fun SettingsScreen(spamViewModel: SpamViewModel, dolphyViewModel: DolphyViewMode
                             .padding(start = 14.dp, end = 14.dp, bottom = 12.dp)
                     ) {
                         OutlinedButton(
-                            onClick = { musicTrackMenuExpanded = true },
+                            onClick = { showMusicTrackDialog = true },
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(stringResource(R.string.settings_music_theme_track) + ": " + selectedMusicTrackLabel)
                         }
-                        DropdownMenu(
-                            expanded = musicTrackMenuExpanded,
-                            onDismissRequest = { musicTrackMenuExpanded = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.settings_music_theme_track_main)) },
-                                onClick = {
-                                    spamViewModel.setMusicThemeTrack(MusicThemeTrack.MAIN)
-                                    musicTrackMenuExpanded = false
-                                },
-                                trailingIcon = {
-                                    if (musicThemeTrack == MusicThemeTrack.MAIN) {
-                                        Icon(Icons.Default.Check, contentDescription = null)
+                        if (showMusicTrackDialog) {
+                            AlertDialog(
+                                onDismissRequest = { showMusicTrackDialog = false },
+                                title = { Text(stringResource(R.string.settings_music_theme_track)) },
+                                text = {
+                                    Column {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth().clickable {
+                                                spamViewModel.setMusicThemeTrack(MusicThemeTrack.MAIN)
+                                                showMusicTrackDialog = false
+                                            }.padding(vertical = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            RadioButton(
+                                                selected = musicThemeTrack == MusicThemeTrack.MAIN,
+                                                onClick = {
+                                                    spamViewModel.setMusicThemeTrack(MusicThemeTrack.MAIN)
+                                                    showMusicTrackDialog = false
+                                                },
+                                            )
+                                            Text(
+                                                stringResource(R.string.settings_music_theme_track_main),
+                                                modifier = Modifier.padding(start = 8.dp),
+                                            )
+                                        }
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth().clickable {
+                                                spamViewModel.setMusicThemeTrack(MusicThemeTrack.CLASSIC)
+                                                showMusicTrackDialog = false
+                                            }.padding(vertical = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            RadioButton(
+                                                selected = musicThemeTrack == MusicThemeTrack.CLASSIC,
+                                                onClick = {
+                                                    spamViewModel.setMusicThemeTrack(MusicThemeTrack.CLASSIC)
+                                                    showMusicTrackDialog = false
+                                                },
+                                            )
+                                            Text(
+                                                stringResource(R.string.settings_music_theme_track_classic),
+                                                modifier = Modifier.padding(start = 8.dp),
+                                            )
+                                        }
                                     }
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.settings_music_theme_track_classic)) },
-                                onClick = {
-                                    spamViewModel.setMusicThemeTrack(MusicThemeTrack.CLASSIC)
-                                    musicTrackMenuExpanded = false
                                 },
-                                trailingIcon = {
-                                    if (musicThemeTrack == MusicThemeTrack.CLASSIC) {
-                                        Icon(Icons.Default.Check, contentDescription = null)
+                                confirmButton = {
+                                    TextButton(onClick = { showMusicTrackDialog = false }) {
+                                        Text(stringResource(R.string.action_close))
                                     }
-                                }
+                                },
                             )
                         }
                     }
