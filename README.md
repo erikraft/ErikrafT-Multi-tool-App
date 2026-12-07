@@ -6,7 +6,7 @@ ErikrafT Multi-tool is an independent Android project built from the open-source
 
 The project takes inspiration from compact multi-tool ecosystems such as Flipper Zero, but it is **not a Flipper product** and is not affiliated with Flipper Devices. A phone does not become a universal radio, RFID reader, logic analyzer, or SDR through software alone. Every feature must report its real hardware, Android-version, permission, and privilege requirements.
 
-> **Project status:** version **2.8** (versionCode 28) contains the inherited Dolphy Android application, its existing tools and the first implemented on-device security laboratory: NFC Card Lab, MitM Lab and Web Injector. The broader laboratories in the roadmap remain proposals until their hardware backends and compatibility checks exist.
+> **Project status:** version **2.9** (versionCode 29) contains the inherited Dolphy Android application, its existing tools, the on-device security laboratory (NFC Card Lab, MitM Lab and Web Injector), the offline utility modules (SSTV, terminal, downloads and script PDF studio) and the new PDF payload report generator. Reports are rendered by `reportlab` inside the app's bundled Python runtime through Chaquopy, with a dependency-free built-in writer as fallback. The broader laboratories in the roadmap remain proposals until their hardware backends and compatibility checks exist.
 
 ## Product principles
 
@@ -101,7 +101,7 @@ Detailed milestones and acceptance criteria are tracked in [docs/ROADMAP.md](doc
 
 The current Android application uses Kotlin, Jetpack Compose, Gradle 8.11.1, Android Gradle Plugin 8.9.1, and Chaquopy with Python 3.11. The app module compiles and targets SDK 36 and has a minimum SDK of API 26 (Android 8.0).
 
-Use JDK 17 and Android SDK 36. Configure the SDK in local.properties or your environment, then run:
+Use JDK 17, Android SDK 36, and a host CPython 3.11 on `PATH`. Chaquopy runs `buildPython` to install the bundled `reportlab` requirement, and the host interpreter's major.minor version must match the app's (3.11). Configure the SDK in local.properties or your environment, then run:
 
     ./gradlew testDebugUnitTest lintDebug assembleDebug bundleDebug
 

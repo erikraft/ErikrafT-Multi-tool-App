@@ -20,8 +20,8 @@ android {
         applicationId = "com.erikraft.tool"
         minSdk = 26
         targetSdk = 36
-        versionCode = 28
-        versionName = "2.8"
+        versionCode = 29
+        versionName = "2.9"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -113,6 +113,11 @@ chaquopy {
         version = "3.11"
         pyc {
             src = false
+        }
+        pip {
+            // PDF engine for the payload report generator. reportlab is pure Python
+            // at runtime (its C accelerator is optional), so it resolves on Chaquopy.
+            install("reportlab")
         }
     }
 }

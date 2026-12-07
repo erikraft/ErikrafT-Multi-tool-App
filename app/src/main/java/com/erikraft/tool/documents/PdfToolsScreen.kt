@@ -2,10 +2,12 @@ package com.erikraft.tool.documents
 
 import android.content.Context
 import android.net.Uri
+import android.os.Environment
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,13 +21,16 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -41,6 +46,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 private const val MAX_INSPECT_BYTES = 8 * 1024 * 1024
 private const val MAX_SCRIPT_CHARS = 100_000
@@ -68,6 +77,20 @@ fun PdfToolsScreen(navController: NavController) {
     var status by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var engineInfo by remember { mutableStateOf<PayloadReportPython.EngineInfo?>(null) }
+    var useReportlab by remember { mutableStateOf(true) }
+    var selectedTemplate by remember { mutableStateOf<String?>(null) }
+    var batchMode by remember { mutableStateOf(false) }
+    var obfuscate by remember { mutableStateOf(false) }
+    var xorKey by remember { mutableStateOf("erikraft") }
+    var engineNote by remember { mutableStateOf<String?>(null) }
+    val reportlabAvailable = engineInfo?.available == true
+
+    LaunchedEffect(Unit) {
+        val info = withContext(Dispatchers.IO) { PayloadReportPython.engineInfo(context) }
+        engineInfo = info
+        if (!info.available) useReportlab = false
+    }
 
     val createLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/pdf")
@@ -226,6 +249,108 @@ fun PdfToolsScreen(navController: NavController) {
                             )
                         }
                     }
+                    Text(
+                        stringResource(R.string.pdf_tools_templates),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        PayloadTemplates.all.forEach { template ->
+                            FilterChip(
+                                selected = selectedTemplate == template.id,
+                                onClick = {
+                                    selectedTemplate = template.id
+                                    title = template.name
+                                    language = template.language
+                                    payloadType = template.payloadTypeRes
+                                    body = template.code
+                                    error = null
+                                },
+                                label = { Text(template.name) },
+                            )
+                        }
+                    }
+                    Text(
+                        stringResource(R.string.pdf_tools_engine),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterChip(
+                            selected = useReportlab && reportlabAvailable,
+                            onClick = { if (reportlabAvailable) useReportlab = true },
+                            enabled = reportlabAvailable,
+                            label = { Text(stringResource(R.string.pdf_tools_engine_reportlab)) },
+                        )
+                        FilterChip(
+                            selected = !useReportlab || !reportlabAvailable,
+                            onClick = { useReportlab = false },
+                            label = { Text(stringResource(R.string.pdf_tools_engine_builtin)) },
+                        )
+                    }
+                    engineInfo?.let { info ->
+                        if (!info.available) {
+                            Text(
+                                stringResource(
+                                    R.string.pdf_tools_engine_reportlab_unavailable,
+                                    info.error ?: "reportlab",
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Switch(
+                            checked = obfuscate,
+                            onCheckedChange = { obfuscate = it },
+                            enabled = useReportlab && reportlabAvailable,
+                        )
+                        Text(
+                            stringResource(R.string.pdf_tools_obfuscate),
+                            modifier = Modifier.padding(start = 8.dp),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                    if (obfuscate) {
+                        OutlinedTextField(
+                            value = xorKey,
+                            onValueChange = { xorKey = it.take(64) },
+                            label = { Text(stringResource(R.string.pdf_tools_obfuscate_key)) },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Switch(
+                            checked = batchMode,
+                            onCheckedChange = { batchMode = it },
+                            enabled = useReportlab && reportlabAvailable,
+                        )
+                        Text(
+                            stringResource(R.string.pdf_tools_batch),
+                            modifier = Modifier.padding(start = 8.dp),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                    if (batchMode) {
+                        Text(
+                            stringResource(R.string.pdf_tools_batch_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -278,14 +403,81 @@ fun PdfToolsScreen(navController: NavController) {
                     }
                     Button(
                         onClick = {
-                            runCatching {
-                                SimplePdfWriter.createPayloadReport(title, body, author, context.getString(payloadType) + " · " + language)
-                            }.onSuccess { bytes ->
-                                pendingPdf = bytes
-                                createLauncher.launch(fileName(title))
-                                error = null
-                            }.onFailure { failure ->
-                                error = failure.localizedMessage ?: failure.javaClass.simpleName
+                            val code = body
+                            val typeLabel = context.getString(payloadType) + " · " + language
+                            val runPython = useReportlab && reportlabAvailable
+                            if (batchMode && runPython) {
+                                busy = true
+                                scope.launch {
+                                    val lines = code.lines().map { it.trimEnd() }.filter { it.isNotBlank() }
+                                    val items = lines.mapIndexed { index, line ->
+                                        PayloadReportPython.BatchItem(
+                                            code = line,
+                                            title = title.ifBlank { "Payload" } + " #" + (index + 1),
+                                            author = author,
+                                            payloadType = typeLabel,
+                                            language = language,
+                                            fileName = (title.ifBlank { "payload" }) + "_" + (index + 1),
+                                        )
+                                    }
+                                    val dir = File(
+                                        context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS) ?: context.filesDir,
+                                        "ErikrafT/" + batchStamp(),
+                                    )
+                                    val result = withContext(Dispatchers.IO) {
+                                        PayloadReportPython.generateBatch(context, items, dir)
+                                    }
+                                    busy = false
+                                    if (result.ok) {
+                                        status = context.getString(
+                                            R.string.pdf_tools_batch_done,
+                                            result.created,
+                                            result.directory,
+                                            result.failed,
+                                        )
+                                        engineNote = null
+                                        error = null
+                                    } else {
+                                        error = result.error ?: context.getString(R.string.pdf_tools_engine_generic_error)
+                                    }
+                                }
+                            } else if (runPython) {
+                                busy = true
+                                scope.launch {
+                                    val out = File(File(context.cacheDir, "payload_reports"), fileName(title))
+                                    val result = withContext(Dispatchers.IO) {
+                                        PayloadReportPython.generate(
+                                            context, code, title, author, typeLabel, language, out, obfuscate, xorKey,
+                                        )
+                                    }
+                                    busy = false
+                                    if (result.ok) {
+                                        val bytes = withContext(Dispatchers.IO) {
+                                            runCatching { File(result.path ?: out.absolutePath).readBytes() }.getOrNull()
+                                        }
+                                        if (bytes != null) {
+                                            pendingPdf = bytes
+                                            createLauncher.launch(fileName(title))
+                                            engineNote = context.getString(R.string.pdf_tools_engine_used, "reportlab", result.pages)
+                                            error = null
+                                        } else {
+                                            error = context.getString(R.string.pdf_tools_engine_read_failed)
+                                        }
+                                    } else {
+                                        error = result.error
+                                    }
+                                }
+                            } else {
+                                runCatching {
+                                    SimplePdfWriter.createPayloadReport(title, code, author, typeLabel)
+                                }.onSuccess { bytes ->
+                                    pendingPdf = bytes
+                                    createLauncher.launch(fileName(title))
+                                    engineNote = null
+                                    error = null
+                                }.onFailure { failure ->
+                                    error = failure.localizedMessage ?: failure.javaClass.simpleName
+                                }
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
@@ -367,9 +559,15 @@ fun PdfToolsScreen(navController: NavController) {
             error?.let {
                 Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
             }
+            engineNote?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }
+
+private fun batchStamp(): String =
+    SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
 
 @Composable
 private fun RiskGroup(risk: PdfRisk, inspection: PdfInspection, headerRes: Int) {

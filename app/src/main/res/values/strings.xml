@@ -1575,6 +1575,19 @@
     <string name="pdf_tools_benign_header">BENIGN</string>
     <string name="pdf_tools_finding_count">x%1$d</string>
     <string name="pdf_tools_safety_note">The built-in generator writes static text only. It never adds JavaScript, open actions, launch actions, forms or embedded files. The inspector is a heuristic, not a sandbox or antivirus.</string>
+    <string name="pdf_tools_templates">Templates</string>
+    <string name="pdf_tools_engine">PDF engine</string>
+    <string name="pdf_tools_engine_reportlab">reportlab (Python)</string>
+    <string name="pdf_tools_engine_builtin">Built-in writer</string>
+    <string name="pdf_tools_engine_reportlab_unavailable">reportlab unavailable: %1$s</string>
+    <string name="pdf_tools_engine_used">Engine: %1$s · %2$d page(s)</string>
+    <string name="pdf_tools_engine_read_failed">The generated PDF could not be read back.</string>
+    <string name="pdf_tools_engine_generic_error">PDF generation failed.</string>
+    <string name="pdf_tools_obfuscate">Obfuscate payload (XOR/base64)</string>
+    <string name="pdf_tools_obfuscate_key">Obfuscation key</string>
+    <string name="pdf_tools_batch">Batch mode (one PDF per line)</string>
+    <string name="pdf_tools_batch_hint">Each non-empty line becomes its own report, written to the app documents folder.</string>
+    <string name="pdf_tools_batch_done">%1$d PDF(s) created in %2$s (%3$d failed).</string>
     <string name="catalog_pdf_desc">Create plain-text PDFs and inspect untrusted files for risky tokens.</string>
 
     <!-- Certificate tools -->
