@@ -58,11 +58,17 @@ class NfcViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun deleteHistoryEntry(id: Long) {
         if (id <= 0L) return
-        viewModelScope.launch(Dispatchers.IO) { dao.deleteById(id) }
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { dao.deleteById(id) }
+                .onFailure { android.util.Log.e("NfcViewModel", "delete NFC history entry", it) }
+        }
     }
 
     fun clearHistory() {
-        viewModelScope.launch(Dispatchers.IO) { dao.deleteAll() }
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { dao.deleteAll() }
+                .onFailure { android.util.Log.e("NfcViewModel", "clear NFC history", it) }
+        }
     }
 
     fun armErase() {
