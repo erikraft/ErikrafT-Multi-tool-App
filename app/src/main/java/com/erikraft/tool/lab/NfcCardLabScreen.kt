@@ -63,6 +63,7 @@ fun NfcCardLabScreen(navController: NavController, nfcViewModel: NfcViewModel) {
     var showEditor by remember { mutableStateOf(false) }
     var terminalCard by remember { mutableStateOf<NfcCard?>(null) }
     var deleteTarget by remember { mutableStateOf<NfcCard?>(null) }
+    var showClearAllConfirm by remember { mutableStateOf(false) }
 
     fun refresh() {
         cards = CardLabStore.load(context)
@@ -102,6 +103,11 @@ fun NfcCardLabScreen(navController: NavController, nfcViewModel: NfcViewModel) {
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        Text(
+                            text = stringResource(R.string.lab_example_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
             }
@@ -134,6 +140,17 @@ fun NfcCardLabScreen(navController: NavController, nfcViewModel: NfcViewModel) {
                     ) {
                         androidx.compose.material3.Icon(Icons.Outlined.Download, null)
                         Text("  " + stringResource(R.string.lab_import_scan))
+                    }
+                }
+            }
+
+            if (cards.isNotEmpty()) {
+                item {
+                    OutlinedButton(
+                        onClick = { showClearAllConfirm = true },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.lab_remove_all))
                     }
                 }
             }
@@ -249,6 +266,28 @@ fun NfcCardLabScreen(navController: NavController, nfcViewModel: NfcViewModel) {
 
     terminalCard?.let { card ->
         TerminalDialog(card = card, onDismiss = { terminalCard = null })
+    }
+
+    if (showClearAllConfirm) {
+        AlertDialog(
+            onDismissRequest = { showClearAllConfirm = false },
+            title = { Text(stringResource(R.string.lab_remove_all)) },
+            text = { Text(stringResource(R.string.lab_remove_all_confirm)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        CardLabStore.clear(context)
+                        refresh()
+                        showClearAllConfirm = false
+                    },
+                ) { Text(stringResource(R.string.lab_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearAllConfirm = false }) {
+                    Text(stringResource(R.string.lab_cancel))
+                }
+            },
+        )
     }
 
     deleteTarget?.let { card ->

@@ -149,6 +149,12 @@ object CardLabStore {
         if (activeId(context) == id) clearActive(context)
     }
 
+    /** Removes every card, including the synthetic examples seeded on first launch. */
+    fun clear(context: Context) {
+        save(context, emptyList())
+        clearActive(context)
+    }
+
     fun setActive(context: Context, card: NfcCard?) {
         if (card == null) {
             clearActive(context)

@@ -103,6 +103,26 @@ fun SettingsScreen(spamViewModel: SpamViewModel, dolphyViewModel: DolphyViewMode
                     ) {
                         DolphyScreen(dolphyViewModel, navController)
                     }
+
+                    MaterialCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        accentColor = accentColor,
+                        contentPadding = 0.dp
+                    ) {
+                        SettingsItem(onClick = { navController.navigate("settings/passport_levels") }) {
+                            Icon(Icons.Default.WorkspacePremium, null, tint = accentColor, modifier = Modifier.size(24.dp))
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(stringResource(R.string.passport_levels_open), style = MaterialTheme.typography.bodyLarge)
+                                Text(
+                                    stringResource(R.string.passport_levels_open_summary),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
                 }
             }
 

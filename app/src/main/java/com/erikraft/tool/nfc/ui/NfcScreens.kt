@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.RotateRight
 import androidx.compose.material.icons.filled.CreditCard
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.QrCode
@@ -166,6 +167,8 @@ fun NfcWaitScreen(navController: NavController, viewModel: NfcViewModel) {
 fun NfcHistoryScreen(navController: NavController, viewModel: NfcViewModel) {
     val accent = MaterialTheme.colorScheme.primary
     val history by viewModel.history.collectAsState()
+    var showClearConfirm by remember { mutableStateOf(false) }
+    var deleteTarget by remember { mutableStateOf<NfcScanEntity?>(null) }
 
     NfcHeaderScaffold(
         title = stringResource(R.string.nfc_history),
@@ -180,12 +183,87 @@ fun NfcHistoryScreen(navController: NavController, viewModel: NfcViewModel) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(top = headerPadding + 12.dp, bottom = 140.dp),
         ) {
-            items(history) { item ->
-                HistoryRow(item = item) {
-                navController.navigate("other/nfc_result/${item.id}")
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = stringResource(R.string.nfc_history_count, history.size),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                    OutlinedButton(
+                        onClick = { showClearConfirm = true },
+                        enabled = history.isNotEmpty(),
+                    ) {
+                        Icon(Icons.Filled.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(stringResource(R.string.nfc_history_clear))
+                    }
                 }
             }
+            if (history.isEmpty()) {
+                item {
+                    Text(
+                        stringResource(R.string.nfc_history_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            items(history, key = { it.id }) { item ->
+                HistoryRow(
+                    item = item,
+                    onClick = { navController.navigate("other/nfc_result/${item.id}") },
+                    onDelete = { deleteTarget = item },
+                )
+            }
         }
+    }
+
+    if (showClearConfirm) {
+        AlertDialog(
+            onDismissRequest = { showClearConfirm = false },
+            title = { Text(stringResource(R.string.nfc_history_clear)) },
+            text = { Text(stringResource(R.string.nfc_history_clear_confirm)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.clearHistory()
+                        showClearConfirm = false
+                    },
+                ) { Text(stringResource(R.string.nfc_history_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearConfirm = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
+    }
+
+    deleteTarget?.let { scan ->
+        AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            title = { Text(stringResource(R.string.nfc_history_delete)) },
+            text = { Text(stringResource(R.string.nfc_history_delete_confirm)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.deleteScan(scan.id)
+                        deleteTarget = null
+                    },
+                ) { Text(stringResource(R.string.nfc_history_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleteTarget = null }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
     }
 }
 
@@ -476,7 +554,7 @@ private fun KeyValue(key: String, value: String) {
 }
 
 @Composable
-private fun HistoryRow(item: NfcScanEntity, onClick: () -> Unit) {
+private fun HistoryRow(item: NfcScanEntity, onClick: () -> Unit, onDelete: () -> Unit) {
     val accent = MaterialTheme.colorScheme.primary
     val df = remember { SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()) }
     MaterialCard(
@@ -487,9 +565,23 @@ private fun HistoryRow(item: NfcScanEntity, onClick: () -> Unit) {
         cornerRadius = 12.dp,
     ) {
         Column {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(item.type, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-                Text(df.format(Date(item.scannedAtMillis)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(df.format(Date(item.scannedAtMillis)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
+                        Icon(
+                            Icons.Filled.Delete,
+                            contentDescription = stringResource(R.string.nfc_history_delete),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
             }
             Spacer(modifier = Modifier.height(6.dp))
             Text("UID: ${item.uidHex}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)

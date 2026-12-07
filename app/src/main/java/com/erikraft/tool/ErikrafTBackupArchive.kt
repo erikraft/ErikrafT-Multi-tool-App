@@ -31,7 +31,8 @@ internal object ErikrafTBackupArchive {
     const val FILE_EXTENSION = ".erikraftbackup"
 
     private const val FORMAT_NAME = "erikraft-backup"
-    private const val FORMAT_VERSION = 1
+    private const val FORMAT_VERSION = 2
+    private const val LEGACY_FORMAT_VERSION = 1
     private const val MANIFEST_ENTRY = "erikraft-backup.json"
     private const val MAX_ENTRIES = 20_000
     private const val MAX_MANIFEST_BYTES = 4L * 1024L * 1024L
@@ -44,9 +45,19 @@ internal object ErikrafTBackupArchive {
     private val restoreStateLock = Any()
     private val _restoreProcessState = MutableStateFlow(RestoreProcessState())
     val restoreProcessState: StateFlow<RestoreProcessState> = _restoreProcessState.asStateFlow()
-    private val dataDirectories = listOf("files", "databases", "shared_prefs", "no_backup")
+    /** Core app data restored by every backup format. */
+    private val coreDataDirectories = listOf("files", "databases", "shared_prefs", "no_backup")
 
-    data class BackupSummary(val fileCount: Int, val totalBytes: Long)
+    /** Installed plugins live in an app-private directory outside files/. */
+    private const val PLUGIN_DIRECTORY = "app_dolphy_plugins"
+
+    private val dataDirectories = coreDataDirectories + PLUGIN_DIRECTORY
+
+    data class BackupSummary(
+        val fileCount: Int,
+        val totalBytes: Long,
+        val pluginCount: Int = 0,
+    )
 
     private data class BackupFile(
         val file: File,
@@ -63,6 +74,11 @@ internal object ErikrafTBackupArchive {
         if (segments.size < 2 || segments.any { it.isBlank() || it == "." || it == ".." }) return false
         return segments.first() in dataDirectories
     }
+
+    /** Data roots a manifest expects; legacy backups never contained the plugin directory. */
+    private fun rootsForManifest(manifest: JSONObject): List<String> =
+        if (manifest.optInt("format_version", -1) >= FORMAT_VERSION) dataDirectories
+        else coreDataDirectories
 
     fun createBackup(context: Context, destination: Uri): BackupSummary {
         if (_restoreProcessState.value.isRunning || _restoreProcessState.value.restartRequired) {
@@ -85,12 +101,24 @@ internal object ErikrafTBackupArchive {
             )
         }
 
+        val pluginIds = linkedSetOf<String>()
+        files.mapNotNullTo(pluginIds) { item ->
+            val prefix = "$PLUGIN_DIRECTORY/sources/"
+            if (!item.archivePath.startsWith(prefix)) return@mapNotNullTo null
+            item.archivePath.removePrefix(prefix)
+                .substringBeforeLast('.')
+                .takeIf { it.isNotBlank() }
+        }
+
         val manifest = JSONObject()
             .put("format", FORMAT_NAME)
             .put("format_version", FORMAT_VERSION)
             .put("package_name", context.packageName)
             .put("app_version", BuildConfig.VERSION_NAME)
             .put("created_at_epoch_ms", System.currentTimeMillis())
+            .put("roots", JSONArray(dataDirectories))
+            .put("plugins", JSONArray(pluginIds.toList()))
+            .put("plugin_count", pluginIds.size)
             .put("files", manifestEntries)
 
         val manifestBytes = manifest.toString().toByteArray(Charsets.UTF_8)
@@ -130,7 +158,7 @@ internal object ErikrafTBackupArchive {
             zip.closeEntry()
         }
 
-        return BackupSummary(files.size, totalBytes)
+        return BackupSummary(files.size, totalBytes, pluginIds.size)
     }
 
 
@@ -235,8 +263,9 @@ internal object ErikrafTBackupArchive {
             validateManifest(context, backupManifest, extracted, totalBytes)
             stagedFileCount = extracted.size
 
+            val restoreRoots = rootsForManifest(backupManifest)
             val rootJournal = JSONArray()
-            dataDirectories.forEach { name ->
+            restoreRoots.forEach { name ->
                 rootJournal.put(
                     JSONObject()
                         .put("name", name)
@@ -273,8 +302,10 @@ internal object ErikrafTBackupArchive {
 
     /**
      * Completes the committed restore before app components access preferences or databases.
-     * The journal is stored beside the four roots (never in cacheDir) and each rename is
-     * idempotent, so startup can resume after termination between any pair of operations.
+     * The journal lists exactly the roots the backup format carries (four core roots, plus
+     * the plugin directory for format 2). It is stored beside them, never in cacheDir, and
+     * each rename is idempotent, so startup can resume after termination between any pair of
+     * operations.
      */
     @Synchronized
     fun recoverPendingRestore(context: Context) {
@@ -300,7 +331,7 @@ internal object ErikrafTBackupArchive {
 
         val roots = journal.optJSONArray("roots")
             ?: throw IOException("The pending restore journal is missing its root list.")
-        if (roots.length() != dataDirectories.size) {
+        if (roots.length() !in coreDataDirectories.size..dataDirectories.size) {
             throw IOException("The pending restore journal does not list all app data roots.")
         }
         val states = linkedMapOf<String, Boolean>()
@@ -320,21 +351,21 @@ internal object ErikrafTBackupArchive {
                 throw IOException("The pending restore journal contains duplicate roots.")
             }
         }
-        if (states.keys != dataDirectories.toSet()) {
+        if (!states.keys.containsAll(coreDataDirectories)) {
             throw IOException("The pending restore journal is incomplete.")
         }
 
         val stagedData = File(transactionRoot, "new")
         val previousData = File(transactionRoot, "previous")
-        dataDirectories.forEach { name ->
+        states.forEach { (name, hadCurrent) ->
             completeStagedRoot(
                 current = File(context.dataDir, name),
                 staged = File(stagedData, name),
                 previous = File(previousData, name),
-                hadCurrent = states.getValue(name),
+                hadCurrent = hadCurrent,
             )
         }
-        if (dataDirectories.any { !File(context.dataDir, it).isDirectory }) {
+        if (states.keys.any { !File(context.dataDir, it).isDirectory }) {
             throw IOException("The restore did not install all app data roots.")
         }
 
@@ -426,8 +457,9 @@ internal object ErikrafTBackupArchive {
         extracted: Map<String, ExtractedFile>,
         totalBytes: Long
     ) {
+        val formatVersion = manifest.optInt("format_version", -1)
         if (manifest.optString("format") != FORMAT_NAME ||
-            manifest.optInt("format_version", -1) != FORMAT_VERSION ||
+            formatVersion !in LEGACY_FORMAT_VERSION..FORMAT_VERSION ||
             manifest.optString("package_name") != context.packageName
         ) {
             throw IOException("This backup is incompatible with this app.")

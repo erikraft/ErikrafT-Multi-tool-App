@@ -66,11 +66,29 @@ fun PermissionsOnboardingScreen(
     fun isGranted(permission: String): Boolean =
         ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
 
-    fun isSpecialGranted(): Boolean = runCatching { Settings.System.canWrite(context) }.getOrDefault(false)
+    fun isAccessibilityEnabled(): Boolean = runCatching {
+        val enabled = Settings.Secure.getString(
+            context.contentResolver,
+            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+        ).orEmpty()
+        enabled.contains(context.packageName) && enabled.contains("AccessibilityInspectorService")
+    }.getOrDefault(false)
+
+    fun isShizukuGranted(): Boolean = runCatching {
+        rikka.shizuku.Shizuku.pingBinder() &&
+            rikka.shizuku.Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+    }.getOrDefault(false)
+
+    fun isSpecialGranted(group: PermissionGroup): Boolean = when (group.specialCheck) {
+        SpecialAccessCheck.WRITE_SETTINGS -> runCatching { Settings.System.canWrite(context) }
+            .getOrDefault(false)
+        SpecialAccessCheck.ACCESSIBILITY -> isAccessibilityEnabled()
+        SpecialAccessCheck.SHIZUKU -> isShizukuGranted()
+    }
 
     fun groupGranted(group: PermissionGroup): Boolean = when (group.access) {
         PermissionAccess.RUNTIME -> group.permissions.all(::isGranted)
-        PermissionAccess.SPECIAL -> isSpecialGranted()
+        PermissionAccess.SPECIAL -> isSpecialGranted(group)
     }
 
     val launcher = rememberLauncherForActivityResult(
@@ -108,6 +126,16 @@ fun PermissionsOnboardingScreen(
                 }
             }
             PermissionAccess.SPECIAL -> {
+                val launchPackage = group.launchPackage
+                val packageIntent = launchPackage?.let {
+                    context.packageManager.getLaunchIntentForPackage(it)
+                }
+                if (packageIntent != null) {
+                    packageIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    runCatching { context.startActivity(packageIntent) }
+                        .onFailure { openAppSettings(context) }
+                    return
+                }
                 val action = group.settingsAction ?: return
                 val intent = Intent(action, Uri.parse("package:${context.packageName}"))
                 runCatching { context.startActivity(intent) }
@@ -218,6 +246,66 @@ fun PermissionsOnboardingScreen(
                     accent = accent,
                     onRequest = { request(group) },
                 )
+            }
+
+            item {
+                val covered = remember(sdk) { AppPermissionCatalog.coveredRuntimePermissions(sdk) }
+                val specialPermissions = remember {
+                    setOf(
+                        android.Manifest.permission.WRITE_SETTINGS,
+                        android.Manifest.permission.BIND_ACCESSIBILITY_SERVICE,
+                        android.Manifest.permission.BIND_NFC_SERVICE,
+                        "rikka.shizuku.permission.API_V23",
+                        "moe.shizuku.privileged.api.permission.BIND_SHIZUKU_SERVICE",
+                    )
+                }
+                val otherPermissions = remember(context, covered) {
+                    AppPermissionCatalog.manifestPermissions(context.packageManager, context.packageName)
+                        .filterNot { it in covered }
+                        .filterNot { it in specialPermissions }
+                        .distinct()
+                        .sorted()
+                }
+                MaterialCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    accentColor = accent,
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            stringResource(R.string.perm_onboarding_all_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            stringResource(R.string.perm_onboarding_all_body),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        otherPermissions.forEach { permission ->
+                            val label = permission.substringAfterLast('.')
+                            val permissionGranted = isGranted(permission)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    label,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Text(
+                                    stringResource(
+                                        if (permissionGranted) R.string.perm_onboarding_granted
+                                        else R.string.perm_onboarding_not_granted
+                                    ),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (permissionGranted) accent
+                                    else MaterialTheme.colorScheme.error,
+                                )
+                            }
+                        }
+                    }
+                }
             }
 
             item {

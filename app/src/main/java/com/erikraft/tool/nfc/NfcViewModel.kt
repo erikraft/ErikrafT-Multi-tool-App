@@ -56,6 +56,14 @@ class NfcViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun scanDetails(id: Long): Flow<NfcScanEntity?> = dao.observeById(id)
 
+    fun deleteScan(id: Long) {
+        viewModelScope.launch(Dispatchers.IO) { dao.deleteById(id) }
+    }
+
+    fun clearHistory() {
+        viewModelScope.launch(Dispatchers.IO) { dao.deleteAll() }
+    }
+
     fun armErase() {
         lastWriteForRetry = null
         _writeOutcome.value = NfcWriteOutcome.Idle

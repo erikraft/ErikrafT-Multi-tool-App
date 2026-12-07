@@ -14,6 +14,8 @@ class ErikrafTBackupArchiveTest {
         assertTrue(ErikrafTBackupArchive.isSafeArchivePath("databases/nfc_scans.db-wal"))
         assertTrue(ErikrafTBackupArchive.isSafeArchivePath("shared_prefs/DolphyPrefs.xml"))
         assertTrue(ErikrafTBackupArchive.isSafeArchivePath("no_backup/private-state.bin"))
+        assertTrue(ErikrafTBackupArchive.isSafeArchivePath("app_dolphy_plugins/sources/example.erikraftplugin"))
+        assertTrue(ErikrafTBackupArchive.isSafeArchivePath("app_dolphy_plugins/meta/example.json"))
     }
 
     @Test

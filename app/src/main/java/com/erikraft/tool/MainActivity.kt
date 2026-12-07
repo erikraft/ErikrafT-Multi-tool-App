@@ -701,6 +701,9 @@ fun MainScaffold(
             composable("accessibility_inspector") {
                 com.erikraft.tool.chat.AccessibilityInspectorScreen(onBack = { screenNavController.popBackStack() })
             }
+            composable("settings/passport_levels") {
+                PassportLevelsScreen(screenNavController, dolphyViewModel)
+            }
             composable("backup_restore") {
                 BackupRestoreScreen(
                     initialBackupUri = activeBackupUri,

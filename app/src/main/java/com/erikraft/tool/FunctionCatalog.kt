@@ -132,7 +132,12 @@ fun functionDestinationSections(): List<Pair<String, List<FunctionDestination>>>
     }
 }
 
+/** Stable Passport key for a function, resource or plugin screen. */
+fun FunctionDestination.passportKey(): String =
+    if (isPlugin && pluginId.isNotBlank()) "plugin:$pluginId:$screenId" else route
+
 fun openFunctionDestination(destination: FunctionDestination, navController: NavController, context: android.content.Context) {
+    trackFeatureUse(context, destination.passportKey())
     if (destination.route == "hid") {
         context.startActivity(Intent(context, HidKeyboardActivity::class.java))
     } else {

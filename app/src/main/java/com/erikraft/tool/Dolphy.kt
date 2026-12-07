@@ -30,6 +30,7 @@ private const val KEY_DOLPHIN_NAME = "dolphin_name"
 private const val KEY_BLE_PACKETS_SENT = "ble_packets_sent"
 private const val KEY_NRF_DEVICES_FOUND = "nrf_devices_found"
 private const val KEY_WIFI_BRUTE_SUCCESS = "wifi_brute_success"
+private const val KEY_FEATURE_USAGE = "feature_usage"
 
 private const val LEVEL_THRESHOLD = 200
 private const val BUTTHURT_MAX = 14
@@ -45,6 +46,7 @@ enum class DolphinApp {
 }
 
 enum class DolphinDeed(val app: DolphinApp, val weight: Int) {
+    FeatureStart(DolphinApp.Extra, 1),
     NfcRead(DolphinApp.Nfc, 1),
     NfcReadSuccess(DolphinApp.Nfc, 3),
     NfcEmulate(DolphinApp.Nfc, 2),
@@ -68,6 +70,8 @@ data class DolphyState(
     val nrfDevicesFound: Int = 0,
     val wifiBruteSuccessCount: Int = 0,
     val dolphinName: String = generateDolphinName(),
+    /** Opens per function, resource or plugin. The Passport shows every entry. */
+    val featureUsage: Map<String, Int> = emptyMap(),
 ) {
     val level: Int
         get() = (icounter / LEVEL_THRESHOLD) + 1
@@ -172,6 +176,7 @@ object DolphyRepository {
                 nrfDevicesFound = current.nrfDevicesFound,
                 wifiBruteSuccessCount = nextWifiBrute,
                 dolphinName = current.dolphinName,
+                featureUsage = current.featureUsage,
             )
         }
     }
@@ -271,7 +276,44 @@ object DolphyRepository {
             nrfDevicesFound = prefs.getInt(KEY_NRF_DEVICES_FOUND, 0),
             wifiBruteSuccessCount = prefs.getInt(KEY_WIFI_BRUTE_SUCCESS, 0),
             dolphinName = prefs.getString(KEY_DOLPHIN_NAME, null) ?: generateDolphinName(),
+            featureUsage = decodeFeatureUsage(prefs.getString(KEY_FEATURE_USAGE, null)),
         )
+    }
+
+    /**
+     * Counts one open of a function, resource or plugin and awards Passport XP through the
+     * shared daily limit. Every catalog entry and every installed plugin is covered.
+     */
+    fun recordFeatureUse(context: Context, key: String) {
+        if (key.isBlank()) return
+        synchronized(lock) {
+            init(context)
+            val prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val usage = refreshAndLoad(appContext).featureUsage.toMutableMap()
+            usage[key] = (usage[key] ?: 0) + 1
+            prefs.edit().putString(KEY_FEATURE_USAGE, encodeFeatureUsage(usage)).apply()
+            _state.value = refreshAndLoad(appContext)
+        }
+        recordDeed(context, DolphinDeed.FeatureStart)
+    }
+
+    private fun decodeFeatureUsage(raw: String?): Map<String, Int> {
+        if (raw.isNullOrBlank()) return emptyMap()
+        return runCatching {
+            val json = org.json.JSONObject(raw)
+            buildMap {
+                json.keys().forEach { key ->
+                    val count = json.optInt(key, 0)
+                    if (count > 0) put(key, count)
+                }
+            }
+        }.getOrDefault(emptyMap())
+    }
+
+    private fun encodeFeatureUsage(usage: Map<String, Int>): String {
+        val json = org.json.JSONObject()
+        usage.forEach { (key, count) -> json.put(key, count) }
+        return json.toString()
     }
 
     fun initializeNewUser(context: Context) {
@@ -382,6 +424,7 @@ fun trackBadHidRun(context: Context) = DolphyRepository.recordDeed(context, Dolp
 fun trackBlePackets(context: Context, count: Int) = DolphyRepository.trackBlePackets(context, count)
 fun trackNrfDevices(context: Context, count: Int) = DolphyRepository.trackNrfDevices(context, count)
 fun trackWifiBruteSuccess(context: Context) = DolphyRepository.recordDeed(context, DolphinDeed.WifiBruteSuccess)
+fun trackFeatureUse(context: Context, key: String) = DolphyRepository.recordFeatureUse(context, key)
 
 fun trackBlePackets(count: Int) = DolphyRepository.trackBlePackets(count)
 fun trackNrfDevices(count: Int) = DolphyRepository.trackNrfDevices(count)

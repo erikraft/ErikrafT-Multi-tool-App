@@ -85,7 +85,11 @@ fun BackupRestoreScreen(
                         ErikrafTBackupArchive.createBackup(context, uri)
                     }
                 }.onSuccess { summary ->
-                    statusMessage = context.getString(R.string.backup_restore_export_success, summary.fileCount)
+                    statusMessage = context.getString(
+                        R.string.backup_restore_export_success,
+                        summary.fileCount,
+                        summary.pluginCount
+                    )
                 }.onFailure { error ->
                     statusMessage = context.getString(
                         R.string.backup_restore_error,

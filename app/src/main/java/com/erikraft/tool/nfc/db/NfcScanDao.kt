@@ -19,6 +19,12 @@ interface NfcScanDao {
 
     @Query("SELECT * FROM nfc_scans WHERE id = :id")
     suspend fun getById(id: Long): NfcScanEntity?
+
+    @Query("DELETE FROM nfc_scans WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
+    @Query("DELETE FROM nfc_scans")
+    suspend fun deleteAll()
 }
 
 

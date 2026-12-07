@@ -18,10 +18,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AudioFile
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -30,10 +32,12 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -53,6 +57,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.ByteArrayOutputStream
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -69,6 +76,8 @@ fun SstvScreen(navController: NavController) {
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Choose an image to encode or a PCM WAV file to decode.") }
     var error by remember { mutableStateOf<String?>(null) }
+    var history by remember { mutableStateOf(SstvHistoryStore.load(context)) }
+    var showClearHistoryConfirm by remember { mutableStateOf(false) }
 
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null && !busy) scope.launch {
@@ -124,6 +133,7 @@ fun SstvScreen(navController: NavController) {
                 image = decoded.first
                 decodedMode = decoded.second
                 status = "Decoded " + decoded.second + "."
+                history = SstvHistoryStore.add(context, "Decoded", decoded.second, bytes.size.toLong())
             } catch (failure: Exception) {
                 error = failure.message ?: "Decode failed."
             } finally {
@@ -204,9 +214,11 @@ fun SstvScreen(navController: NavController) {
                                         withContext(Dispatchers.IO) {
                                             File(context.cacheDir, "sstv-" + System.currentTimeMillis() + ".wav").apply { writeBytes(data) }
                                         }
-                                    }.onSuccess {
-                                        wavFile = it
-                                        status = "Encoded " + (if (selectedMode == 44) "Martin 1" else "Martin 2") + " WAV (" + it.length() / 1024 + " KB)."
+                                    }.onSuccess { file ->
+                                        val modeLabel = if (selectedMode == 44) "Martin 1" else "Martin 2"
+                                        wavFile = file
+                                        status = "Encoded " + modeLabel + " WAV (" + file.length() / 1024 + " KB)."
+                                        history = SstvHistoryStore.add(context, "Encoded", modeLabel, file.length())
                                     }.onFailure { error = it.message ?: "Encoding failed." }
                                     busy = false
                                 }
@@ -249,10 +261,78 @@ fun SstvScreen(navController: NavController) {
                 }
             }
             item {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                        ) {
+                            Text("History", style = MaterialTheme.typography.titleMedium)
+                            OutlinedButton(
+                                onClick = { showClearHistoryConfirm = true },
+                                enabled = history.isNotEmpty(),
+                            ) {
+                                Icon(Icons.Default.Delete, null)
+                                Text(" Clear all")
+                            }
+                        }
+                        if (history.isEmpty()) {
+                            Text(
+                                "No encodes or decodes recorded yet.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        val formatter = remember { SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()) }
+                        history.forEach { entry ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        "${entry.kind} · ${entry.mode}",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                    Text(
+                                        "${formatter.format(Date(entry.timestampMillis))} · ${entry.bytes / 1024} KB",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                IconButton(onClick = {
+                                    history = SstvHistoryStore.remove(context, entry.id)
+                                }) {
+                                    Icon(Icons.Default.Delete, contentDescription = "Delete entry")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            item {
                 Text(status, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 if (busy) Text("Processing locally…", color = MaterialTheme.colorScheme.primary)
             }
         }
+    }
+
+    if (showClearHistoryConfirm) {
+        AlertDialog(
+            onDismissRequest = { showClearHistoryConfirm = false },
+            title = { Text("Clear SSTV history") },
+            text = { Text("Delete every encode and decode entry? The exported files are not touched.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    history = SstvHistoryStore.clear(context)
+                    showClearHistoryConfirm = false
+                }) { Text("Delete") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearHistoryConfirm = false }) { Text("Cancel") }
+            },
+        )
     }
 }

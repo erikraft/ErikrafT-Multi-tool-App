@@ -110,6 +110,15 @@
     <string name="passport_rename_title">Rename</string>
     <string name="passport_name_label">Name</string>
     <string name="passport_name_limit_hint">Up to 25 characters</string>
+    <string name="passport_levels_title">Passport levels</string>
+    <string name="passport_levels_heading">Every function counts</string>
+    <string name="passport_levels_summary">All built-in functions, resources and installed plugins feed the level system. Each time you open one it counts as a use and awards XP, within the shared daily limit.</string>
+    <string name="passport_levels_counts">%1$d entries · %2$d plugins · %3$d uses recorded</string>
+    <string name="passport_levels_progress">Current level %1$d · %2$d XP</string>
+    <string name="passport_levels_plugin">Plugin</string>
+    <string name="passport_levels_opens">%1$d uses</string>
+    <string name="passport_levels_open">All functions, resources and plugins</string>
+    <string name="passport_levels_open_summary">See how every tool and plugin contributes to the level system.</string>
 
 
     <string name="mood_happy">Happy</string>
@@ -350,6 +359,12 @@
     <string name="nfc_emulate_description">Create URL tag and emulate NFC Forum Type 4</string>
     <string name="nfc_read_title">Read Tag</string>
     <string name="nfc_history">History</string>
+    <string name="nfc_history_count">%1$d reads stored</string>
+    <string name="nfc_history_clear">Clear all</string>
+    <string name="nfc_history_clear_confirm">Delete every NFC read in this history? This cannot be undone.</string>
+    <string name="nfc_history_delete">Delete</string>
+    <string name="nfc_history_delete_confirm">Delete this read from the history?</string>
+    <string name="nfc_history_empty">No NFC reads in history yet.</string>
     <string name="nfc_info_title">Tag Information</string>
     <string name="nfc_apply_tag">Apply tag to phone</string>
     <string name="nfc_unavailable">NFC unavailable</string>
@@ -1484,11 +1499,11 @@
     <string name="hardware_bridge_safety">Commands are restricted to a small allowlist. Flipper operations are limited to documented, read-only CLI queries. This screen does not execute arbitrary shell commands or trigger radio attacks.</string>
     <string name="hardware_bridge_select_device">Select a USB serial device</string>
     <string name="backup_restore_title">Backup &amp; restore</string>
-    <string name="backup_restore_summary">Export or restore settings, local databases, plugins and saved files.</string>
+    <string name="backup_restore_summary">A complete local export: settings, databases, saved files, no_backup data and every installed plugin (sources, metadata and plugin files).</string>
     <string name="backup_restore_export">Create backup</string>
     <string name="backup_restore_import">Import backup</string>
-    <string name="backup_restore_safety">Backups may contain private settings, credentials, plugin data and local records. Keep the file somewhere safe. Nothing is uploaded.</string>
-    <string name="backup_restore_export_success">Backup created (%1$d files).</string>
+    <string name="backup_restore_safety">Backups may contain private settings, credentials, plugin source code and local records. Keep the file somewhere safe. Nothing is uploaded. Restoring installs the plugins exactly as they were saved; only restore backups you created yourself.</string>
+    <string name="backup_restore_export_success">Backup created (%1$d files, %2$d plugins).</string>
     <string name="backup_restore_error">Operation failed: %1$s</string>
     <string name="backup_restore_working">Working…</string>
     <string name="backup_restore_confirm_title">Restore this backup?</string>
@@ -1548,6 +1563,15 @@
     <string name="perm_onboarding_body_why">Heart-rate and body sensors used by sensor tools. Optional.</string>
     <string name="perm_onboarding_system_title">Modify system settings</string>
     <string name="perm_onboarding_system_why">Advanced: a few low-level toggles need this special access. Optional; every other tool works without it.</string>
+    <string name="perm_onboarding_accessibility_title">Accessibility service</string>
+    <string name="perm_onboarding_accessibility_why">Used only by the Interface Analyzer to read the visible component tree of apps you inspect. Enable it in Accessibility, and turn it off when you are done. Optional.</string>
+    <string name="perm_onboarding_shizuku_title">Shizuku (optional)</string>
+    <string name="perm_onboarding_shizuku_why">Advanced shell and privileged diagnostics run through Shizuku on devices you own. Install and start Shizuku first, then grant access there. Optional.</string>
+    <string name="perm_onboarding_bluetooth_legacy_title">Bluetooth (Android 11 and older)</string>
+    <string name="perm_onboarding_bluetooth_legacy_why">Scan and connect to Bluetooth devices on older Android versions, where Bluetooth and Location are separate permissions.</string>
+    <string name="perm_onboarding_all_title">All app permissions</string>
+    <string name="perm_onboarding_all_body">Every permission the installed manifest requests is listed below, including new ones added by app updates. Install-time permissions are granted by Android at install and cannot be revoked individually.</string>
+    <string name="perm_onboarding_not_granted">Not granted</string>
 
     <!-- PDF tools -->
     <string name="pdf_tools_title">PDF tools</string>
@@ -1771,6 +1795,9 @@
     <string name="lab_emulation_hint">The card is now the active Host Card Emulation app. Real readers see the APDU responses, but EMV cryptograms are simulated.</string>
     <string name="lab_imported">Last scan imported into the vault.</string>
     <string name="lab_delete_confirm">Delete this card from the local vault?</string>
+    <string name="lab_remove_all">Remove all cards</string>
+    <string name="lab_remove_all_confirm">Delete every card in the vault, including the built-in example cards? This cannot be undone.</string>
+    <string name="lab_example_hint">The bundled cards are synthetic examples and may be rejected by real terminals. You can remove them one by one or all at once.</string>
     <string name="lab_invalid_card">Check the hex fields and required values.</string>
     <string name="lab_emulation_off">Card emulation stopped.</string>
     <string name="lab_card_saved">Card saved in the local vault.</string>
