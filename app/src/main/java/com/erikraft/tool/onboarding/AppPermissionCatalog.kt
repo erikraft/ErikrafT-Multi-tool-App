@@ -116,6 +116,14 @@ internal object AppPermissionCatalog {
             minSdk = API_T,
         ),
         PermissionGroup(
+            id = "media_selected",
+            titleRes = R.string.perm_onboarding_media_title,
+            rationaleRes = R.string.perm_onboarding_media_why,
+            access = PermissionAccess.RUNTIME,
+            permissions = listOf(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED),
+            minSdk = 34,
+        ),
+        PermissionGroup(
             id = "storage_legacy",
             titleRes = R.string.perm_onboarding_storage_title,
             rationaleRes = R.string.perm_onboarding_storage_why,
