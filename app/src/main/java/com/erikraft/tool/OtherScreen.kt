@@ -20,6 +20,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
@@ -63,12 +65,31 @@ fun OtherScreen(navController: NavController, spamViewModel: SpamViewModel) {
     val accent = MaterialTheme.colorScheme.primary
     val baseSections = functionDestinationSections()
     var currentSections by remember(baseSections) { mutableStateOf(baseSections) }
+    var searchQuery by remember { mutableStateOf("") }
+    val visibleSections = remember(currentSections, searchQuery) {
+        val query = searchQuery.trim()
+        if (query.isEmpty()) currentSections else currentSections.mapNotNull { (section, destinations) ->
+            val matches = destinations.filter { destination ->
+                destination.title.contains(query, ignoreCase = true) ||
+                    destination.description.contains(query, ignoreCase = true) ||
+                    section.contains(query, ignoreCase = true)
+            }
+            if (matches.isEmpty()) null else section to matches
+        }
+    }
 
     var draggingItem by remember { mutableStateOf<FunctionDestination?>(null) }
     var dragPointer by remember { mutableStateOf(Offset.Zero) }
 
     val itemBounds = remember { mutableStateMapOf<String, Rect>() }
     val sectionHeaderCenters = remember { mutableStateMapOf<String, Offset>() }
+    LaunchedEffect(searchQuery) {
+        if (searchQuery.isNotBlank()) {
+            itemBounds.clear()
+            sectionHeaderCenters.clear()
+            draggingItem = null
+        }
+    }
 
     val functionsMenuViewType by spamViewModel.functionsMenuViewType.collectAsState()
     val functionsTileSize by spamViewModel.functionsTileSize.collectAsState()
@@ -90,6 +111,7 @@ fun OtherScreen(navController: NavController, spamViewModel: SpamViewModel) {
 
     fun handleDragMovement() {
         val dragged = draggingItem ?: return
+        if (searchQuery.isNotBlank()) return
         val pointerCenter = dragPointer
 
         var closestItemKey: String? = null
@@ -186,6 +208,10 @@ fun OtherScreen(navController: NavController, spamViewModel: SpamViewModel) {
 
     fun finishDrag() {
         val dragged = draggingItem ?: return
+        if (searchQuery.isNotBlank()) {
+            draggingItem = null
+            return
+        }
         for ((secName, list) in currentSections) {
             val idx = list.indexOfFirst { it.route == dragged.route }
             if (idx >= 0) {
@@ -224,6 +250,21 @@ fun OtherScreen(navController: NavController, spamViewModel: SpamViewModel) {
                         verticalArrangement = Arrangement.spacedBy(M3SegmentedListItemSpacing),
                         contentPadding = PaddingValues(top = 16.dp, bottom = 132.dp),
                     ) {
+                        item(key = "function_search") {
+                            OutlinedTextField(
+                                value = searchQuery,
+                                onValueChange = { searchQuery = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true,
+                                label = { Text("Search functions") },
+                                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                                trailingIcon = {
+                                    if (searchQuery.isNotEmpty()) IconButton(onClick = { searchQuery = "" }) {
+                                        Icon(Icons.Default.Close, contentDescription = "Clear search")
+                                    }
+                                },
+                            )
+                        }
                         item(key = "minimal_header") {
                             Box(
                                 modifier = Modifier
@@ -337,7 +378,7 @@ fun OtherScreen(navController: NavController, spamViewModel: SpamViewModel) {
                             }
                         }
 
-                        currentSections.forEach { (section, destinations) ->
+                        visibleSections.forEach { (section, destinations) ->
                             item(key = "sec_header_$section") {
                                 Box(
                                     modifier = Modifier
@@ -511,6 +552,21 @@ fun OtherScreen(navController: NavController, spamViewModel: SpamViewModel) {
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                         contentPadding = PaddingValues(top = 16.dp, bottom = 132.dp),
                     ) {
+                        item(key = "function_search", span = { GridItemSpan(maxLineSpan) }) {
+                            OutlinedTextField(
+                                value = searchQuery,
+                                onValueChange = { searchQuery = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true,
+                                label = { Text("Search functions") },
+                                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                                trailingIcon = {
+                                    if (searchQuery.isNotEmpty()) IconButton(onClick = { searchQuery = "" }) {
+                                        Icon(Icons.Default.Close, contentDescription = "Clear search")
+                                    }
+                                },
+                            )
+                        }
                         item(
                             key = "minimal_header",
                             span = { GridItemSpan(maxLineSpan) }
@@ -593,7 +649,7 @@ fun OtherScreen(navController: NavController, spamViewModel: SpamViewModel) {
                             }
                         }
 
-                        currentSections.forEach { (section, destinations) ->
+                        visibleSections.forEach { (section, destinations) ->
                             item(
                                 key = "sec_header_$section",
                                 span = { GridItemSpan(maxLineSpan) }
@@ -705,7 +761,22 @@ fun OtherScreen(navController: NavController, spamViewModel: SpamViewModel) {
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     contentPadding = PaddingValues(top = 24.dp, bottom = 120.dp),
                 ) {
-                    currentSections.forEach { (section, destinations) ->
+                        item(key = "function_search", span = { GridItemSpan(maxLineSpan) }) {
+                            OutlinedTextField(
+                                value = searchQuery,
+                                onValueChange = { searchQuery = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true,
+                                label = { Text("Search functions") },
+                                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                                trailingIcon = {
+                                    if (searchQuery.isNotEmpty()) IconButton(onClick = { searchQuery = "" }) {
+                                        Icon(Icons.Default.Close, contentDescription = "Clear search")
+                                    }
+                                },
+                            )
+                        }
+                    visibleSections.forEach { (section, destinations) ->
                         item(
                             key = "header_$section",
                             span = { GridItemSpan(maxLineSpan) }
@@ -826,7 +897,22 @@ fun OtherScreen(navController: NavController, spamViewModel: SpamViewModel) {
                     verticalArrangement = Arrangement.spacedBy(M3SegmentedListItemSpacing),
                     contentPadding = PaddingValues(top = 24.dp, bottom = 120.dp),
                 ) {
-                    currentSections.forEach { (section, destinations) ->
+                        item(key = "function_search") {
+                            OutlinedTextField(
+                                value = searchQuery,
+                                onValueChange = { searchQuery = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true,
+                                label = { Text("Search functions") },
+                                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                                trailingIcon = {
+                                    if (searchQuery.isNotEmpty()) IconButton(onClick = { searchQuery = "" }) {
+                                        Icon(Icons.Default.Close, contentDescription = "Clear search")
+                                    }
+                                },
+                            )
+                        }
+                    visibleSections.forEach { (section, destinations) ->
                         item(key = "header_$section") {
                             Box(
                                 modifier = Modifier

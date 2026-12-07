@@ -1,219 +1,258 @@
 package com.erikraft.tool.sstv
 
-import android.Manifest
-import android.content.Context
-import android.content.pm.PackageManager
-import android.webkit.PermissionRequest
-import android.webkit.WebChromeClient
-import android.webkit.WebResourceRequest
-import android.webkit.WebResourceResponse
-import android.webkit.WebSettings
-import android.webkit.WebView
-import android.webkit.WebViewClient
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.media.MediaPlayer
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AudioFile
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.content.ContextCompat
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import java.io.ByteArrayInputStream
-import java.net.URLConnection
+import com.erikraft.tool.BlurHeaderBox
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.ByteArrayOutputStream
 
-private const val SSTV_ORIGIN = "https://appassets.androidplatform.net"
-private const val SSTV_BASE_URL = "$SSTV_ORIGIN/assets/sstv/index.html"
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SstvScreen(navController: NavController) {
     val context = LocalContext.current
-    var webView by remember { mutableStateOf<WebView?>(null) }
-    var fileCallback by remember { mutableStateOf<android.webkit.ValueCallback<Array<android.net.Uri>>?>(null) }
-    var pendingPermission by remember { mutableStateOf<PermissionRequest?>(null) }
+    val scope = rememberCoroutineScope()
+    var image by remember { mutableStateOf<Bitmap?>(null) }
+    var mode by remember { mutableStateOf(44) }
+    var menuExpanded by remember { mutableStateOf(false) }
+    var decodedMode by remember { mutableStateOf<String?>(null) }
+    var wavFile by remember { mutableStateOf<File?>(null) }
+    var player by remember { mutableStateOf<MediaPlayer?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("Choose an image to encode or a PCM WAV file to decode.") }
+    var error by remember { mutableStateOf<String?>(null) }
 
-    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        fileCallback?.onReceiveValue(uri?.let { arrayOf(it) })
-        fileCallback = null
-    }
-    val microphonePermission = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        val request = pendingPermission
-        pendingPermission = null
-        if (granted && request != null) {
-            request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
-        } else {
-            request?.deny()
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null && !busy) scope.launch {
+            busy = true
+            error = null
+            try {
+                val loaded = withContext(Dispatchers.IO) {
+                    val resolver = context.contentResolver
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    val boundsStream = resolver.openInputStream(uri) ?: error("Could not read image.")
+                    boundsStream.use { BitmapFactory.decodeStream(it, null, bounds) }
+                    require(bounds.outWidth > 0 && bounds.outHeight > 0) { "Invalid image." }
+                    val options = BitmapFactory.Options().apply {
+                        inSampleSize = 1
+                        while (maxOf(
+                            bounds.outWidth / inSampleSize,
+                            bounds.outHeight / inSampleSize
+                        ) > 640) inSampleSize *= 2
+                    }
+                    resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+                        ?: error("Could not decode image.")
+                }
+                image = loaded
+                decodedMode = null
+                status = "Image ready."
+            } catch (failure: Exception) {
+                error = failure.message ?: "Could not load image."
+            } finally {
+                busy = false
+            }
         }
     }
-
-    AndroidView(
-        modifier = Modifier.fillMaxSize(),
-        factory = { viewContext ->
-            WebView(viewContext).apply {
-                webView = this
-                settings.apply {
-                    javaScriptEnabled = true
-                    domStorageEnabled = true
-                    mediaPlaybackRequiresUserGesture = false
-                    allowFileAccess = false
-                    allowContentAccess = false
-                    javaScriptCanOpenWindowsAutomatically = false
-                    mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-                    safeBrowsingEnabled = true
+    val audioPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null && !busy) scope.launch {
+            busy = true; error = null
+            try {
+                val bytes = withContext(Dispatchers.IO) {
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        val output = ByteArrayOutputStream()
+                        val buffer = ByteArray(8192)
+                        var total = 0
+                        while (total <= MAX_WAV_BYTES) {
+                            val read = input.read(buffer, 0, minOf(buffer.size, MAX_WAV_BYTES + 1 - total))
+                            if (read < 0) break
+                            output.write(buffer, 0, read)
+                            total += read
+                        }
+                        require(total <= MAX_WAV_BYTES) { "WAV file exceeds the 50 MB offline decoding limit." }
+                        output.toByteArray()
+                    } ?: error("Could not read WAV file.")
                 }
-                isVerticalScrollBarEnabled = true
-                webChromeClient = object : WebChromeClient() {
-                    override fun onShowFileChooser(
-                        webView: WebView?,
-                        filePathCallback: android.webkit.ValueCallback<Array<android.net.Uri>>?,
-                        fileChooserParams: FileChooserParams?,
-                    ): Boolean {
-                        fileCallback?.onReceiveValue(null)
-                        fileCallback = filePathCallback
-                        val accepted = fileChooserParams?.acceptTypes.orEmpty()
-                            .flatMap { it.split(",") }
-                            .map { it.trim().lowercase() }
-                            .filter { it.isNotEmpty() }
-                        val mimeTypes = when {
-                            accepted.any { it.startsWith("image/") } -> arrayOf("image/*")
-                            accepted.any { it.startsWith("audio/") } -> arrayOf("audio/*")
-                            else -> arrayOf("*/*")
-                        }
-                        filePicker.launch(mimeTypes)
-                        return true
-                    }
+                val decoded = withContext(Dispatchers.Default) { NativeSstvCodec.decode(bytes) }
+                image = decoded.first
+                decodedMode = decoded.second
+                status = "Decoded " + decoded.second + "."
+            } catch (failure: Exception) {
+                error = failure.message ?: "Decode failed."
+            } finally {
+                busy = false
+            }
+        }
+    }
+    val saveWav = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/wav")) { uri ->
+        val file = wavFile
+        if (uri != null && file != null) scope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    context.contentResolver.openOutputStream(uri)?.use { output ->
+                        file.inputStream().use { it.copyTo(output) }
+                    } ?: error("Could not save WAV.")
+                }
+            }.onSuccess { status = "WAV exported." }.onFailure { error = it.message ?: "Export failed." }
+        }
+    }
+    fun stopPlayer() {
+        player?.runCatching { stop(); release() }
+        player = null
+    }
+    DisposableEffect(Unit) { onDispose { stopPlayer() } }
+    BackHandler { navController.popBackStack() }
 
-                    override fun onPermissionRequest(request: PermissionRequest) {
-                        val audioOnly = request.resources.isNotEmpty() &&
-                            request.resources.all { it == PermissionRequest.RESOURCE_AUDIO_CAPTURE }
-                        if (!audioOnly) {
-                            request.deny()
-                            return
+    BlurHeaderBox(title = "SSTV", onBack = { navController.popBackStack() }) { headerPadding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+            contentPadding = PaddingValues(top = headerPadding + 12.dp, bottom = 140.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Native offline SSTV", style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            "Native Android encoder and decoder. Encode images to Martin 1 / Martin 2 audio and decode matching PCM WAV transmissions. All processing stays on-device; no WebView or network access.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = { imagePicker.launch("image/*") }, enabled = !busy) {
+                                Icon(Icons.Default.Image, null); Text(" Image")
+                            }
+                            OutlinedButton(onClick = { audioPicker.launch(arrayOf("audio/wav", "audio/x-wav")) }, enabled = !busy) {
+                                Icon(Icons.Default.AudioFile, null); Text(" Decode WAV")
+                            }
                         }
-                        if (ContextCompat.checkSelfPermission(
-                                context,
-                                Manifest.permission.RECORD_AUDIO,
-                            ) == PackageManager.PERMISSION_GRANTED
-                        ) {
-                            request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
-                        } else {
-                            pendingPermission?.deny()
-                            pendingPermission = request
-                            microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
-                        }
-                    }
-
-                    override fun onPermissionRequestCanceled(request: PermissionRequest) {
-                        if (pendingPermission === request) pendingPermission = null
                     }
                 }
-                webViewClient = object : WebViewClient() {
-                    override fun shouldOverrideUrlLoading(
-                        view: WebView?,
-                        request: WebResourceRequest?,
-                    ): Boolean {
-                        val uri = request?.url ?: return true
-                        return uri.scheme != "https" ||
-                            uri.host != "appassets.androidplatform.net" ||
-                            !uri.path.orEmpty().startsWith("/assets/sstv/")
-                    }
-
-                    override fun shouldInterceptRequest(
-                        view: WebView?,
-                        request: WebResourceRequest?,
-                    ): WebResourceResponse? {
-                        val uri = request?.url ?: return forbiddenResponse()
-                        if (uri.scheme != "https" || uri.host != "appassets.androidplatform.net") {
-                            return forbiddenResponse()
-                        }
-                        val prefix = "/assets/sstv/"
-                        val path = uri.path.orEmpty()
-                        if (!path.startsWith(prefix)) return forbiddenResponse()
-                        val relative = path.removePrefix(prefix)
-                        if (
-                            relative.isBlank() ||
-                            relative.split('/').any { it == "." || it == ".." } ||
-                            relative.contains('\\') ||
-                            relative.contains('\u0000')
-                        ) return notFoundResponse()
-                        return try {
-                            val stream = context.assets.open("sstv/$relative")
-                            WebResourceResponse(
-                                mimeTypeFor(relative),
-                                if (relative.endsWith(".wasm")) null else "UTF-8",
-                                stream,
+            }
+            item {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Encoder", style = MaterialTheme.typography.titleMedium)
+                        ExposedDropdownMenuBox(expanded = menuExpanded, onExpandedChange = { menuExpanded = it }) {
+                            OutlinedTextField(
+                                value = if (mode == 44) "Martin 1" else "Martin 2",
+                                onValueChange = {}, readOnly = true,
+                                label = { Text("Transmission mode") },
+                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = menuExpanded) },
+                                modifier = Modifier.menuAnchor().fillMaxWidth(),
                             )
-                        } catch (_: Exception) {
-                            notFoundResponse()
+                            ExposedDropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                                DropdownMenuItem(text = { Text("Martin 1") }, onClick = { mode = 44; menuExpanded = false })
+                                DropdownMenuItem(text = { Text("Martin 2") }, onClick = { mode = 40; menuExpanded = false })
+                            }
+                        }
+                        Button(
+                            onClick = {
+                                val source = image ?: return@Button
+                                val selectedMode = mode
+                                busy = true; error = null
+                                scope.launch {
+                                    runCatching {
+                                        val data = withContext(Dispatchers.Default) { NativeSstvCodec.encode(source, selectedMode) }
+                                        withContext(Dispatchers.IO) {
+                                            File(context.cacheDir, "sstv-" + System.currentTimeMillis() + ".wav").apply { writeBytes(data) }
+                                        }
+                                    }.onSuccess {
+                                        wavFile = it
+                                        status = "Encoded " + (if (selectedMode == 44) "Martin 1" else "Martin 2") + " WAV (" + it.length() / 1024 + " KB)."
+                                    }.onFailure { error = it.message ?: "Encoding failed." }
+                                    busy = false
+                                }
+                            },
+                            enabled = image != null && !busy,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Icon(Icons.Default.AudioFile, null); Text(" Encode to WAV") }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(
+                                onClick = {
+                                    val file = wavFile ?: return@OutlinedButton
+                                    stopPlayer()
+                                    player = MediaPlayer().apply {
+                                        setDataSource(file.absolutePath)
+                                        setOnCompletionListener { stopPlayer() }
+                                        prepare(); start()
+                                    }
+                                },
+                                enabled = wavFile != null && !busy,
+                            ) { Icon(Icons.Default.PlayArrow, null); Text(" Play") }
+                            OutlinedButton(onClick = { stopPlayer() }, enabled = player != null) {
+                                Icon(Icons.Default.Stop, null); Text(" Stop")
+                            }
+                            OutlinedButton(onClick = { saveWav.launch("erikraft-sstv.wav") }, enabled = wavFile != null && !busy) {
+                                Icon(Icons.Default.Download, null); Text(" Export")
+                            }
                         }
                     }
                 }
-                loadUrl(SSTV_BASE_URL)
             }
-        },
-        update = { existing -> if (webView !== existing) webView = existing },
-    )
-
-    BackHandler(enabled = true) {
-        val current = webView
-        if (current?.canGoBack() == true) current.goBack()
-        else navController.popBackStack()
-    }
-
-    DisposableEffect(webView) {
-        val activeWebView = webView
-        onDispose {
-            fileCallback?.onReceiveValue(null)
-            pendingPermission?.deny()
-            activeWebView?.apply {
-                stopLoading()
-                webChromeClient = null
-                webViewClient = WebViewClient()
-                destroy()
+            item {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Decoded image", style = MaterialTheme.typography.titleMedium)
+                        image?.let {
+                            Image(it.asImageBitmap(), "SSTV image", Modifier.fillMaxWidth().heightIn(max = 360.dp), contentScale = ContentScale.Fit)
+                        } ?: Text("No image selected.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        decodedMode?.let { Text("Detected mode: " + it, style = MaterialTheme.typography.labelLarge) }
+                    }
+                }
+            }
+            item {
+                Text(status, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                if (busy) Text("Processing locally…", color = MaterialTheme.colorScheme.primary)
             }
         }
     }
 }
-
-private fun mimeTypeFor(path: String): String {
-    val extension = path.substringAfterLast('.', "").lowercase()
-    return when (extension) {
-        "html" -> "text/html"
-        "js", "mjs" -> "text/javascript"
-        "css" -> "text/css"
-        "json" -> "application/json"
-        "svg" -> "image/svg+xml"
-        "png" -> "image/png"
-        "jpg", "jpeg" -> "image/jpeg"
-        "wav" -> "audio/wav"
-        "webm" -> "audio/webm"
-        "wasm" -> "application/wasm"
-        else -> URLConnection.guessContentTypeFromName(path) ?: "application/octet-stream"
-    }
-}
-
-private fun forbiddenResponse() = WebResourceResponse(
-    "text/plain",
-    "UTF-8",
-    403,
-    "Blocked",
-    emptyMap(),
-    ByteArrayInputStream("Network access is disabled in the offline SSTV module.".toByteArray()),
-)
-
-private fun notFoundResponse() = WebResourceResponse(
-    "text/plain",
-    "UTF-8",
-    404,
-    "Not Found",
-    emptyMap(),
-    ByteArrayInputStream(ByteArray(0)),
-)
