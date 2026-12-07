@@ -1,7 +1,10 @@
-# Site theme music asset
+# Site theme music assets
 
-Copy the supplied MP3 to this exact location:
+The site shares the two bundled app tracks:
 
-`docs/assets/audio/music_theme_erikraft_multi-tool.mp3`
+- Main theme: `docs/assets/audio/music_theme_main_erikraft_multi-tool.mp3`
+- Classic theme: `docs/assets/audio/music_theme_erikraft_multi-tool.mp3`
 
-The site displays an opt-in music control. It never starts on a first visit without an explicit click; after opting in, the site remembers the preference. Browsers may still require a click to resume audio on a later page load.
+The main theme is selected and enabled by default. The floating player loops the selected track on the home page, plugin documentation, and the self-XSS security page. Visitors can change the track or turn playback off; the selection is remembered in local storage.
+
+Browsers may block audible autoplay until the visitor interacts with the page. When that happens, the player remains enabled and offers a one-click resume control.
