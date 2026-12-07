@@ -89,10 +89,12 @@ internal object NativeSstvCodec {
             audio[i] = sum.toFloat() / channels / 32768f
         }
         fun peak(start: Int, length: Int, low: Double, high: Double): Double {
-            if (start < 0 || length < 16 || start + length > audio.size) return Double.NaN
+            if (start < 0 || length < 16 || start.toLong() + length > audio.size) return Double.NaN
             val first = max(1, (low * length / rate).roundToInt())
             val last = min((high * length / rate).roundToInt(), length / 2 - 1)
-            var best = Double.NaN; var bestPower = 0.0
+            if (first > last) return Double.NaN
+            val powers = DoubleArray(last - first + 1)
+            var bestIndex = 0
             for (bin in first..last) {
                 val hz = bin * rate.toDouble() / length
                 val coeff = 2 * cos(2 * PI * hz / rate)
@@ -103,9 +105,15 @@ internal object NativeSstvCodec {
                     q2 = q1; q1 = q0
                 }
                 val power = q1 * q1 + q2 * q2 - coeff * q1 * q2
-                if (power > bestPower) { bestPower = power; best = hz }
+                powers[bin - first] = power
+                if (power > powers[bestIndex]) bestIndex = bin - first
             }
-            return best
+            val center = powers[bestIndex]
+            val left = if (bestIndex > 0) powers[bestIndex - 1] else center
+            val right = if (bestIndex < powers.lastIndex) powers[bestIndex + 1] else center
+            val denominator = left - 2.0 * center + right
+            val correction = if (denominator != 0.0) (0.5 * (left - right) / denominator).coerceIn(-0.5, 0.5) else 0.0
+            return (first + bestIndex + correction) * rate.toDouble() / length
         }
         val probe = max(32, (rate * 0.01).roundToInt())
         val headerSize = (rate * 0.64).roundToInt()
