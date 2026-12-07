@@ -27,49 +27,34 @@ internal object NativeSstvCodec {
         val scaled = Bitmap.createScaledBitmap(bitmap, W, H, true)
         val pixels = IntArray(W * H)
         scaled.getPixels(pixels, 0, W, 0, 0, W, H)
-        val samples = ArrayList<Short>(RATE * 100)
-        var phase = 0.0
-        fun tone(hz: Double, seconds: Double) {
-            val count = (RATE * seconds).roundToInt().coerceAtLeast(1)
-            val step = 2 * PI * hz / RATE
-            repeat(count) {
-                samples.add((sin(phase) * .72 * Short.MAX_VALUE).roundToInt().toShort())
-                phase += step
-                if (phase >= 2 * PI) phase -= 2 * PI
-            }
-        }
-        tone(1900.0, .3); tone(1200.0, .01); tone(1900.0, .3); tone(1200.0, .03)
+        val writer = ToneWriter(RATE)
+        writer.tone(1900.0, .3); writer.tone(1200.0, .01)
+        writer.tone(1900.0, .3); writer.tone(1200.0, .03)
         var parity = 0
         for (bit in 0..6) {
             val value = (vis shr bit) and 1
             parity = parity xor value
-            tone(if (value == 1) 1100.0 else 1300.0, .03)
+            writer.tone(if (value == 1) 1100.0 else 1300.0, .03)
         }
-        tone(if (parity == 1) 1100.0 else 1300.0, .03); tone(1200.0, .03)
+        writer.tone(if (parity == 1) 1100.0 else 1300.0, .03)
+        writer.tone(1200.0, .03)
         for (y in 0 until H) {
-            tone(1200.0, .004862); tone(1500.0, .000572)
+            writer.tone(1200.0, .004862); writer.tone(1500.0, .000572)
             for (channel in intArrayOf(1, 2, 0)) {
                 for (x in 0 until W) {
-                    val c = pixels[y * W + x]
-                    val v = when (channel) { 0 -> Color.red(c); 1 -> Color.green(c); else -> Color.blue(c) }
-                    tone(1500.0 + v / 255.0 * 800.0, mode.pixel)
+                    val color = pixels[y * W + x]
+                    val value = when (channel) { 0 -> Color.red(color); 1 -> Color.green(color); else -> Color.blue(color) }
+                    writer.tone(1500.0 + value / 255.0 * 800.0, mode.pixel)
                 }
-                tone(1500.0, .000572)
+                writer.tone(1500.0, .000572)
             }
         }
-        scaled.recycle()
-        val dataSize = samples.size * 2
-        val header = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN)
-        header.put("RIFF".toByteArray()); header.putInt(36 + dataSize); header.put("WAVE".toByteArray())
-        header.put("fmt ".toByteArray()); header.putInt(16); header.putShort(1); header.putShort(1)
-        header.putInt(RATE); header.putInt(RATE * 2); header.putShort(2); header.putShort(16)
-        header.put("data".toByteArray()); header.putInt(dataSize)
-        val pcm = ByteBuffer.allocate(dataSize).order(ByteOrder.LITTLE_ENDIAN)
-        samples.forEach { pcm.putShort(it) }
-        return ByteArrayOutputStream(44 + dataSize).apply { write(header.array()); write(pcm.array()) }.toByteArray()
+        if (scaled !== bitmap) scaled.recycle()
+        return writer.toWav()
     }
 
     fun decode(bytes: ByteArray): Pair<Bitmap, String> {
+        require(bytes.size <= 50 * 1024 * 1024) { "WAV file exceeds the 50 MB offline decoding limit." }
         require(bytes.size >= 44 && String(bytes, 0, 4, Charsets.US_ASCII) == "RIFF" && String(bytes, 8, 4, Charsets.US_ASCII) == "WAVE") { "Choose a PCM WAV file." }
         val b = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
         var p = 12; var fmt = 0; var channels = 0; var rate = 0; var bits = 0; var dataAt = -1; var dataSize = 0
@@ -150,7 +135,7 @@ internal object NativeSstvCodec {
         for (y in 0 until H) {
             val lineStart = imageStart + (y * mode.line * rate).roundToInt()
             for (ch in 0..2) for (x in 0 until W) {
-                val center = lineStart + ((chanOffsets[ch] + (x + .5) * mode.pixel) * rate).roundToInt()
+                val center = lineStart + ( (chanOffsets[ch] + x * mode.pixel) * rate).roundToInt()
                 val start = center - window / 2
                 val hz = peak(start, window, 1400.0, 2400.0)
                 channelsOut[ch][x] = if (hz.isFinite()) ((hz - 1500) / 3.1372549).roundToInt().coerceIn(0, 255) else 0
@@ -159,4 +144,42 @@ internal object NativeSstvCodec {
         }
         return Bitmap.createBitmap(pixels, W, H, Bitmap.Config.ARGB_8888) to mode.name
     }
+    private class ToneWriter(private val rate: Int) {
+        private var samples = ShortArray(rate * 4)
+        private var size = 0
+        private var phase = 0.0
+
+        fun tone(frequency: Double, seconds: Double) {
+            val count = (rate * seconds).roundToInt().coerceAtLeast(1)
+            val needed = size + count
+            if (needed > samples.size) {
+                var capacity = samples.size
+                while (capacity < needed) capacity = (capacity * 2).coerceAtMost(rate * 180)
+                require(capacity >= needed) { "SSTV transmission exceeds the supported duration." }
+                samples = samples.copyOf(capacity)
+            }
+            val increment = 2.0 * PI * frequency / rate
+            repeat(count) {
+                samples[size++] = (sin(phase) * .72 * Short.MAX_VALUE).roundToInt().toShort()
+                phase += increment
+                if (phase >= 2.0 * PI) phase -= 2.0 * PI
+            }
+        }
+
+        fun toWav(): ByteArray {
+            val dataSize = size * 2
+            val header = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN)
+            header.put("RIFF".toByteArray()); header.putInt(36 + dataSize); header.put("WAVE".toByteArray())
+            header.put("fmt ".toByteArray()); header.putInt(16); header.putShort(1); header.putShort(1)
+            header.putInt(rate); header.putInt(rate * 2); header.putShort(2); header.putShort(16)
+            header.put("data".toByteArray()); header.putInt(dataSize)
+            val pcm = ByteBuffer.allocate(dataSize).order(ByteOrder.LITTLE_ENDIAN)
+            for (index in 0 until size) pcm.putShort(samples[index])
+            return ByteArrayOutputStream(44 + dataSize).apply {
+                write(header.array())
+                write(pcm.array())
+            }.toByteArray()
+        }
+    }
+
 }
