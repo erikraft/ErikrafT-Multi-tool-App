@@ -83,6 +83,13 @@ fun OtherScreen(navController: NavController, spamViewModel: SpamViewModel) {
 
     val itemBounds = remember { mutableStateMapOf<String, Rect>() }
     val sectionHeaderCenters = remember { mutableStateMapOf<String, Offset>() }
+    LaunchedEffect(searchQuery) {
+        if (searchQuery.isNotBlank()) {
+            itemBounds.clear()
+            sectionHeaderCenters.clear()
+            draggingItem = null
+        }
+    }
 
     val functionsMenuViewType by spamViewModel.functionsMenuViewType.collectAsState()
     val functionsTileSize by spamViewModel.functionsTileSize.collectAsState()
