@@ -5,7 +5,16 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$ROOT/.." && pwd)"
-JDK="${JDK_HOME:-/home/erikraft/.cache/opencode-tools/jdk21}"
+# Prefer an explicit JDK_HOME; otherwise derive it from javac on PATH (CI keeps
+# the toolchain there); the bundled path is only a local convenience fallback.
+JDK="${JDK_HOME:-}"
+if [[ -z "${JDK}" ]]; then
+  if command -v javac >/dev/null 2>&1; then
+    JDK="$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")"
+  else
+    JDK="/home/erikraft/.cache/opencode-tools/jdk21"
+  fi
+fi
 VERSION="3.2"
 ARCH="$(dpkg --print-architecture)"
 BUILD="$ROOT/build"

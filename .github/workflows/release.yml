@@ -192,7 +192,49 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Create GitHub release with signed APK and AAB
+      - name: Install Linux desktop packaging tools
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+
+      - name: Build Linux desktop .deb
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          chmod +x desktop/build.sh
+          JDK_HOME="${JAVA_HOME}" ./desktop/build.sh
+
+          DEB="$(ls -1 desktop/dist/erikraft-multitool_*.deb | head -n1)"
+          if [[ ! -s "${DEB}" ]]; then
+            echo "Missing or empty desktop package: ${DEB}" >&2
+            exit 1
+          fi
+
+          cp "${DEB}" ErikrafT-Multi-tool-desktop.deb
+          if [[ "${{ steps.meta.outputs.is_tag }}" == "true" ]]; then
+            cp "${DEB}" "ErikrafT-Multi-tool-${{ steps.meta.outputs.tag_name }}-desktop.deb"
+          fi
+
+          sha256sum ErikrafT-Multi-tool-desktop.deb
+          dpkg-deb --info ErikrafT-Multi-tool-desktop.deb | sed -n '1,12p'
+
+      - name: Upload Linux desktop .deb artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ErikrafT-Multi-tool-desktop-deb
+          path: |
+            ErikrafT-Multi-tool-desktop.deb
+            ErikrafT-Multi-tool-*-desktop.deb
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Create GitHub release with signed APK, AAB and .deb
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
@@ -201,6 +243,7 @@ jobs:
           files: |
             ErikrafT-Multi-tool-${{ steps.meta.outputs.tag_name }}.apk
             ErikrafT-Multi-tool-${{ steps.meta.outputs.tag_name }}.aab
+            ErikrafT-Multi-tool-${{ steps.meta.outputs.tag_name }}-desktop.deb
 
       - name: Remove temporary signing keystore
         if: always()
