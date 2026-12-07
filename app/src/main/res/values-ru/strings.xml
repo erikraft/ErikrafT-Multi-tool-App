@@ -1393,6 +1393,9 @@
     <string name="backup_restore_import_success">Резервная копия подготовлена (файлов: %1$d). Закройте и снова откройте приложение, чтобы применить восстановленные данные.</string>
     <string name="backup_restore_close_app">Закрыть приложение</string>
     <string name="settings_music_theme">Тематическая музыка приложения</string>
-    <string name="settings_music_theme_summary">Воспроизводить тему в цикле, пока приложение открыто. По умолчанию выключено.</string>
-    <string name="music_theme_missing_asset">Добавьте music_theme_erikraft_multi-tool.mp3 в app/src/main/assets/, чтобы включить музыку.</string>
+    <string name="settings_music_theme_summary">Воспроизводить выбранную тему в цикле, пока приложение открыто. Основная тема включена по умолчанию.</string>
+    <string name="settings_music_theme_track">Музыкальная тема</string>
+    <string name="settings_music_theme_track_main">Основная тема</string>
+    <string name="settings_music_theme_track_classic">Классическая тема</string>
+    <string name="music_theme_missing_asset">Убедитесь, что выбранный MP3-файл находится в app/src/main/assets/.</string>
 </resources>

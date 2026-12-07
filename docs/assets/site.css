@@ -524,17 +524,19 @@ h2 { font-size: clamp(36px, 5vw, 62px); line-height: 1.04; letter-spacing: -.045
 }
 
 
-/* Optional ErikrafT theme music control */
-.music-theme-toggle {
+/* ErikrafT theme music controls */
+.music-theme-controls {
   position: fixed;
   z-index: 1000;
   right: max(18px, env(safe-area-inset-right));
   bottom: max(18px, env(safe-area-inset-bottom));
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
+}
+.music-theme-toggle,
+.music-theme-track {
   min-height: 48px;
-  padding: 0 17px;
   border: 1px solid rgba(139, 113, 98, .28);
   border-radius: 999px;
   background: color-mix(in srgb, var(--surface, #fff8f3) 90%, transparent);
@@ -542,10 +544,16 @@ h2 { font-size: clamp(36px, 5vw, 62px); line-height: 1.04; letter-spacing: -.045
   box-shadow: 0 10px 32px rgba(28, 20, 13, .18);
   backdrop-filter: blur(18px) saturate(1.25);
   -webkit-backdrop-filter: blur(18px) saturate(1.25);
-  cursor: pointer;
   font: inherit;
   font-size: 12px;
   font-weight: 800;
+}
+.music-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 17px;
+  cursor: pointer;
   transition: transform .2s ease, background .2s ease, color .2s ease;
 }
 .music-theme-toggle:hover { transform: translateY(-2px); }
@@ -555,10 +563,27 @@ h2 { font-size: clamp(36px, 5vw, 62px); line-height: 1.04; letter-spacing: -.045
   color: var(--on-primary, #241000);
 }
 .music-theme-toggle .material-symbols-rounded { font-size: 20px; }
-.music-theme-toggle:focus-visible { outline: 3px solid var(--primary, #ff8a00); outline-offset: 3px; }
+.music-theme-toggle:focus-visible,
+.music-theme-track:focus-visible {
+  outline: 3px solid var(--primary, #ff8a00);
+  outline-offset: 3px;
+}
 .music-theme-toggle[data-state="missing"] { border-color: #b42318; }
+.music-theme-track {
+  max-width: min(42vw, 180px);
+  padding: 0 12px;
+  cursor: pointer;
+}
 @media (max-width: 640px) {
-  .music-theme-toggle { right: 12px; bottom: 12px; min-height: 44px; padding-inline: 14px; }
+  .music-theme-controls {
+    right: 12px;
+    bottom: 12px;
+    gap: 6px;
+  }
+  .music-theme-toggle,
+  .music-theme-track { min-height: 44px; }
+  .music-theme-toggle { padding-inline: 12px; }
+  .music-theme-track { max-width: 42vw; padding-inline: 9px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .music-theme-toggle { transition: none; }

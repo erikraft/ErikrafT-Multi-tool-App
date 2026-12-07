@@ -153,8 +153,11 @@
     <string name="backup_restore_import_success">Backup preparado (%1$d arquivos). Feche e abra o aplicativo novamente para aplicar os dados restaurados.</string>
     <string name="backup_restore_close_app">Fechar aplicativo agora</string>
     <string name="settings_music_theme">Música tema do app</string>
-    <string name="settings_music_theme_summary">Toca a música tema em loop enquanto o aplicativo estiver aberto. Desativada por padrão.</string>
-    <string name="music_theme_missing_asset">Adicione music_theme_erikraft_multi-tool.mp3 em app/src/main/assets/ para habilitar a música tema.</string>
+    <string name="settings_music_theme_summary">Toca a faixa selecionada em loop enquanto o app estiver aberto. A música tema principal vem habilitada por padrão.</string>
+    <string name="settings_music_theme_track">Faixa da música tema</string>
+    <string name="settings_music_theme_track_main">Tema principal</string>
+    <string name="settings_music_theme_track_classic">Tema clássico</string>
+    <string name="music_theme_missing_asset">Verifique se o arquivo MP3 selecionado existe em app/src/main/assets/.</string>
 
     <string name="perm_onboarding_title">Configuração de permissões</string>
     <string name="perm_onboarding_catalog_title">Permissões e integração inicial</string>
