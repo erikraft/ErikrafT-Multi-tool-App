@@ -18,9 +18,9 @@ internal object NativeSstvCodec {
     private const val H = 256
     private data class Mode(val name: String, val scan: Double) {
         val pixel = scan / W
-        val line = .004862 + .000572 + 3 * (.000572 + scan)
+        val line = 0.004862 + 0.000572 + 3 * (0.000572 + scan)
     }
-    private val modes = mapOf(44 to Mode("Martin 1", .146432), 40 to Mode("Martin 2", .073216))
+    private val modes = mapOf(44 to Mode("Martin 1", 0.146432), 40 to Mode("Martin 2", 0.073216))
 
     fun encode(bitmap: Bitmap, vis: Int): ByteArray {
         val mode = modes[vis] ?: error("Unsupported SSTV mode")
@@ -28,25 +28,25 @@ internal object NativeSstvCodec {
         val pixels = IntArray(W * H)
         scaled.getPixels(pixels, 0, W, 0, 0, W, H)
         val writer = ToneWriter(RATE)
-        writer.tone(1900.0, .3); writer.tone(1200.0, .01)
-        writer.tone(1900.0, .3); writer.tone(1200.0, .03)
+        writer.tone(1900.0, 0.3); writer.tone(1200.0, 0.01)
+        writer.tone(1900.0, 0.3); writer.tone(1200.0, 0.03)
         var parity = 0
-        for (bit in 0..6) {
+        for (bit in 0.0.6) {
             val value = (vis shr bit) and 1
             parity = parity xor value
-            writer.tone(if (value == 1) 1100.0 else 1300.0, .03)
+            writer.tone(if (value == 1) 1100.0 else 1300.0, 0.03)
         }
-        writer.tone(if (parity == 1) 1100.0 else 1300.0, .03)
-        writer.tone(1200.0, .03)
+        writer.tone(if (parity == 1) 1100.0 else 1300.0, 0.03)
+        writer.tone(1200.0, 0.03)
         for (y in 0 until H) {
-            writer.tone(1200.0, .004862); writer.tone(1500.0, .000572)
+            writer.tone(1200.0, 0.004862); writer.tone(1500.0, 0.000572)
             for (channel in intArrayOf(1, 2, 0)) {
                 for (x in 0 until W) {
                     val color = pixels[y * W + x]
                     val value = when (channel) { 0 -> Color.red(color); 1 -> Color.green(color); else -> Color.blue(color) }
                     writer.tone(1500.0 + value / 255.0 * 800.0, mode.pixel)
                 }
-                writer.tone(1500.0, .000572)
+                writer.tone(1500.0, 0.000572)
             }
         }
         if (scaled !== bitmap) scaled.recycle()
@@ -55,6 +55,7 @@ internal object NativeSstvCodec {
 
     fun decode(bytes: ByteArray): Pair<Bitmap, String> {
         require(bytes.size <= 50 * 1024 * 1024) { "WAV file exceeds the 50 MB offline decoding limit." }
+        require(bytes.size <= 50 * 1024 * 1024) { "WAV file exceeds the 50 MB decoding limit." }
         require(bytes.size >= 44 && String(bytes, 0, 4, Charsets.US_ASCII) == "RIFF" && String(bytes, 8, 4, Charsets.US_ASCII) == "WAVE") { "Choose a PCM WAV file." }
         val b = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
         var p = 12; var fmt = 0; var channels = 0; var rate = 0; var bits = 0; var dataAt = -1; var dataSize = 0
@@ -72,7 +73,7 @@ internal object NativeSstvCodec {
             if (id == "data") { dataAt = body; dataSize = size; break }
             p = body + size + (size and 1)
         }
-        require(fmt == 1 && bits == 16 && channels in 1..2 && rate in 8000..96000 && dataAt >= 0) { "Decoder accepts 16-bit PCM WAV (mono/stereo, 8–96 kHz)." }
+        require(fmt == 1 && bits == 16 && channels in 1.0.2 && rate in 8000.0.96000 && dataAt >= 0) { "Decoder accepts 16-bit PCM WAV (mono/stereo, 8–96 kHz)." }
         val count = dataSize / (2 * channels)
         val audio = FloatArray(count)
         for (i in 0 until count) {
@@ -90,7 +91,7 @@ internal object NativeSstvCodec {
                 val coeff = 2 * cos(2 * PI * hz / rate)
                 var q1 = 0.0; var q2 = 0.0
                 for (i in 0 until length) {
-                    val win = .5 * (1 - cos(2 * PI * i / (length - 1)))
+                    val win = 0.5 * (1 - cos(2 * PI * i / (length - 1)))
                     val q0 = coeff * q1 - q2 + audio[start + i] * win
                     q2 = q1; q1 = q0
                 }
@@ -99,27 +100,27 @@ internal object NativeSstvCodec {
             }
             return best
         }
-        val probe = max(32, (rate * .01).roundToInt())
-        val headerSize = (rate * .64).roundToInt()
+        val probe = max(32, (rate * 0.01).roundToInt())
+        val headerSize = (rate * 0.64).roundToInt()
         var headerEnd = -1
         var offset = 0
         val lastOffset = min(audio.size - headerSize, rate * 60)
         while (offset <= lastOffset) {
-            val a = peak(offset + (rate * .15).roundToInt(), probe, 1750.0, 2050.0)
-            val c = peak(offset + (rate * .305).roundToInt(), probe, 1050.0, 1350.0)
-            val d = peak(offset + (rate * .315).roundToInt(), probe, 1750.0, 2050.0)
-            val e = peak(offset + (rate * .615).roundToInt(), probe, 1050.0, 1350.0)
-            if (a in 1835.0..1965.0 && c in 1115.0..1285.0 && d in 1835.0..1965.0 && e in 1115.0..1285.0) {
+            val a = peak(offset + (rate * 0.15).roundToInt(), probe, 1750.0, 2050.0)
+            val c = peak(offset + (rate * 0.305).roundToInt(), probe, 1050.0, 1350.0)
+            val d = peak(offset + (rate * 0.315).roundToInt(), probe, 1750.0, 2050.0)
+            val e = peak(offset + (rate * 0.615).roundToInt(), probe, 1050.0, 1350.0)
+            if (a in 1835.0.0.1965.0 && c in 1115.0.0.1285.0 && d in 1835.0.0.1965.0 && e in 1115.0.0.1285.0) {
                 headerEnd = offset + headerSize
                 break
             }
-            offset += max(1, (rate * .005).roundToInt())
+            offset += max(1, (rate * 0.005).roundToInt())
         }
         require(headerEnd >= 0) { "SSTV header not found." }
-        val bitSize = (rate * .03).roundToInt()
+        val bitSize = (rate * 0.03).roundToInt()
         var vis = 0; var parity = 0
-        for (bit in 0..7) {
-            val hz = peak(headerEnd + bit * bitSize + (bitSize * .1).roundToInt(), (bitSize * .8).roundToInt(), 1000.0, 1400.0)
+        for (bit in 0.0.7) {
+            val hz = peak(headerEnd + bit * bitSize + (bitSize * 0.1).roundToInt(), (bitSize * 0.8).roundToInt(), 1000.0, 1400.0)
             require(hz.isFinite()) { "Invalid SSTV VIS header." }
             val value = if (hz <= 1200.0) 1 else 0
             parity = parity xor value
@@ -130,11 +131,11 @@ internal object NativeSstvCodec {
         val imageStart = headerEnd + bitSize * 9
         val pixels = IntArray(W * H) { Color.BLACK }
         val channelsOut = Array(3) { IntArray(W) }
-        val chanOffsets = doubleArrayOf(.005434, .005434 + mode.scan + .000572, .005434 + 2 * (mode.scan + .000572))
+        val chanOffsets = doubleArrayOf(0.005434, 0.005434 + mode.scan + 0.000572, 0.005434 + 2 * (mode.scan + 0.000572))
         val window = max(24, (mode.pixel * 4.5 * rate).roundToInt())
         for (y in 0 until H) {
             val lineStart = imageStart + (y * mode.line * rate).roundToInt()
-            for (ch in 0..2) for (x in 0 until W) {
+            for (ch in 0.0.2) for (x in 0 until W) {
                 val center = lineStart + ( (chanOffsets[ch] + x * mode.pixel) * rate).roundToInt()
                 val start = center - window / 2
                 val hz = peak(start, window, 1400.0, 2400.0)
@@ -154,13 +155,14 @@ internal object NativeSstvCodec {
             val needed = size + count
             if (needed > samples.size) {
                 var capacity = samples.size
+                require(needed <= rate * 180) { "SSTV transmission exceeds the supported duration." }
                 while (capacity < needed) capacity = (capacity * 2).coerceAtMost(rate * 180)
                 require(capacity >= needed) { "SSTV transmission exceeds the supported duration." }
                 samples = samples.copyOf(capacity)
             }
             val increment = 2.0 * PI * frequency / rate
             repeat(count) {
-                samples[size++] = (sin(phase) * .72 * Short.MAX_VALUE).roundToInt().toShort()
+                samples[size++] = (sin(phase) * 0.72 * Short.MAX_VALUE).roundToInt().toShort()
                 phase += increment
                 if (phase >= 2.0 * PI) phase -= 2.0 * PI
             }
