@@ -46,7 +46,10 @@ class AppPermissionCatalogTest {
     @Test
     fun versionWindowsNeverOverlapOnTheSamePermission() {
         for (sdk in 26..36) {
+            // The selected-media group intentionally repeats the full media permissions: a
+            // partial-access request must offer images/video together with the selected tier.
             val permissions = AppPermissionCatalog.runtimeGroupsAt(sdk)
+                .filterNot { it.id == "media_selected" }
                 .flatMap { it.permissions }
             assertEquals(
                 "Duplicate runtime permission on API $sdk",
@@ -54,6 +57,15 @@ class AppPermissionCatalogTest {
                 permissions.distinct().size,
             )
         }
+    }
+
+    @Test
+    fun selectedMediaRequestsFullAndPartialAccessAndCountsPartialAsGranted() {
+        val group = AppPermissionCatalog.groups.first { it.id == "media_selected" }
+        assertTrue(Manifest.permission.READ_MEDIA_IMAGES in group.permissions)
+        assertTrue(Manifest.permission.READ_MEDIA_VIDEO in group.permissions)
+        assertTrue(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED in group.permissions)
+        assertTrue("Selected-only access must count as enabled", group.grantedWhenAnyPermission)
     }
 
     @Test

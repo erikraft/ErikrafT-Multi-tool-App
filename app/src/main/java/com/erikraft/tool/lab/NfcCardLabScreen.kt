@@ -142,7 +142,7 @@ fun NfcCardLabScreen(navController: NavController, nfcViewModel: NfcViewModel) {
             if (cards.isNotEmpty()) {
                 item {
                     OutlinedButton(onClick = { confirmClearAll = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Apagar todos os cartões (${cards.size})")
+                        Text(stringResource(R.string.lab_remove_all, cards.size))
                     }
                 }
             }
@@ -246,10 +246,12 @@ fun NfcCardLabScreen(navController: NavController, nfcViewModel: NfcViewModel) {
     if (confirmClearAll) {
         AlertDialog(
             onDismissRequest = { confirmClearAll = false },
-            title = { Text("Apagar todos os cartões?") },
-            text = { Text("Todos os cartões salvos no laboratório serão removidos e a emulação ativa será desativada. Essa ação não pode ser desfeita.") },
+            title = { Text(stringResource(R.string.lab_remove_all_title)) },
+            text = { Text(stringResource(R.string.lab_remove_all_confirm)) },
             confirmButton = {
-                TextButton(onClick = { CardLabStore.clearAll(context); refresh(); confirmClearAll = false }) { Text("Apagar tudo") }
+                TextButton(onClick = { CardLabStore.clearAll(context); refresh(); confirmClearAll = false }) {
+                    Text(stringResource(R.string.lab_remove_all_action))
+                }
             },
             dismissButton = { TextButton(onClick = { confirmClearAll = false }) { Text(stringResource(R.string.lab_cancel)) } },
         )

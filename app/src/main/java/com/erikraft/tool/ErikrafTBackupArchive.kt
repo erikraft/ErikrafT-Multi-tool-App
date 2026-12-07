@@ -46,7 +46,6 @@ internal object ErikrafTBackupArchive {
     val restoreProcessState: StateFlow<RestoreProcessState> = _restoreProcessState.asStateFlow()
     private val legacyDataDirectories = listOf("files", "databases", "shared_prefs", "no_backup")
     private val dataDirectories = legacyDataDirectories + "app_dolphy_plugins"
-
     data class BackupSummary(val fileCount: Int, val totalBytes: Long)
 
     private data class BackupFile(
@@ -64,6 +63,14 @@ internal object ErikrafTBackupArchive {
         if (segments.size < 2 || segments.any { it.isBlank() || it == "." || it == ".." }) return false
         return segments.first() in dataDirectories
     }
+
+    /**
+     * Data roots a manifest carries. Older archives never contained the plugin directory,
+     * so restoring one must not replace the plugins installed on this device.
+     */
+    private fun rootsForManifest(manifest: JSONObject): List<String> =
+        if (manifest.optBoolean("includes_plugin_storage", false)) dataDirectories
+        else legacyDataDirectories
 
     fun createBackup(context: Context, destination: Uri): BackupSummary {
         if (_restoreProcessState.value.isRunning || _restoreProcessState.value.restartRequired) {
@@ -235,13 +242,14 @@ internal object ErikrafTBackupArchive {
 
             val backupManifest = manifest ?: throw IOException("This file is not an ErikrafT backup.")
             validateManifest(context, backupManifest, extracted, totalBytes)
-            if (!backupManifest.optBoolean("includes_plugin_storage", false)) {
-                preservePluginsWhenMissing(context, stagedData, extracted.keys)
-            }
             stagedFileCount = extracted.size
 
+            // The journal lists exactly the roots the archive replaces: five for plugin
+            // backups (including intentionally empty ones), four for legacy archives, whose
+            // plugins stay untouched and are never copied into the staging area.
+            val restoreDirectories = rootsForManifest(backupManifest)
             val rootJournal = JSONArray()
-            dataDirectories.forEach { name ->
+            restoreDirectories.forEach { name ->
                 rootJournal.put(
                     JSONObject()
                         .put("name", name)
@@ -425,52 +433,6 @@ internal object ErikrafTBackupArchive {
         }
 
         return result
-    }
-
-    /**
-     * Backups created before plugin storage was added do not contain app_dolphy_plugins/.
-     * Preserve the currently installed plugins when restoring one of those older archives.
-     */
-    private fun preservePluginsWhenMissing(
-        context: Context,
-        stagedData: File,
-        archivedPaths: Set<String>,
-    ) {
-        if (archivedPaths.any { it.startsWith("app_dolphy_plugins/") }) return
-        val sourceRoot = File(context.dataDir, "app_dolphy_plugins")
-        if (!sourceRoot.exists()) return
-        if (!sourceRoot.isDirectory) throw IOException("Plugin storage is not a directory.")
-
-        val canonicalRoot = sourceRoot.canonicalFile
-        val targetRoot = File(stagedData, "app_dolphy_plugins")
-        var copiedBytes = 0L
-        var copiedFiles = 0
-        sourceRoot.walkTopDown().forEach { source ->
-            val canonicalSource = source.canonicalFile
-            if (source != sourceRoot && !canonicalSource.path.startsWith(canonicalRoot.path + File.separator)) {
-                throw IOException("Plugin storage contains an unsafe file path.")
-            }
-            if (source == sourceRoot) return@forEach
-            val relative = source.relativeTo(sourceRoot).invariantSeparatorsPath
-            val target = File(targetRoot, relative)
-            if (source.isDirectory) {
-                if (!target.exists() && !target.mkdirs()) {
-                    throw IOException("Could not preserve existing plugin storage.")
-                }
-            } else if (source.isFile) {
-                copiedFiles += 1
-                copiedBytes += source.length()
-                if (copiedFiles > MAX_ENTRIES || source.length() > MAX_FILE_BYTES || copiedBytes > MAX_TOTAL_BYTES) {
-                    throw IOException("Existing plugin storage exceeds the supported backup limits.")
-                }
-                target.parentFile?.let { if (!it.exists() && !it.mkdirs()) throw IOException("Could not preserve existing plugin storage.") }
-                source.inputStream().use { input ->
-                    target.outputStream().use { output -> input.copyTo(output) }
-                }
-            } else {
-                throw IOException("Plugin storage contains an unsupported filesystem entry.")
-            }
-        }
     }
 
     private fun validateManifest(

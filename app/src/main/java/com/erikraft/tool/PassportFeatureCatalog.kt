@@ -12,6 +12,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
@@ -23,6 +25,7 @@ import com.erikraft.tool.plugin.PluginManager
  */
 @Composable
 internal fun PassportFeatureCatalog(navController: NavController?) {
+    val context = LocalContext.current
     val sections = functionDestinationSections()
     val installedPlugins by PluginManager.plugins.collectAsState()
 
@@ -46,17 +49,21 @@ internal fun PassportFeatureCatalog(navController: NavController?) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            "RECURSOS, FUNÇÕES E PLUGINS",
+            stringResource(R.string.passport_catalog_title),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.Bold,
         )
         Text(
-            "Catálogo completo das ferramentas disponíveis e dos plugins instalados.",
+            stringResource(R.string.passport_catalog_summary),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Text("Ferramentas principais", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text(
+            stringResource(R.string.passport_catalog_core),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+        )
         coreTools.forEach { (label, route) ->
             SettingsItem(onClick = { navController?.navigate(route) { launchSingleTop = true } }) {
                 Text(label, style = MaterialTheme.typography.bodyMedium)
@@ -69,12 +76,16 @@ internal fun PassportFeatureCatalog(navController: NavController?) {
                 Text(section, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 destinations.forEach { destination ->
                     SettingsItem(onClick = {
-                        navController?.navigate(destination.route) { launchSingleTop = true }
+                        navController?.let { openFunctionDestination(destination, it, context) }
                     }) {
                         Column(Modifier.weight(1f)) {
                             Text(destination.title, style = MaterialTheme.typography.bodyMedium)
                             if (destination.isPlugin) {
-                                Text("Plugin · ${destination.pluginId}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(
+                                    stringResource(R.string.passport_catalog_plugin_badge, destination.pluginId),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
                         }
                     }
@@ -82,9 +93,17 @@ internal fun PassportFeatureCatalog(navController: NavController?) {
             }
         }
 
-        Text("Plugins instalados (${installedPlugins.size})", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text(
+            stringResource(R.string.passport_catalog_plugins_count, installedPlugins.size),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+        )
         if (installedPlugins.isEmpty()) {
-            Text("Nenhum plugin instalado.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                stringResource(R.string.passport_catalog_plugins_empty),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         } else {
             installedPlugins.forEach { plugin ->
                 SettingsItem(onClick = { navController?.navigate("plugin_manager") { launchSingleTop = true } }) {
