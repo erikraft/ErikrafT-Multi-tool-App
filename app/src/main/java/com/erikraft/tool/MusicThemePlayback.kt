@@ -20,15 +20,25 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 
-private const val MUSIC_THEME_ASSET = "music_theme_erikraft_multi-tool.mp3"
+internal object MusicThemeTrack {
+    const val MAIN = "main"
+    const val CLASSIC = "classic"
+
+    fun assetName(track: String): String = when (track) {
+        CLASSIC -> "music_theme_erikraft_multi-tool.mp3"
+        else -> "music_theme_main_erikraft_multi-tool.mp3"
+    }
+}
+
 private const val MUSIC_THEME_MAX_BYTES = 128L * 1024L * 1024L
 
 @Composable
-fun MusicThemePlayback(enabled: Boolean) {
+fun MusicThemePlayback(enabled: Boolean, track: String) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val trackAsset = MusicThemeTrack.assetName(track)
 
-    DisposableEffect(context, lifecycleOwner, enabled) {
+    DisposableEffect(context, lifecycleOwner, enabled, track) {
         if (!enabled) {
             onDispose { }
         } else {
@@ -64,7 +74,7 @@ fun MusicThemePlayback(enabled: Boolean) {
                 try {
                     val outputFile = File.createTempFile("erikraft-theme-", ".mp3", context.cacheDir)
                     copiedFile = outputFile
-                    context.assets.open(MUSIC_THEME_ASSET).use { input ->
+                    context.assets.open(trackAsset).use { input ->
                         FileOutputStream(outputFile).use { output ->
                             val buffer = ByteArray(8192)
                             var totalBytes = 0L
