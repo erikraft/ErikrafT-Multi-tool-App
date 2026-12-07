@@ -44,7 +44,8 @@ internal object ErikrafTBackupArchive {
     private val restoreStateLock = Any()
     private val _restoreProcessState = MutableStateFlow(RestoreProcessState())
     val restoreProcessState: StateFlow<RestoreProcessState> = _restoreProcessState.asStateFlow()
-    private val dataDirectories = listOf("files", "databases", "shared_prefs", "no_backup", "app_dolphy_plugins")
+    private val legacyDataDirectories = listOf("files", "databases", "shared_prefs", "no_backup")
+    private val dataDirectories = legacyDataDirectories + "app_dolphy_plugins"
 
     data class BackupSummary(val fileCount: Int, val totalBytes: Long)
 
@@ -301,7 +302,7 @@ internal object ErikrafTBackupArchive {
 
         val roots = journal.optJSONArray("roots")
             ?: throw IOException("The pending restore journal is missing its root list.")
-        if (roots.length() != dataDirectories.size) {
+        if (roots.length() !in legacyDataDirectories.size..dataDirectories.size) {
             throw IOException("The pending restore journal does not list all app data roots.")
         }
         val states = linkedMapOf<String, Boolean>()
@@ -321,13 +322,15 @@ internal object ErikrafTBackupArchive {
                 throw IOException("The pending restore journal contains duplicate roots.")
             }
         }
-        if (states.keys != dataDirectories.toSet()) {
-            throw IOException("The pending restore journal is incomplete.")
+        val journalDirectories = when (states.keys) {
+            legacyDataDirectories.toSet() -> legacyDataDirectories
+            dataDirectories.toSet() -> dataDirectories
+            else -> throw IOException("The pending restore journal is incomplete.")
         }
 
         val stagedData = File(transactionRoot, "new")
         val previousData = File(transactionRoot, "previous")
-        dataDirectories.forEach { name ->
+        journalDirectories.forEach { name ->
             completeStagedRoot(
                 current = File(context.dataDir, name),
                 staged = File(stagedData, name),
@@ -335,7 +338,7 @@ internal object ErikrafTBackupArchive {
                 hadCurrent = states.getValue(name),
             )
         }
-        if (dataDirectories.any { !File(context.dataDir, it).isDirectory }) {
+        if (journalDirectories.any { !File(context.dataDir, it).isDirectory }) {
             throw IOException("The restore did not install all app data roots.")
         }
 
@@ -437,6 +440,8 @@ internal object ErikrafTBackupArchive {
 
         val canonicalRoot = sourceRoot.canonicalFile
         val targetRoot = File(stagedData, "app_dolphy_plugins")
+        var copiedBytes = 0L
+        var copiedFiles = 0
         sourceRoot.walkTopDown().forEach { source ->
             val canonicalSource = source.canonicalFile
             if (source != sourceRoot && !canonicalSource.path.startsWith(canonicalRoot.path + File.separator)) {
@@ -450,6 +455,11 @@ internal object ErikrafTBackupArchive {
                     throw IOException("Could not preserve existing plugin storage.")
                 }
             } else if (source.isFile) {
+                copiedFiles += 1
+                copiedBytes += source.length()
+                if (copiedFiles > MAX_ENTRIES || source.length() > MAX_FILE_BYTES || copiedBytes > MAX_TOTAL_BYTES) {
+                    throw IOException("Existing plugin storage exceeds the supported backup limits.")
+                }
                 target.parentFile?.let { if (!it.exists() && !it.mkdirs()) throw IOException("Could not preserve existing plugin storage.") }
                 source.inputStream().use { input ->
                     target.outputStream().use { output -> input.copyTo(output) }
