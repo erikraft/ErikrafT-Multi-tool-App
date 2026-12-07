@@ -1,5 +1,11 @@
 package com.erikraft.tool.vulnerabilities
 
+import android.bluetooth.BluetoothAdapter
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.nfc.NfcAdapter
 import android.os.Build
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -48,6 +54,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavController
 import com.erikraft.tool.BlurHeaderBox
 import com.erikraft.tool.MaterialCard
@@ -83,11 +93,34 @@ fun VulnerabilitiesScreen(navController: NavController) {
         if (logLines.size > 200) logLines.removeAt(0)
     }
 
-    val nfc = remember { DeviceCompatChecker.nfc(context) }
-    val bluetooth = remember { DeviceCompatChecker.bluetooth(context) }
-    val wifiDirect = remember { DeviceCompatChecker.wifiDirect(context) }
-    val beam = remember { DeviceCompatChecker.androidBeam(context) }
-    val quickShare = remember { DeviceCompatChecker.quickShare(context) }
+    var compat by remember { mutableStateOf(currentCompat(context)) }
+    val nfc = compat.nfc
+    val bluetooth = compat.bluetooth
+    val wifiDirect = compat.wifiDirect
+    val beam = compat.beam
+    val quickShare = compat.quickShare
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) compat = currentCompat(context)
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    DisposableEffect(context) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(ctx: Context?, intent: Intent?) {
+                compat = currentCompat(context)
+            }
+        }
+        val filter = IntentFilter().apply {
+            addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
+            addAction(NfcAdapter.ACTION_ADAPTER_STATE_CHANGED)
+        }
+        ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        onDispose { runCatching { context.unregisterReceiver(receiver) } }
+    }
 
     LaunchedEffect(Unit) {
         log("Scanner de vulnerabilidades iniciado.")
@@ -204,17 +237,14 @@ fun VulnerabilitiesScreen(navController: NavController) {
                             ),
                         ) { Text("Desarmar") }
                         Button(
-                            onClick = {
-                                scope.launch {
-                                    log("Sonda de alcance NFC executada (sem hardware real conectado).")
-                                }
-                            },
+                            onClick = {},
+                            enabled = false,
                             modifier = Modifier.weight(1f),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = NeonCyan.copy(alpha = 0.16f),
                                 contentColor = NeonCyan,
                             ),
-                        ) { Text("Sondar") }
+                        ) { Text("Sondar NFC (indisponível)") }
                     }
                 }
             }
@@ -435,3 +465,19 @@ private fun CompatActionButton(
         ) { Text(unsupportedLabel, fontWeight = FontWeight.Bold) }
     }
 }
+
+private data class CompatSnapshot(
+    val nfc: CompatStatus,
+    val bluetooth: CompatStatus,
+    val wifiDirect: CompatStatus,
+    val beam: CompatStatus,
+    val quickShare: CompatStatus,
+)
+
+private fun currentCompat(context: Context): CompatSnapshot = CompatSnapshot(
+    nfc = DeviceCompatChecker.nfc(context),
+    bluetooth = DeviceCompatChecker.bluetooth(context),
+    wifiDirect = DeviceCompatChecker.wifiDirect(context),
+    beam = DeviceCompatChecker.androidBeam(context),
+    quickShare = DeviceCompatChecker.quickShare(context),
+)

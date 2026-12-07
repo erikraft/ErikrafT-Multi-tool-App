@@ -47,6 +47,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimeInput
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,15 +60,21 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.erikraft.tool.BlurHeaderBox
 import com.erikraft.tool.MaterialCard
+import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 
 private val NeonGreen = Color(0xFF39FF14)
@@ -81,11 +89,38 @@ private val timeFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:m
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SmartPlugScreen(navController: NavController) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val viewModel: SmartPlugViewModel = viewModel()
     val state by viewModel.state.collectAsState()
     var editorTarget by remember { mutableStateOf<PlugSchedule?>(null) }
     var showEditor by remember { mutableStateOf(false) }
+    var now by remember { mutableStateOf(ZonedDateTime.now()) }
     val accent = MaterialTheme.colorScheme.primary
+
+    // Advance the "now" reference across schedule boundaries so a past event is never shown.
+    LaunchedEffect(Unit) {
+        while (true) {
+            val untilNextMinute = 60_000L - (System.currentTimeMillis() % 60_000L)
+            delay(untilNextMinute.coerceAtLeast(250L))
+            now = ZonedDateTime.now()
+        }
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                // Recovery path independent of schedule edits: re-arm after a revoked
+                // exact-alarm grant or after the process was restarted.
+                SmartPlugScheduler.reschedule(context)
+                now = ZonedDateTime.now()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    val nextSchedule = state.nextScheduleAt(now)
 
     BlurHeaderBox(
         title = "Tomada Inteligente",
@@ -131,7 +166,7 @@ fun SmartPlugScreen(navController: NavController) {
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        state.nextSchedule?.let { next ->
+                        nextSchedule?.let { next ->
                             Text(
                                 "Próximo: ${next.timeLabel} · ${if (next.turnOn) "ligar" else "desligar"} · ${next.days.weekdayLabel()}",
                                 style = MaterialTheme.typography.labelMedium,
@@ -166,7 +201,7 @@ fun SmartPlugScreen(navController: NavController) {
                 items(state.schedules, key = { it.id }) { schedule ->
                     ScheduleCard(
                         schedule = schedule,
-                        isNext = schedule.id == state.nextSchedule?.id,
+                        isNext = schedule.id == nextSchedule?.id,
                         accent = accent,
                         onEnabledChange = { viewModel.setScheduleEnabled(schedule.id, it) },
                         onEdit = {

@@ -1889,18 +1889,29 @@
     <string name="script_studio_too_large">Script exceeds the 100,000-character limit.</string>
     <string name="script_studio_character_limit">%1$d / 100,000 characters</string>
 
-    <string name="perm_onboarding_storage_write_title">Gravação em Downloads (Android 9 ou anterior)</string>
-    <string name="perm_onboarding_storage_write_why">Permite salvar downloads em chunks e Zip Bombs diretamente na pasta pública Downloads em versões antigas do Android.</string>
-    <string name="perm_onboarding_alarms_title">Alarmes exatos</string>
-    <string name="perm_onboarding_alarms_why">Permite que a Tomada Inteligente ligue ou desligue exatamente no horário agendado e envie a notificação correspondente.</string>
+    <string name="perm_onboarding_storage_write_title">Downloads write access (Android 9 or earlier)</string>
+    <string name="perm_onboarding_storage_write_why">Lets chunked downloads and Zip Bombs be saved directly to the public Downloads folder on older Android versions.</string>
+    <string name="perm_onboarding_alarms_title">Exact alarms</string>
+    <string name="perm_onboarding_alarms_why">Lets the Smart Plug turn on or off exactly at the scheduled time and post the matching notification.</string>
 
-    <string name="smart_plug_notification_channel">Status da Tomada Inteligente</string>
-    <string name="smart_plug_notification_channel_desc">Avisos quando a tomada muda de estado manualmente ou por agendamento.</string>
-    <string name="smart_plug_notification_on">Tomada ligada</string>
-    <string name="smart_plug_notification_off">Tomada desligada</string>
-    <string name="smart_plug_notification_schedule">Alteração aplicada pelo agendamento.</string>
-    <string name="smart_plug_notification_manual">Alteração aplicada manualmente.</string>
+    <string name="smart_plug_notification_channel">Smart Plug status</string>
+    <string name="smart_plug_notification_channel_desc">Alerts when the plug changes state manually or by schedule.</string>
+    <string name="smart_plug_notification_on">Plug turned on</string>
+    <string name="smart_plug_notification_off">Plug turned off</string>
+    <string name="smart_plug_notification_schedule">Change applied by the schedule.</string>
+    <string name="smart_plug_notification_manual">Change applied manually.</string>
 
     <string name="vuln_quickshare_subject">Dolphy Quick Share probe</string>
-    <string name="vuln_quickshare_chooser">Enviar via Quick Share</string>
+    <string name="vuln_quickshare_chooser">Send via Quick Share</string>
+
+    <string name="catalog_smart_plug_title">Smart Plug</string>
+    <string name="catalog_smart_plug_desc">Turns a simulated plug on and off with weekly schedules, a neon indicator and notifications.</string>
+    <string name="catalog_zipbomb_title">Zip Bomb</string>
+    <string name="catalog_zipbomb_desc">Generates ZIP archives with controlled expansion (100 MB up to 1 YB) in Downloads/Documents.</string>
+    <string name="catalog_vuln_title">Vulnerabilities</string>
+    <string name="catalog_vuln_desc">Android Beam, Quick Share and hardware compatibility probing with a live log.</string>
+    <string name="catalog_beam_title">Android Beam</string>
+    <string name="catalog_beam_desc">CVE-2019-2114: arms an NDEF Beam on Android 9 or earlier devices with NFC.</string>
+    <string name="catalog_quickshare_title">Quick Share</string>
+    <string name="catalog_quickshare_desc">CVE-2024-10668 / CVE-2024-38272: probes Nearby/Quick Share channels and logs every target.</string>
 </resources>

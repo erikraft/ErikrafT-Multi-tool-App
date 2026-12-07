@@ -120,11 +120,11 @@ fun functionDestinationSections(): List<Pair<String, List<FunctionDestination>>>
             FunctionDestination(Icons.Default.SettingsEthernet, stringResource(R.string.ethernet_std_title), stringResource(R.string.catalog_ethernet_std_desc), "other/ethernet_standards", OtherSections.OTHER),
             FunctionDestination(Icons.Default.Cable, stringResource(R.string.ethdos_title), stringResource(R.string.catalog_ethdos_desc), "other/ethernet_dos", OtherSections.OTHER),
             FunctionDestination(Icons.Default.Speed, stringResource(R.string.http_stress_title), stringResource(R.string.catalog_http_stress_desc), "other/http_stress", OtherSections.OTHER),
-            FunctionDestination(Icons.Default.PowerSettingsNew, "Tomada Inteligente", "Liga/desliga uma tomada simulada com agendamentos semanais, indicador neon e notificações.", "other/smart_plug", OtherSections.OTHER),
-            FunctionDestination(Icons.Default.Archive, "Zip Bomb", "Gera arquivos ZIP de expansão controlada (100 MB a 1 YB) em Downloads/Documents.", "other/zipbomb", OtherSections.OTHER),
-            FunctionDestination(Icons.Default.BugReport, "Vulnerabilidades", "Android Beam, Quick Share e sondagem de compatibilidade de hardware com log em tempo real.", "other/vulnerabilities", OtherSections.OTHER),
-            FunctionDestination(Icons.Default.Nfc, "Android Beam", "CVE-2019-2114: arma um NDEF Beam em aparelhos Android 9 ou anterior com NFC.", "other/android_beam", OtherSections.OTHER),
-            FunctionDestination(Icons.Default.Share, "Quick Share", "CVE-2024-10668 / CVE-2024-38272: sonda canais Nearby/Quick Share e registra cada alvo.", "other/quickshare", OtherSections.OTHER),
+            FunctionDestination(Icons.Default.PowerSettingsNew, stringResource(R.string.catalog_smart_plug_title), stringResource(R.string.catalog_smart_plug_desc), "other/smart_plug", OtherSections.OTHER),
+            FunctionDestination(Icons.Default.Archive, stringResource(R.string.catalog_zipbomb_title), stringResource(R.string.catalog_zipbomb_desc), "other/zipbomb", OtherSections.OTHER),
+            FunctionDestination(Icons.Default.BugReport, stringResource(R.string.catalog_vuln_title), stringResource(R.string.catalog_vuln_desc), "other/vulnerabilities", OtherSections.OTHER),
+            FunctionDestination(Icons.Default.Nfc, stringResource(R.string.catalog_beam_title), stringResource(R.string.catalog_beam_desc), "other/android_beam", OtherSections.OTHER),
+            FunctionDestination(Icons.Default.Share, stringResource(R.string.catalog_quickshare_title), stringResource(R.string.catalog_quickshare_desc), "other/quickshare", OtherSections.OTHER),
             FunctionDestination(Icons.Default.Security, stringResource(R.string.perm_onboarding_catalog_title), stringResource(R.string.perm_onboarding_catalog_desc), "other/permissions_onboarding", OtherSections.OTHER),
         ) + plugins(OtherSections.OTHER)
 

@@ -62,7 +62,8 @@ object NfcBeamManager {
 
     /**
      * [NfcAdapter.setNdefPushMessage] is deprecated and absent from recent SDK stubs, so the
-     * call is resolved reflectively. It only ever succeeds on Android 9 or earlier.
+     * call is resolved reflectively. The platform signature takes a vararg of Activities
+     * (`Activity[]`); it only ever succeeds on Android 9 or earlier.
      */
     @Suppress("DEPRECATION")
     private fun pushNdefMessage(adapter: NfcAdapter, message: NdefMessage?, activity: Activity) {
@@ -70,9 +71,9 @@ object NfcBeamManager {
             "setNdefPushMessage",
             NdefMessage::class.java,
             Activity::class.java,
-            IntArray::class.java,
+            Array<Activity>::class.java,
         )
-        method.invoke(adapter, message, activity, intArrayOf())
+        method.invoke(adapter, message, activity, emptyArray<Activity>())
     }
 }
 

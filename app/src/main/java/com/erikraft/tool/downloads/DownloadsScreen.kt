@@ -77,6 +77,7 @@ fun DownloadsScreen(navController: NavController) {
     var magnet by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
     var isBusy by remember { mutableStateOf(false) }
+    var pendingChunkUrl by remember { mutableStateOf<String?>(null) }
 
     fun persistDownloadIds() {
         prefs.edit().putStringSet("ids", downloadIds.map(Long::toString).toSet()).apply()
@@ -143,11 +144,8 @@ fun DownloadsScreen(navController: NavController) {
         }
     }
 
-    fun startHttpDownload() {
-        val validUrl = runCatching { DownloadInputValidator.httpUrl(link) }
-            .onFailure { message = it.localizedMessage ?: "URL inválida." }
-            .getOrNull() ?: return
-        runCatching { ChunkedDownloadManager.start(context, validUrl) }
+    fun startChunkDownload(url: String) {
+        runCatching { ChunkedDownloadManager.start(context, url) }
             .onSuccess {
                 link = ""
                 message = "Download em chunks iniciado. Acompanhe na Progress Grid abaixo."
@@ -155,6 +153,34 @@ fun DownloadsScreen(navController: NavController) {
             .onFailure {
                 message = it.localizedMessage ?: "Não foi possível iniciar o download em chunks."
             }
+    }
+
+    val chunkStoragePermissionLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            val url = pendingChunkUrl
+            pendingChunkUrl = null
+            if (url == null) return@rememberLauncherForActivityResult
+            if (granted) {
+                startChunkDownload(url)
+            } else {
+                message = "Sem acesso a arquivos: conceda a permissão de armazenamento " +
+                    "(WRITE_EXTERNAL_STORAGE) nas configurações do app para salvar em Downloads no Android 9 ou anterior."
+            }
+        }
+
+    fun startHttpDownload() {
+        val validUrl = runCatching { DownloadInputValidator.httpUrl(link) }
+            .onFailure { message = it.localizedMessage ?: "URL inválida." }
+            .getOrNull() ?: return
+        val legacyStorageNeeded = android.os.Build.VERSION.SDK_INT <= android.os.Build.VERSION_CODES.P &&
+            ContextCompat.checkSelfPermission(context, android.Manifest.permission.WRITE_EXTERNAL_STORAGE) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (legacyStorageNeeded) {
+            pendingChunkUrl = validUrl
+            chunkStoragePermissionLauncher.launch(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            return
+        }
+        startChunkDownload(validUrl)
     }
 
     fun startClassicHttpDownload() {
