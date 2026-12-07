@@ -54,7 +54,6 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.ByteArrayOutputStream
 
-private const val MAX_WAV_BYTES = 50 * 1024 * 1024
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -84,9 +83,10 @@ fun SstvScreen(navController: NavController) {
                     require(bounds.outWidth > 0 && bounds.outHeight > 0) { "Invalid image." }
                     val options = BitmapFactory.Options().apply {
                         inSampleSize = 1
-                        while (bounds.outWidth / (inSampleSize * 2) >= 320 &&
-                            bounds.outHeight / (inSampleSize * 2) >= 256
-                        ) inSampleSize *= 2
+                        while (maxOf(
+                            bounds.outWidth / (inSampleSize * 2),
+                            bounds.outHeight / (inSampleSize * 2)
+                        ) > 640) inSampleSize *= 2
                     }
                     resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
                         ?: error("Could not decode image.")
