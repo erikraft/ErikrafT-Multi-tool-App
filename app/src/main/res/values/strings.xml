@@ -1062,6 +1062,7 @@
     <string name="plugin_manager_card_body">One textual .dolphyplugin or .erikraftplugin file: custom screens, Bluetooth, Wi-Fi, NFC, IR, USB, Root, Shizuku, Shell, and direct Android API access.</string>
     <string name="plugin_manager_pick_file">Choose file</string>
     <string name="plugin_manager_about">Learn more</string>
+    <string name="other_search_hint">Search tools and plugins</string>
     <string name="plugin_manager_installed">Installed</string>
     <string name="plugin_manager_empty">No plugins yet. Choose a .dolphyplugin or .erikraftplugin file above.</string>
     <string name="plugin_manager_installed_toast">Plugin %1$s installed</string>
