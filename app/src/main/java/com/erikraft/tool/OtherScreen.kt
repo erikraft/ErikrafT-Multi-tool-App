@@ -20,6 +20,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
@@ -102,6 +104,7 @@ fun OtherScreen(navController: NavController, spamViewModel: SpamViewModel) {
 
     fun handleDragMovement() {
         val dragged = draggingItem ?: return
+        if (searchQuery.isNotBlank()) return
         val pointerCenter = dragPointer
 
         var closestItemKey: String? = null
@@ -198,6 +201,10 @@ fun OtherScreen(navController: NavController, spamViewModel: SpamViewModel) {
 
     fun finishDrag() {
         val dragged = draggingItem ?: return
+        if (searchQuery.isNotBlank()) {
+            draggingItem = null
+            return
+        }
         for ((secName, list) in currentSections) {
             val idx = list.indexOfFirst { it.route == dragged.route }
             if (idx >= 0) {
