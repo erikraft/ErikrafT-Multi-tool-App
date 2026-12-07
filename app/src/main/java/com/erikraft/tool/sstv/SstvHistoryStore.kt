@@ -81,10 +81,6 @@ internal object SstvHistoryStore {
             )
         }
         temporary.writeText(array.toString(), Charsets.UTF_8)
-        if (file.exists() && !file.delete()) {
-            temporary.delete()
-            throw IOException("Could not replace SSTV history.")
-        }
         if (!temporary.renameTo(file)) {
             temporary.delete()
             throw IOException("Could not persist SSTV history.")
