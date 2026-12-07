@@ -117,19 +117,34 @@ internal object NativeSstvCodec {
         }
         val probe = max(32, (rate * 0.01).roundToInt())
         val headerSize = (rate * 0.64).roundToInt()
+        fun headerMatches(candidate: Int, broad: Boolean): Boolean {
+            val a = peak(candidate + (rate * 0.15).roundToInt(), probe, 1750.0, 2050.0)
+            val c = peak(candidate + (rate * 0.305).roundToInt(), probe, 1050.0, 1350.0)
+            val d = peak(candidate + (rate * 0.315).roundToInt(), probe, 1750.0, 2050.0)
+            val e = peak(candidate + (rate * 0.615).roundToInt(), probe, 1050.0, 1350.0)
+            return if (broad) {
+                a in 1780.0..2020.0 && c in 1080.0..1320.0 && d in 1780.0..2020.0 && e in 1080.0..1320.0
+            } else {
+                a in 1835.0..1965.0 && c in 1115.0..1285.0 && d in 1835.0..1965.0 && e in 1115.0..1285.0
+            }
+        }
         var headerEnd = -1
         var offset = 0
         val lastOffset = min(audio.size - headerSize, rate * 60)
+        val coarseStep = max(1, (rate * 0.005).roundToInt())
         while (offset <= lastOffset) {
-            val a = peak(offset + (rate * 0.15).roundToInt(), probe, 1750.0, 2050.0)
-            val c = peak(offset + (rate * 0.305).roundToInt(), probe, 1050.0, 1350.0)
-            val d = peak(offset + (rate * 0.315).roundToInt(), probe, 1750.0, 2050.0)
-            val e = peak(offset + (rate * 0.615).roundToInt(), probe, 1050.0, 1350.0)
-            if (a in 1835.0..1965.0 && c in 1115.0..1285.0 && d in 1835.0..1965.0 && e in 1115.0..1285.0) {
-                headerEnd = offset + headerSize
-                break
+            if (headerMatches(offset, broad = true)) {
+                val refineStart = max(0, offset - coarseStep)
+                val refineEnd = min(lastOffset, offset + coarseStep)
+                for (candidate in refineStart..refineEnd) {
+                    if (headerMatches(candidate, broad = false)) {
+                        headerEnd = candidate + headerSize
+                        break
+                    }
+                }
+                if (headerEnd >= 0) break
             }
-            offset += max(1, (rate * 0.005).roundToInt())
+            offset += coarseStep
         }
         require(headerEnd >= 0) { "SSTV header not found." }
         val bitSize = (rate * 0.03).roundToInt()
@@ -144,10 +159,16 @@ internal object NativeSstvCodec {
         require(parity == 0) { "Invalid SSTV parity." }
         val mode = modes[vis] ?: error("Unsupported VIS code " + vis + ". Native decoder supports Martin 1 and Martin 2.")
         val imageStart = headerEnd + bitSize * 9
-        val pixels = IntArray(W * H) { Color.BLACK }
-        val channelsOut = Array(3) { IntArray(W) }
         val chanOffsets = doubleArrayOf(0.005434, 0.005434 + mode.scan + 0.000572, 0.005434 + 2 * (mode.scan + 0.000572))
         val window = max(24, (mode.pixel * 4.5 * rate).roundToInt())
+        val lastLineStart = imageStart.toLong() + ((H - 1) * mode.line * rate).roundToInt()
+        val lastPixelCenter = lastLineStart + ((chanOffsets[2] + (W - 1) * mode.pixel) * rate).roundToInt()
+        val requiredScanEnd = lastPixelCenter + (window + 1L) / 2L
+        require(requiredScanEnd <= audio.size.toLong()) {
+            "WAV recording is missing samples required for the complete SSTV image scan."
+        }
+        val pixels = IntArray(W * H) { Color.BLACK }
+        val channelsOut = Array(3) { IntArray(W) }
         for (y in 0 until H) {
             val lineStart = imageStart + (y * mode.line * rate).roundToInt()
             for (ch in 0..2) for (x in 0 until W) {
@@ -163,10 +184,13 @@ internal object NativeSstvCodec {
     private class ToneWriter(private val rate: Int) {
         private var samples = ShortArray(rate * 4)
         private var size = 0
+        private var elapsedSeconds = 0.0
         private var phase = 0.0
 
         fun tone(frequency: Double, seconds: Double) {
-            val count = (rate * seconds).roundToInt().coerceAtLeast(1)
+            elapsedSeconds += seconds
+            val endpoint = (elapsedSeconds * rate).roundToInt()
+            val count = (endpoint - size).coerceAtLeast(0)
             val needed = size + count
             if (needed > samples.size) {
                 var capacity = samples.size
