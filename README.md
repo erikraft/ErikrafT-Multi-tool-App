@@ -6,7 +6,7 @@ ErikrafT Multi-tool is an independent Android project built from the open-source
 
 The project takes inspiration from compact multi-tool ecosystems such as Flipper Zero, but it is **not a Flipper product** and is not affiliated with Flipper Devices. A phone does not become a universal radio, RFID reader, logic analyzer, or SDR through software alone. Every feature must report its real hardware, Android-version, permission, and privilege requirements.
 
-> **Project status:** version **2.9** (versionCode 29) contains the inherited Dolphy Android application, its existing tools, the on-device security laboratory (NFC Card Lab, MitM Lab and Web Injector), the offline utility modules (SSTV, terminal, downloads and script PDF studio) and the new PDF payload report generator. Reports are rendered by `reportlab` inside the app's bundled Python runtime through Chaquopy, with a dependency-free built-in writer as fallback. The broader laboratories in the roadmap remain proposals until their hardware backends and compatibility checks exist.
+> **Project status:** version **3.0** (versionCode 30) contains the inherited Dolphy Android application, its existing tools, the on-device security laboratory (NFC Card Lab, MitM Lab and Web Injector), the offline utility modules (SSTV, terminal, downloads and script PDF studio) and the new PDF payload report generator. Reports are rendered by `reportlab` inside the app's bundled Python runtime through Chaquopy, with a dependency-free built-in writer as fallback. Version 3.0 also adds the selectable, looping app theme music, enabled by default. The broader laboratories in the roadmap remain proposals until their hardware backends and compatibility checks exist.
 
 ## Product principles
 

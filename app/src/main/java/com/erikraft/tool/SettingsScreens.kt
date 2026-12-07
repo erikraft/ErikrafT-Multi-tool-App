@@ -749,7 +749,7 @@ fun SettingsScreen(spamViewModel: SpamViewModel, dolphyViewModel: DolphyViewMode
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, bottom = 12.dp)
+                            .padding(start = 14.dp, end = 14.dp, bottom = 12.dp)
                     ) {
                         OutlinedButton(
                             onClick = { musicTrackMenuExpanded = true },
