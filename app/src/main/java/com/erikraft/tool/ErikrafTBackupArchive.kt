@@ -233,6 +233,7 @@ internal object ErikrafTBackupArchive {
 
             val backupManifest = manifest ?: throw IOException("This file is not an ErikrafT backup.")
             validateManifest(context, backupManifest, extracted, totalBytes)
+            preservePluginsWhenMissing(context, stagedData, extracted.keys)
             stagedFileCount = extracted.size
 
             val rootJournal = JSONArray()
@@ -418,6 +419,45 @@ internal object ErikrafTBackupArchive {
         }
 
         return result
+    }
+
+    /**
+     * Backups created before plugin storage was added do not contain app_dolphy_plugins/.
+     * Preserve the currently installed plugins when restoring one of those older archives.
+     */
+    private fun preservePluginsWhenMissing(
+        context: Context,
+        stagedData: File,
+        archivedPaths: Set<String>,
+    ) {
+        if (archivedPaths.any { it.startsWith("app_dolphy_plugins/") }) return
+        val sourceRoot = File(context.dataDir, "app_dolphy_plugins")
+        if (!sourceRoot.exists()) return
+        if (!sourceRoot.isDirectory) throw IOException("Plugin storage is not a directory.")
+
+        val canonicalRoot = sourceRoot.canonicalFile
+        val targetRoot = File(stagedData, "app_dolphy_plugins")
+        sourceRoot.walkTopDown().forEach { source ->
+            val canonicalSource = source.canonicalFile
+            if (source != sourceRoot && !canonicalSource.path.startsWith(canonicalRoot.path + File.separator)) {
+                throw IOException("Plugin storage contains an unsafe file path.")
+            }
+            if (source == sourceRoot) return@forEach
+            val relative = source.relativeTo(sourceRoot).invariantSeparatorsPath
+            val target = File(targetRoot, relative)
+            if (source.isDirectory) {
+                if (!target.exists() && !target.mkdirs()) {
+                    throw IOException("Could not preserve existing plugin storage.")
+                }
+            } else if (source.isFile) {
+                target.parentFile?.let { if (!it.exists() && !it.mkdirs()) throw IOException("Could not preserve existing plugin storage.") }
+                source.inputStream().use { input ->
+                    target.outputStream().use { output -> input.copyTo(output) }
+                }
+            } else {
+                throw IOException("Plugin storage contains an unsupported filesystem entry.")
+            }
+        }
     }
 
     private fun validateManifest(
