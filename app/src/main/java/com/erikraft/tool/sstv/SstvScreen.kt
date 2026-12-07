@@ -28,7 +28,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -53,6 +52,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.ByteArrayOutputStream
+
+private const val MAX_WAV_BYTES = 50 * 1024 * 1024
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -70,28 +72,63 @@ fun SstvScreen(navController: NavController) {
     var error by remember { mutableStateOf<String?>(null) }
 
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) scope.launch {
-            runCatching {
-                withContext(Dispatchers.IO) {
-                    context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+        if (uri != null && !busy) scope.launch {
+            busy = true
+            error = null
+            try {
+                val loaded = withContext(Dispatchers.IO) {
+                    val resolver = context.contentResolver
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
                         ?: error("Could not read image.")
+                    require(bounds.outWidth > 0 && bounds.outHeight > 0) { "Invalid image." }
+                    val options = BitmapFactory.Options().apply {
+                        inSampleSize = 1
+                        while (bounds.outWidth / (inSampleSize * 2) >= 320 &&
+                            bounds.outHeight / (inSampleSize * 2) >= 256
+                        ) inSampleSize *= 2
+                    }
+                    resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+                        ?: error("Could not decode image.")
                 }
-            }.onSuccess { image = it; decodedMode = null; error = null; status = "Image ready." }
-                .onFailure { error = it.message ?: "Could not load image." }
+                image = loaded
+                decodedMode = null
+                status = "Image ready."
+            } catch (failure: Exception) {
+                error = failure.message ?: "Could not load image."
+            } finally {
+                busy = false
+            }
         }
     }
-    val audioPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) scope.launch {
+    val audioPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null && !busy) scope.launch {
             busy = true; error = null
-            runCatching {
+            try {
                 val bytes = withContext(Dispatchers.IO) {
-                    context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                        ?: error("Could not read WAV file.")
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        val output = ByteArrayOutputStream()
+                        val buffer = ByteArray(8192)
+                        var total = 0
+                        while (total <= MAX_WAV_BYTES) {
+                            val read = input.read(buffer, 0, minOf(buffer.size, MAX_WAV_BYTES + 1 - total))
+                            if (read < 0) break
+                            output.write(buffer, 0, read)
+                            total += read
+                        }
+                        require(total <= MAX_WAV_BYTES) { "WAV file exceeds the 50 MB offline decoding limit." }
+                        output.toByteArray()
+                    } ?: error("Could not read WAV file.")
                 }
-                withContext(Dispatchers.Default) { NativeSstvCodec.decode(bytes) }
-            }.onSuccess { image = it.first; decodedMode = it.second; status = "Decoded " + it.second + "." }
-                .onFailure { error = it.message ?: "Decode failed." }
-            busy = false
+                val decoded = withContext(Dispatchers.Default) { NativeSstvCodec.decode(bytes) }
+                image = decoded.first
+                decodedMode = decoded.second
+                status = "Decoded " + decoded.second + "."
+            } catch (failure: Exception) {
+                error = failure.message ?: "Decode failed."
+            } finally {
+                busy = false
+            }
         }
     }
     val saveWav = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/wav")) { uri ->
@@ -132,7 +169,7 @@ fun SstvScreen(navController: NavController) {
                             OutlinedButton(onClick = { imagePicker.launch("image/*") }, enabled = !busy) {
                                 Icon(Icons.Default.Image, null); Text(" Image")
                             }
-                            OutlinedButton(onClick = { audioPicker.launch("audio/wav") }, enabled = !busy) {
+                            OutlinedButton(onClick = { audioPicker.launch(arrayOf("audio/wav", "audio/x-wav")) }, enabled = !busy) {
                                 Icon(Icons.Default.AudioFile, null); Text(" Decode WAV")
                             }
                         }
@@ -159,16 +196,17 @@ fun SstvScreen(navController: NavController) {
                         Button(
                             onClick = {
                                 val source = image ?: return@Button
+                                val selectedMode = mode
                                 busy = true; error = null
                                 scope.launch {
                                     runCatching {
-                                        val data = withContext(Dispatchers.Default) { NativeSstvCodec.encode(source, mode) }
+                                        val data = withContext(Dispatchers.Default) { NativeSstvCodec.encode(source, selectedMode) }
                                         withContext(Dispatchers.IO) {
                                             File(context.cacheDir, "sstv-" + System.currentTimeMillis() + ".wav").apply { writeBytes(data) }
                                         }
                                     }.onSuccess {
                                         wavFile = it
-                                        status = "Encoded " + (if (mode == 44) "Martin 1" else "Martin 2") + " WAV (" + it.length() / 1024 + " KB)."
+                                        status = "Encoded " + (if (selectedMode == 44) "Martin 1" else "Martin 2") + " WAV (" + it.length() / 1024 + " KB)."
                                     }.onFailure { error = it.message ?: "Encoding failed." }
                                     busy = false
                                 }
