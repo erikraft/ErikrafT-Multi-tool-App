@@ -22,6 +22,8 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -48,6 +50,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.erikraft.tool.BlurHeaderBox
+import com.erikraft.tool.sstv.SstvHistoryStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -69,6 +72,9 @@ fun SstvScreen(navController: NavController) {
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Choose an image to encode or a PCM WAV file to decode.") }
     var error by remember { mutableStateOf<String?>(null) }
+    var history by remember { mutableStateOf(SstvHistoryStore.load(context)) }
+    var deleteHistoryId by remember { mutableStateOf<String?>(null) }
+    var confirmClearHistory by remember { mutableStateOf(false) }
 
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null && !busy) scope.launch {
@@ -124,6 +130,8 @@ fun SstvScreen(navController: NavController) {
                 image = decoded.first
                 decodedMode = decoded.second
                 status = "Decoded " + decoded.second + "."
+                SstvHistoryStore.add(context, "Decode", decoded.second, "WAV recebido")
+                history = SstvHistoryStore.load(context)
             } catch (failure: Exception) {
                 error = failure.message ?: "Decode failed."
             } finally {
@@ -206,7 +214,10 @@ fun SstvScreen(navController: NavController) {
                                         }
                                     }.onSuccess {
                                         wavFile = it
-                                        status = "Encoded " + (if (selectedMode == 44) "Martin 1" else "Martin 2") + " WAV (" + it.length() / 1024 + " KB)."
+                                        val modeLabel = if (selectedMode == 44) "Martin 1" else "Martin 2"
+                                        status = "Encoded " + modeLabel + " WAV (" + it.length() / 1024 + " KB)."
+                                        SstvHistoryStore.add(context, "Encode", modeLabel, "WAV ${it.length() / 1024} KB")
+                                        history = SstvHistoryStore.load(context)
                                     }.onFailure { error = it.message ?: "Encoding failed." }
                                     busy = false
                                 }
@@ -245,6 +256,31 @@ fun SstvScreen(navController: NavController) {
                             Image(it.asImageBitmap(), "SSTV image", Modifier.fillMaxWidth().heightIn(max = 360.dp), contentScale = ContentScale.Fit)
                         } ?: Text("No image selected.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                         decodedMode?.let { Text("Detected mode: " + it, style = MaterialTheme.typography.labelLarge) }
+                    }
+                }
+            }
+            if (history.isNotEmpty()) {
+                item {
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                Text("Histórico SSTV", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                                OutlinedButton(onClick = { confirmClearHistory = true }) {
+                                    Icon(Icons.Default.DeleteSweep, null); Text(" Limpar")
+                                }
+                            }
+                            history.forEach { entry ->
+                                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text("${entry.action} · ${entry.mode}", style = MaterialTheme.typography.bodyMedium)
+                                        Text(entry.details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(java.text.DateFormat.getDateTimeInstance().format(java.util.Date(entry.createdAtMillis)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    IconButton(onClick = { deleteHistoryId = entry.id }) { Icon(Icons.Default.Delete, contentDescription = "Remover do histórico") }
+                                }
+                                if (entry != history.last()) HorizontalDivider()
+                            }
+                        }
                     }
                 }
             }
