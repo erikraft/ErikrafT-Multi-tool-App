@@ -35,6 +35,10 @@ internal fun PassportFeatureCatalog(navController: NavController?) {
         "QR Tools" to "other/qr_tools",
         "NFC Tools" to "other/nfc_tools",
         "Infrared" to "other/ir_flipper_home",
+        "Plugin Manager" to "plugin_manager",
+        "Plugin Store" to "plugin_store",
+        "Plugin Security" to "plugin_security",
+        "Backup and Restore" to "backup_restore",
     )
 
     Column(
