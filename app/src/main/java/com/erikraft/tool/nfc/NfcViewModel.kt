@@ -54,14 +54,46 @@ class NfcViewModel(private val app: Application) : AndroidViewModel(app) {
 
     private var lastWriteForRetry: NdefMessage? = null
 
+    private val _historyDeleteError = MutableStateFlow<String?>(null)
+    val historyDeleteError: StateFlow<String?> = _historyDeleteError.asStateFlow()
+    private var historyDeleteRetry: (() -> Unit)? = null
+
     fun scanDetails(id: Long): Flow<NfcScanEntity?> = dao.observeById(id)
 
     fun deleteScan(id: Long) {
-        viewModelScope.launch(Dispatchers.IO) { dao.deleteById(id) }
+        deleteFromHistory { dao.deleteById(id) }
     }
 
     fun clearHistory() {
-        viewModelScope.launch(Dispatchers.IO) { dao.deleteAll() }
+        deleteFromHistory { dao.deleteAll() }
+    }
+
+    fun retryHistoryDelete() {
+        historyDeleteRetry?.invoke()
+    }
+
+    fun dismissHistoryDeleteError() {
+        _historyDeleteError.value = null
+        historyDeleteRetry = null
+    }
+
+    /**
+     * The history list is fed by the database, so a failed delete simply leaves the saved
+     * scans visible. The failure itself is surfaced to the history screen with a retry action.
+     */
+    private fun deleteFromHistory(operation: suspend () -> Unit) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                operation()
+                _historyDeleteError.value = null
+                historyDeleteRetry = null
+            } catch (failure: Exception) {
+                historyDeleteRetry = { deleteFromHistory(operation) }
+                _historyDeleteError.value = failure.message
+                    ?.takeIf { it.isNotBlank() }
+                    ?: app.getString(com.erikraft.tool.R.string.nfc_history_delete_error)
+            }
+        }
     }
 
     fun armErase() {

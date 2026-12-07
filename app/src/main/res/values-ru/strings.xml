@@ -450,6 +450,16 @@
     <string name="nfc_hex">HEX</string>
     <string name="nfc_hide_hex">Скрыть HEX</string>
     <string name="nfc_history">История</string>
+    <string name="nfc_history_count">%1$d прочтений сохранено</string>
+    <string name="nfc_history_clear">Очистить всё</string>
+    <string name="nfc_history_clear_confirm">Удалить все прочтения NFC из этой истории? Это действие нельзя отменить.</string>
+    <string name="nfc_history_delete">Удалить</string>
+    <string name="nfc_history_delete_confirm">Удалить это прочтение из истории?</string>
+    <string name="nfc_history_empty">В истории пока нет прочтений NFC.</string>
+    <string name="nfc_history_delete_error">Не удалось удалить запись из истории.</string>
+    <string name="nfc_history_retry">Повторить</string>
+    <string name="nfc_result_missing">Этого прочтения больше нет в истории.</string>
+    <string name="nfc_result_missing_action">К истории</string>
     <string name="nfc_info_title">Информация о метке</string>
     <string name="nfc_label_email">Email</string>
     <string name="nfc_label_email_subject">Тема (необязательно)</string>

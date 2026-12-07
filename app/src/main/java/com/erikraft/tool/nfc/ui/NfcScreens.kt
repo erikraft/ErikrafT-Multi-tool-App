@@ -77,6 +77,7 @@ import java.util.Locale
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -167,6 +168,7 @@ fun NfcWaitScreen(navController: NavController, viewModel: NfcViewModel) {
 fun NfcHistoryScreen(navController: NavController, viewModel: NfcViewModel) {
     val accent = MaterialTheme.colorScheme.primary
     val history by viewModel.history.collectAsState()
+    val deleteError by viewModel.historyDeleteError.collectAsState()
     var showClearConfirm by remember { mutableStateOf(false) }
     var deleteTarget by remember { mutableStateOf<NfcScanEntity?>(null) }
 
@@ -202,6 +204,36 @@ fun NfcHistoryScreen(navController: NavController, viewModel: NfcViewModel) {
                         Icon(Icons.Filled.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(stringResource(R.string.nfc_history_clear))
+                    }
+                }
+            }
+            deleteError?.let { message ->
+                item {
+                    Card(
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.errorContainer,
+                        ),
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Text(
+                                message,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                TextButton(onClick = { viewModel.retryHistoryDelete() }) {
+                                    Text(stringResource(R.string.nfc_history_retry))
+                                }
+                                TextButton(onClick = { viewModel.dismissHistoryDeleteError() }) {
+                                    Text(stringResource(R.string.cancel))
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -272,8 +304,12 @@ fun NfcResultScreen(navController: NavController, viewModel: NfcViewModel, scanI
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     val accent = MaterialTheme.colorScheme.primary
-    val scanFlow = remember(scanId) { viewModel.scanDetails(scanId) }
-    val scan by scanFlow.collectAsState(initial = null)
+    val scanState by remember(scanId) {
+        viewModel.scanDetails(scanId).map { stored ->
+            if (stored == null) NfcScanLookup.Missing else NfcScanLookup.Found(stored)
+        }
+    }.collectAsState(initial = NfcScanLookup.Loading)
+    val scan = (scanState as? NfcScanLookup.Found)?.scan
     var showHex by remember { mutableStateOf(false) }
     var showCopyDialog by remember { mutableStateOf(false) }
     var showSavedDialog by remember { mutableStateOf(false) }
@@ -286,14 +322,24 @@ fun NfcResultScreen(navController: NavController, viewModel: NfcViewModel, scanI
         accentColor = accent,
     ) { headerPadding ->
         if(scan == null) {
-            Text(
-                stringResource(R.string.nfc_loading),
-                color = MaterialTheme.colorScheme.onBackground,
+            val missing = scanState is NfcScanLookup.Missing
+            Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(top = headerPadding + 12.dp)
                     .padding(horizontal = 16.dp),
-            )
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    stringResource(if (missing) R.string.nfc_result_missing else R.string.nfc_loading),
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+                if (missing) {
+                    TextButton(onClick = { navController.navigate("other/nfc_history") }) {
+                        Text(stringResource(R.string.nfc_result_missing_action))
+                    }
+                }
+            }
             return@NfcHeaderScaffold
         }
         val link = extractFirstUrl(scan!!.ndefContent)
@@ -615,6 +661,12 @@ internal fun enableNfcForegroundDispatch(activity: Activity, enabled: Boolean) {
     runCatching {
         adapter.enableForegroundDispatch(activity, pending, filters, null)
     }
+}
+
+private sealed interface NfcScanLookup {
+    data object Loading : NfcScanLookup
+    data class Found(val scan: NfcScanEntity) : NfcScanLookup
+    data object Missing : NfcScanLookup
 }
 
 private fun extractFirstUrl(content: String?): String? {

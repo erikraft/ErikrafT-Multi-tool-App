@@ -365,6 +365,10 @@
     <string name="nfc_history_delete">Delete</string>
     <string name="nfc_history_delete_confirm">Delete this read from the history?</string>
     <string name="nfc_history_empty">No NFC reads in history yet.</string>
+    <string name="nfc_history_delete_error">Could not delete from the history.</string>
+    <string name="nfc_history_retry">Retry</string>
+    <string name="nfc_result_missing">This read is no longer in the history.</string>
+    <string name="nfc_result_missing_action">Back to history</string>
     <string name="nfc_info_title">Tag Information</string>
     <string name="nfc_apply_tag">Apply tag to phone</string>
     <string name="nfc_unavailable">NFC unavailable</string>
