@@ -1,5 +1,7 @@
 package com.erikraft.tool.vulnerabilities
 
+import android.annotation.SuppressLint
+import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.net.wifi.WifiManager
@@ -113,13 +115,21 @@ private fun describeWifi(context: Context): String = runCatching {
     "$ssid · $security"
 }.getOrDefault("unavailable")
 
+@SuppressLint("MissingPermission")
 private fun describeBluetooth(context: Context): String = runCatching {
     val manager = context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
     val adapter = manager.adapter ?: return "no adapter"
     val state = if (adapter.isEnabled) "enabled" else "disabled"
-    val bonded = runCatching { adapter.bondedDevices?.size ?: 0 }.getOrDefault(0)
-    "$state · $bonded bonded"
+    "$state · ${bondedDeviceCount(adapter)} bonded"
 }.getOrDefault("unavailable")
+
+@SuppressLint("MissingPermission")
+private fun bondedDeviceCount(adapter: BluetoothAdapter): Int =
+    try {
+        adapter.bondedDevices?.size ?: 0
+    } catch (error: SecurityException) {
+        0
+    }
 
 @Composable
 fun ProtocolAdvisoriesScreen(navController: NavController) {

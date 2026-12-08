@@ -111,6 +111,9 @@ private class BluetoothLinkController(context: Context) {
     }.getOrDefault(emptyList())
 
     @SuppressLint("MissingPermission")
+    fun nameOf(device: BluetoothDevice): String? = device.name
+
+    @SuppressLint("MissingPermission")
     fun connectedAddresses(): Set<String> = runCatching {
         buildSet {
             headset?.connectedDevices?.forEach { add(it.address) }
@@ -300,7 +303,7 @@ fun BluetoothLinkSwitcherScreen(navController: NavController) {
                                 Spacer(Modifier.width(8.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(
-                                        device.name ?: stringResource(R.string.link_unknown_device),
+                                        controller.nameOf(device) ?: stringResource(R.string.link_unknown_device),
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.SemiBold,
                                     )
@@ -322,8 +325,8 @@ fun BluetoothLinkSwitcherScreen(navController: NavController) {
                                         busyAddress = device.address
                                         scope.launch {
                                             val outcome = controller.connect(device)
-                                            log("${device.name ?: device.address}: ${outcome.summary}")
-                                            manualHfpDevice = if (outcome.manualHfp) device.name ?: device.address else null
+                                            log("${controller.nameOf(device) ?: device.address}: ${outcome.summary}")
+                                            manualHfpDevice = if (outcome.manualHfp) controller.nameOf(device) ?: device.address else null
                                             delay(1500)
                                             connected = controller.connectedAddresses()
                                             busyAddress = null
@@ -339,7 +342,7 @@ fun BluetoothLinkSwitcherScreen(navController: NavController) {
                                         busyAddress = device.address
                                         scope.launch {
                                             val result = controller.disconnect(device)
-                                            log("${device.name ?: device.address}: $result")
+                                            log("${controller.nameOf(device) ?: device.address}: $result")
                                             delay(1200)
                                             connected = controller.connectedAddresses()
                                             busyAddress = null
