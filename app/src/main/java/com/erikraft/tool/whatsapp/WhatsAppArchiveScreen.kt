@@ -65,7 +65,7 @@ fun WhatsAppArchiveScreen(navController: NavController) {
     val accent = MaterialTheme.colorScheme.primary
     var listenerEnabled by remember { mutableStateOf(isNotificationListenerEnabled(context)) }
     var allFiles by remember { mutableStateOf(hasAllFilesAccess()) }
-    var watcherRunning by remember { mutableStateOf(false) }
+    val watcherRunning by WhatsAppMediaWatcherService.running.collectAsState()
     var refreshTick by remember { mutableIntStateOf(0) }
 
     WhatsAppArchive.init(context)
@@ -94,7 +94,6 @@ fun WhatsAppArchiveScreen(navController: NavController) {
         }
         val intent = Intent(context, WhatsAppMediaWatcherService::class.java)
         ContextCompat.startForegroundService(context, intent)
-        watcherRunning = true
     }
 
     BlurHeaderBox(
@@ -125,14 +124,16 @@ fun WhatsAppArchiveScreen(navController: NavController) {
                             active = listenerEnabled,
                             accent = accent,
                         )
-                        StatusLine(
-                            label = stringResource(R.string.archive_storage_status),
-                            value = stringResource(
-                                if (allFiles) R.string.archive_status_on else R.string.archive_status_off,
-                            ),
-                            active = allFiles,
-                            accent = accent,
-                        )
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                            StatusLine(
+                                label = stringResource(R.string.archive_storage_status),
+                                value = stringResource(
+                                    if (allFiles) R.string.archive_status_on else R.string.archive_status_off,
+                                ),
+                                active = allFiles,
+                                accent = accent,
+                            )
+                        }
                         StatusLine(
                             label = stringResource(R.string.archive_watcher_status),
                             value = if (watcherRunning) {
@@ -151,13 +152,15 @@ fun WhatsAppArchiveScreen(navController: NavController) {
                             Spacer(Modifier.width(8.dp))
                             Text(stringResource(R.string.archive_grant_listener))
                         }
-                        OutlinedButton(
-                            onClick = { openAllFilesAccessSettings(context) },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Icon(Icons.Default.Folder, null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.archive_grant_storage))
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                            OutlinedButton(
+                                onClick = { openAllFilesAccessSettings(context) },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Icon(Icons.Default.Folder, null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(R.string.archive_grant_storage))
+                            }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
@@ -170,7 +173,6 @@ fun WhatsAppArchiveScreen(navController: NavController) {
                             OutlinedButton(
                                 onClick = {
                                     context.stopService(Intent(context, WhatsAppMediaWatcherService::class.java))
-                                    watcherRunning = false
                                 },
                                 modifier = Modifier.weight(1f),
                                 enabled = watcherRunning,

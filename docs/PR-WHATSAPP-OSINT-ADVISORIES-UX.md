@@ -12,9 +12,11 @@
 This PR lands five new modules and a pass over the Passport/Settings interface:
 
 - **Message Archive** (`whatsapp/`) — a `NotificationListenerService` captures WhatsApp
-  notification text, infers deletion from the notification lifecycle, and a foreground
-  `FileObserver` service copies new media into app-private storage before a
-  "delete for me" can remove it.
+  notification text and infers deletion from the notification lifecycle, using the chat's
+  notification key to tie a deletion notice to a specific record. A foreground `FileObserver`
+  service copies new media into app-private storage **best-effort**: capture is capped at
+  100 MiB per file and limited to the supported image/video/audio/document extensions, and a
+  file deleted before its `CLOSE_WRITE`/`MOVED_TO` event fires will not be captured.
 - **Text Render Lab** (`textlab/`) — builds pathological Unicode strings (ZWJ chains,
   stacked combining marks, bidi overrides, NUL separators, repeated variation selectors)
   locally, so a message renderer can be exercised on the device that owns it. Nothing is

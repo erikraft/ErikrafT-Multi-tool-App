@@ -75,7 +75,7 @@ internal fun PassportFeatureCatalog(
     }
 
     val coreTools = listOf(
-        CatalogEntry(stringResource(R.string.tool_bluetooth), "other/audio_scanner"),
+        CatalogEntry(stringResource(R.string.tool_bluetooth), "bluetooth"),
         CatalogEntry(stringResource(R.string.tool_sstv), "other/sstv"),
         CatalogEntry(stringResource(R.string.tool_terminal), "other/terminal"),
         CatalogEntry(stringResource(R.string.tool_downloads), "other/downloads"),

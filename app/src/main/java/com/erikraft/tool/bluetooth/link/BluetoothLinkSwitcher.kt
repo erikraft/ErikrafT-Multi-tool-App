@@ -9,9 +9,10 @@ import android.bluetooth.BluetoothHeadset
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
-import android.widget.Toast
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -60,18 +61,34 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+private data class ProfileOutcome(val message: String, val unsupported: Boolean)
+
+private data class LinkOutcome(val summary: String, val manualHfp: Boolean)
+
 private class BluetoothLinkController(context: Context) {
     private val appContext = context.applicationContext
     private val manager = appContext.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
     private val adapter: BluetoothAdapter? = manager?.adapter
     private var headset: BluetoothHeadset? = null
     private var a2dp: BluetoothA2dp? = null
+
+    @Volatile
+    private var released = false
+
+    /** Invoked when a profile proxy attaches or detaches, so the caller can refresh. */
+    var onProxyChanged: (() -> Unit)? = null
+
     private val listener = object : BluetoothProfile.ServiceListener {
         override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) {
+            if (released) {
+                runCatching { adapter?.closeProfileProxy(profile, proxy) }
+                return
+            }
             when (profile) {
                 BluetoothProfile.HEADSET -> headset = proxy as? BluetoothHeadset
                 BluetoothProfile.A2DP -> a2dp = proxy as? BluetoothA2dp
             }
+            onProxyChanged?.invoke()
         }
 
         override fun onServiceDisconnected(profile: Int) {
@@ -79,6 +96,7 @@ private class BluetoothLinkController(context: Context) {
                 BluetoothProfile.HEADSET -> headset = null
                 BluetoothProfile.A2DP -> a2dp = null
             }
+            onProxyChanged?.invoke()
         }
     }
 
@@ -94,41 +112,48 @@ private class BluetoothLinkController(context: Context) {
 
     @SuppressLint("MissingPermission")
     fun connectedAddresses(): Set<String> = runCatching {
-        val profiles = listOf(BluetoothProfile.HEADSET, BluetoothProfile.A2DP)
-        profiles.flatMap { profile -> manager?.getConnectedDevices(profile).orEmpty() }
-            .map { it.address }
-            .toSet()
+        buildSet {
+            headset?.connectedDevices?.forEach { add(it.address) }
+            a2dp?.connectedDevices?.forEach { add(it.address) }
+        }
     }.getOrDefault(emptySet())
 
     @SuppressLint("MissingPermission")
-    fun connect(device: BluetoothDevice): String {
-        if (device.bondState != BluetoothDevice.BOND_BONDED) return "Device is not bonded"
-        val results = mutableListOf<String>()
-        results += invokeProfile("HFP", headset, "connect", device)
-        results += invokeProfile("A2DP", a2dp, "connect", device)
-        return results.joinToString(" · ")
+    fun connect(device: BluetoothDevice): LinkOutcome {
+        if (device.bondState != BluetoothDevice.BOND_BONDED) return LinkOutcome("Device is not bonded", false)
+        val a2dpOutcome = invokeProfile("A2DP", a2dp, "connect", device)
+        val hfpOutcome = invokeProfile("HFP", headset, "connect", device)
+        return LinkOutcome(
+            summary = listOf(a2dpOutcome.message, hfpOutcome.message).joinToString(" · "),
+            manualHfp = hfpOutcome.unsupported,
+        )
     }
 
     @SuppressLint("MissingPermission")
     fun disconnect(device: BluetoothDevice): String {
         val results = mutableListOf<String>()
-        results += invokeProfile("HFP", headset, "disconnect", device)
-        results += invokeProfile("A2DP", a2dp, "disconnect", device)
+        results += invokeProfile("HFP", headset, "disconnect", device).message
+        results += invokeProfile("A2DP", a2dp, "disconnect", device).message
         return results.joinToString(" · ")
     }
 
-    private fun invokeProfile(label: String, proxy: BluetoothProfile?, method: String, device: BluetoothDevice): String {
-        if (proxy == null) return "$label proxy not ready"
+    private fun invokeProfile(label: String, proxy: BluetoothProfile?, method: String, device: BluetoothDevice): ProfileOutcome {
+        if (proxy == null) return ProfileOutcome("$label proxy not ready", false)
         return runCatching {
             val call = proxy.javaClass.getMethod(method, BluetoothDevice::class.java)
             val accepted = call.invoke(proxy, device) as? Boolean ?: false
-            if (accepted) "$label $method accepted" else "$label $method refused"
+            ProfileOutcome(if (accepted) "$label $method accepted" else "$label $method refused", false)
         }.getOrElse { error ->
-            "$label $method failed: ${error.cause?.javaClass?.simpleName ?: error.javaClass.simpleName}"
+            val cause = error.cause ?: error
+            val unsupported = cause is NoSuchMethodException || cause is SecurityException ||
+                cause is UnsupportedOperationException
+            ProfileOutcome("$label $method unavailable: ${cause.javaClass.simpleName}", unsupported)
         }
     }
 
     fun release() {
+        released = true
+        onProxyChanged = null
         runCatching { adapter?.closeProfileProxy(BluetoothProfile.HEADSET, headset) }
         runCatching { adapter?.closeProfileProxy(BluetoothProfile.A2DP, a2dp) }
         headset = null
@@ -138,7 +163,9 @@ private class BluetoothLinkController(context: Context) {
 
 /**
  * Lists bonded devices and asks the Bluetooth stack to move the HFP/A2DP links.
- * Android owns the hand-off: connecting the target drops the previous sink.
+ * Android owns the hand-off: connecting the target drops the previous sink. Where the
+ * platform refuses the HFP connect (for example Android 16), the row offers the system
+ * Bluetooth settings so the link can be made manually; A2DP is attempted independently.
  */
 @Composable
 fun BluetoothLinkSwitcherScreen(navController: NavController) {
@@ -150,6 +177,7 @@ fun BluetoothLinkSwitcherScreen(navController: NavController) {
     var devices by remember { mutableStateOf(emptyList<BluetoothDevice>()) }
     var connected by remember { mutableStateOf(emptySet<String>()) }
     var busyAddress by remember { mutableStateOf<String?>(null) }
+    var manualHfpDevice by remember { mutableStateOf<String?>(null) }
     val log = remember { mutableStateListOf<String>() }
 
     fun log(line: String) {
@@ -176,6 +204,7 @@ fun BluetoothLinkSwitcherScreen(navController: NavController) {
     }
 
     DisposableEffect(Unit) {
+        controller.onProxyChanged = { scope.launch { refresh() } }
         refresh()
         onDispose { controller.release() }
     }
@@ -226,6 +255,33 @@ fun BluetoothLinkSwitcherScreen(navController: NavController) {
                 }
             }
 
+            manualHfpDevice?.let { name ->
+                item {
+                    MaterialCard(modifier = Modifier.fillMaxWidth(), accentColor = accent) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                stringResource(R.string.link_manual_hint, name),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            OutlinedButton(
+                                onClick = {
+                                    runCatching {
+                                        context.startActivity(
+                                            Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
+                                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                        )
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(stringResource(R.string.link_open_settings))
+                            }
+                        }
+                    }
+                }
+            }
+
             if (devices.isEmpty()) {
                 item {
                     Text(
@@ -265,8 +321,9 @@ fun BluetoothLinkSwitcherScreen(navController: NavController) {
                                     onClick = {
                                         busyAddress = device.address
                                         scope.launch {
-                                            val result = controller.connect(device)
-                                            log("${device.name ?: device.address}: $result")
+                                            val outcome = controller.connect(device)
+                                            log("${device.name ?: device.address}: ${outcome.summary}")
+                                            manualHfpDevice = if (outcome.manualHfp) device.name ?: device.address else null
                                             delay(1500)
                                             connected = controller.connectedAddresses()
                                             busyAddress = null

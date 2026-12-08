@@ -271,7 +271,7 @@ object SmartPlugRepository {
                 lastChangedAt = System.currentTimeMillis(),
                 lastSource = source,
                 busy = false,
-                message = if (source == "schedule") "Agendamento aplicado." else "Comando aplicado.",
+                message = AppLocale.getString(context, if (source == "schedule") R.string.smart_plug_schedule_applied else R.string.smart_plug_command_applied),
                 error = null,
             )
             persist(updated)

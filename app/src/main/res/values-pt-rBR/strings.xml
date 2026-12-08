@@ -651,4 +651,18 @@
     <string name="accessibility_inspector_id">ID: %1$s</string>
     <string name="accessibility_inspector_description">Descrição: %1$s</string>
     <string name="accessibility_inspector_bounds">Limites: %1$s • clicável: %2$s • foco: %3$s</string>
+
+    <!-- Mensagens de operação da Tomada Inteligente -->
+    <string name="smart_plug_configure">Configure a tomada.</string>
+    <string name="smart_plug_connecting">Ligando…</string>
+    <string name="smart_plug_disconnecting">Desligando…</string>
+    <string name="smart_plug_command_failed">Falha no comando.</string>
+    <string name="smart_plug_reading">Lendo estado…</string>
+    <string name="smart_plug_power_on">Tomada ligada.</string>
+    <string name="smart_plug_power_off">Tomada desligada.</string>
+    <string name="smart_plug_schedule_applied">Agendamento aplicado.</string>
+    <string name="smart_plug_command_applied">Comando aplicado.</string>
+
+    <string name="link_manual_hint">O Android não conseguiu abrir o link HFP automaticamente. Conecte %1$s nas configurações de Bluetooth.</string>
+    <string name="link_open_settings">Abrir configurações de Bluetooth</string>
 </resources>

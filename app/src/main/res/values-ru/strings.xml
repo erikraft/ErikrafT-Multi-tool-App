@@ -1509,4 +1509,18 @@
     <string name="accessibility_inspector_id">ID: %1$s</string>
     <string name="accessibility_inspector_description">Описание: %1$s</string>
     <string name="accessibility_inspector_bounds">Границы: %1$s • нажимаемый: %2$s • фокус: %3$s</string>
+
+    <!-- Сообщения операций умной розетки -->
+    <string name="smart_plug_configure">Настройте розетку.</string>
+    <string name="smart_plug_connecting">Включение…</string>
+    <string name="smart_plug_disconnecting">Выключение…</string>
+    <string name="smart_plug_command_failed">Не удалось выполнить команду.</string>
+    <string name="smart_plug_reading">Чтение состояния…</string>
+    <string name="smart_plug_power_on">Розетка включена.</string>
+    <string name="smart_plug_power_off">Розетка выключена.</string>
+    <string name="smart_plug_schedule_applied">Расписание применено.</string>
+    <string name="smart_plug_command_applied">Команда применена.</string>
+
+    <string name="link_manual_hint">Android не смог открыть соединение HFP автоматически. Подключите %1$s в настройках Bluetooth.</string>
+    <string name="link_open_settings">Открыть настройки Bluetooth</string>
 </resources>

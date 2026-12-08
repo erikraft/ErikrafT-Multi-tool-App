@@ -179,7 +179,7 @@ fun SmartPlugScreen(navController: NavController) {
                             )
                         }
                         Text(
-                            "Cada agendamento liga ou desliga a tomada no horário escolhido e envia uma notificação.",
+                            stringResource(R.string.smart_plug_schedules_summary),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

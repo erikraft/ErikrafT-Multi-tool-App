@@ -2107,4 +2107,10 @@
     <string name="accessibility_inspector_id">ID: %1$s</string>
     <string name="accessibility_inspector_description">Description: %1$s</string>
     <string name="accessibility_inspector_bounds">Bounds: %1$s • clickable: %2$s • focus: %3$s</string>
+
+    <string name="smart_plug_schedule_applied">Schedule applied.</string>
+    <string name="smart_plug_command_applied">Command applied.</string>
+
+    <string name="link_manual_hint">Android could not open the HFP link automatically. Connect %1$s in Bluetooth settings.</string>
+    <string name="link_open_settings">Open Bluetooth settings</string>
 </resources>

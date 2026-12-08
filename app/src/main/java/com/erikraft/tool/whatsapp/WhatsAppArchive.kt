@@ -7,10 +7,13 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.os.FileObserver
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -23,7 +26,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.util.Locale
-import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.ConcurrentHashMap
 
 data class ArchivedMessage(
     val id: Long,
@@ -35,6 +38,9 @@ data class ArchivedMessage(
     val removed: Boolean = false,
     val mediaPath: String? = null,
     val kind: String = "text",
+    val notificationKey: String? = null,
+    /** A deletion event we could not tie to a captured message. */
+    val uncertain: Boolean = false,
 )
 
 /**
@@ -49,7 +55,11 @@ object WhatsAppArchive {
     private val _messages = MutableStateFlow<List<ArchivedMessage>>(emptyList())
     val messages: StateFlow<List<ArchivedMessage>> = _messages.asStateFlow()
 
-    private val deletionMarkers = listOf(
+    /**
+     * Notification text is only treated as a deletion notice when it matches a known
+     * localized marker exactly; a message that merely contains the phrase is preserved.
+     */
+    private val deletionMarkers = setOf(
         "this message was deleted",
         "you deleted this message",
         "mensagem apagada",
@@ -66,75 +76,119 @@ object WhatsAppArchive {
     }
 
     @Synchronized
-    fun record(context: Context, packageName: String, sender: String, text: String, postTime: Long) {
+    fun record(context: Context, packageName: String, sender: String, text: String, postTime: Long, notificationKey: String? = null) {
         if (text.isBlank()) return
         init(context)
         val normalized = text.trim()
-        if (deletionMarkers.any { normalized.lowercase(Locale.ROOT).contains(it) }) {
-            markDeleted(context, packageName, sender)
-            return
-        }
         val current = _messages.value
         val duplicate = current.any {
             it.packageName == packageName && it.sender == sender && it.text == normalized && it.postTime == postTime
         }
         if (duplicate) return
-        val entry = ArchivedMessage(
-            id = System.nanoTime(),
-            packageName = packageName,
-            sender = sender,
-            text = normalized,
-            postTime = postTime,
+        append(
+            context,
+            ArchivedMessage(
+                id = System.nanoTime(),
+                packageName = packageName,
+                sender = sender,
+                text = normalized,
+                postTime = postTime,
+                notificationKey = notificationKey,
+            ),
         )
-        _messages.value = (listOf(entry) + current).take(LIMIT)
-        persist(context)
     }
 
     @Synchronized
     fun recordMedia(context: Context, packageName: String, file: File) {
         init(context)
-        val entry = ArchivedMessage(
-            id = System.nanoTime(),
-            packageName = packageName,
-            sender = packageName.substringAfterLast('.'),
-            text = file.name,
-            postTime = System.currentTimeMillis(),
-            mediaPath = file.absolutePath,
-            kind = "media",
+        append(
+            context,
+            ArchivedMessage(
+                id = System.nanoTime(),
+                packageName = packageName,
+                sender = packageName.substringAfterLast('.'),
+                text = file.name,
+                postTime = System.currentTimeMillis(),
+                mediaPath = file.absolutePath,
+                kind = "media",
+            ),
         )
-        _messages.value = (listOf(entry) + _messages.value).take(LIMIT)
-        persist(context)
     }
 
+    /**
+     * Called when a notification carries a deletion notice. The notice shares the chat's
+     * notification key with the original message, so key identity (or sender as fallback)
+     * selects the specific record; an unmatched notice becomes an explicitly uncertain event
+     * instead of deleting unrelated recent records.
+     */
     @Synchronized
-    fun markDeleted(context: Context, packageName: String, sender: String) {
+    fun recordDeletion(context: Context, packageName: String, sender: String, notificationKey: String?, notice: String) {
         init(context)
-        val now = System.currentTimeMillis()
-        _messages.value = _messages.value.map { entry ->
-            if (entry.packageName == packageName && entry.sender == sender && now - entry.postTime < 24 * 60 * 60 * 1000L) {
-                entry.copy(deleted = true)
-            } else {
-                entry
+        val current = _messages.value
+        val target = when {
+            notificationKey != null -> current.firstOrNull {
+                it.packageName == packageName && it.notificationKey == notificationKey && it.kind == "text"
             }
+            else -> null
+        } ?: current.firstOrNull { it.packageName == packageName && it.sender == sender && it.kind == "text" }
+
+        if (target != null) {
+            _messages.value = current.map { if (it.id == target.id) it.copy(deleted = true) else it }
+            persist(context)
+        } else {
+            append(
+                context,
+                ArchivedMessage(
+                    id = System.nanoTime(),
+                    packageName = packageName,
+                    sender = sender,
+                    text = notice.trim(),
+                    postTime = System.currentTimeMillis(),
+                    deleted = true,
+                    kind = "deletion",
+                    notificationKey = notificationKey,
+                    uncertain = true,
+                ),
+            )
         }
-        persist(context)
     }
 
     @Synchronized
-    fun markRemoved(context: Context, packageName: String, sender: String) {
+    fun markRemoved(context: Context, packageName: String, sender: String, notificationKey: String?) {
         init(context)
-        val newest = _messages.value.firstOrNull { it.packageName == packageName && it.sender == sender }
+        val current = _messages.value
+        val target = when {
+            notificationKey != null -> current.firstOrNull { it.packageName == packageName && it.notificationKey == notificationKey }
+            else -> null
+        } ?: current.firstOrNull { it.packageName == packageName && it.sender == sender }
             ?: return
-        _messages.value = _messages.value.map { entry ->
-            if (entry.id == newest.id) entry.copy(removed = true) else entry
-        }
+        _messages.value = current.map { if (it.id == target.id) it.copy(removed = true) else it }
         persist(context)
     }
 
     @Synchronized
     fun clear(context: Context) {
+        deleteOwnedMedia(context, _messages.value)
         _messages.value = emptyList()
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY).apply()
+    }
+
+    private fun append(context: Context, entry: ArchivedMessage) {
+        val combined = listOf(entry) + _messages.value
+        val dropped = combined.drop(LIMIT)
+        if (dropped.isNotEmpty()) deleteOwnedMedia(context, dropped)
+        _messages.value = combined.take(LIMIT)
+        persist(context)
+    }
+
+    /** Deletes only files this archive created under filesDir/wa_media. */
+    private fun deleteOwnedMedia(context: Context, entries: List<ArchivedMessage>) {
+        val mediaRoot = File(context.filesDir, "wa_media").absolutePath + File.separator
+        entries.forEach { entry ->
+            val path = entry.mediaPath ?: return@forEach
+            if (!path.startsWith(mediaRoot)) return@forEach
+            runCatching { File(path).delete() }
+        }
     }
 
     private fun read(context: Context): List<ArchivedMessage> {
@@ -155,6 +209,8 @@ object WhatsAppArchive {
                             removed = json.optBoolean("removed"),
                             mediaPath = json.optString("mediaPath").takeIf { it.isNotBlank() },
                             kind = json.optString("kind", "text"),
+                            notificationKey = json.optString("notificationKey").takeIf { it.isNotBlank() },
+                            uncertain = json.optBoolean("uncertain"),
                         ),
                     )
                 }
@@ -175,14 +231,23 @@ object WhatsAppArchive {
                     .put("deleted", entry.deleted)
                     .put("removed", entry.removed)
                     .put("mediaPath", entry.mediaPath ?: "")
-                    .put("kind", entry.kind),
+                    .put("kind", entry.kind)
+                    .put("notificationKey", entry.notificationKey ?: "")
+                    .put("uncertain", entry.uncertain),
             )
         }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, array.toString()).apply()
     }
+
+    fun isDeletionNotice(text: String): Boolean =
+        text.trim().lowercase(Locale.ROOT) in deletionMarkers
 }
 
 fun whatsAppPackages(): Set<String> = setOf("com.whatsapp", "com.whatsapp.w4b")
+
+/** WhatsApp Business stores media under "WhatsApp Business"; personal WhatsApp under "WhatsApp". */
+internal fun mediaFolder(packageName: String): String =
+    if (packageName == "com.whatsapp.w4b") "WhatsApp Business" else "WhatsApp"
 
 class WhatsAppNotificationListener : android.service.notification.NotificationListenerService() {
     override fun onNotificationPosted(sbn: android.service.notification.StatusBarNotification?) {
@@ -197,12 +262,24 @@ class WhatsAppNotificationListener : android.service.notification.NotificationLi
             }
         }
         if (text.isBlank()) return
+        val sender = title.ifBlank { notification.packageName }
+        if (WhatsAppArchive.isDeletionNotice(text)) {
+            WhatsAppArchive.recordDeletion(
+                context = applicationContext,
+                packageName = notification.packageName,
+                sender = sender,
+                notificationKey = notification.key,
+                notice = text,
+            )
+            return
+        }
         WhatsAppArchive.record(
             context = applicationContext,
             packageName = notification.packageName,
-            sender = title.ifBlank { notification.packageName },
+            sender = sender,
             text = text,
             postTime = notification.postTime,
+            notificationKey = notification.key,
         )
     }
 
@@ -211,19 +288,29 @@ class WhatsAppNotificationListener : android.service.notification.NotificationLi
         if (notification.packageName !in whatsAppPackages()) return
         val title = notification.notification.extras
             .getCharSequence(android.app.Notification.EXTRA_TITLE)?.toString().orEmpty()
-        WhatsAppArchive.markRemoved(applicationContext, notification.packageName, title)
+        WhatsAppArchive.markRemoved(applicationContext, notification.packageName, title, notification.key)
     }
 }
 
 /**
- * Watches the WhatsApp media folders and copies each new file into app-private
- * storage before a "delete for me" can remove it from the public tree.
+ * Watches the WhatsApp media tree. Directories are registered recursively so media
+ * folders and voice-note week subfolders created after startup are observed; completed
+ * files are copied into app-private storage on CLOSE_WRITE/MOVED_TO, best-effort and
+ * bounded by [MAX_FILE_BYTES] and [allowedExtensions].
  */
 class WhatsAppMediaWatcherService : Service() {
-    private val observers = CopyOnWriteArrayList<FileObserver>()
+    private val observers = ConcurrentHashMap<String, FileObserver>()
+    private val reconcileHandler = Handler(Looper.getMainLooper())
+    private val reconcile = object : Runnable {
+        override fun run() {
+            startObservers()
+            reconcileHandler.postDelayed(this, RECONCILE_MS)
+        }
+    }
+
     private val mediaMarkers = listOf(
         "WhatsApp Images",
-        "WhatsApp Videos",
+        "WhatsApp Video",
         "WhatsApp Voice Notes",
         "WhatsApp Audio",
         "WhatsApp Documents",
@@ -236,15 +323,24 @@ class WhatsAppMediaWatcherService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        _running.value = true
         startForegroundWithNotification()
         startObservers()
+        reconcileHandler.postDelayed(reconcile, RECONCILE_MS)
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_NOT_STICKY
+
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        _running.value = false
+        stopSelf(startId)
+    }
 
     override fun onDestroy() {
-        observers.forEach { runCatching { it.stopWatching() } }
+        reconcileHandler.removeCallbacks(reconcile)
+        observers.values.forEach { runCatching { it.stopWatching() } }
         observers.clear()
+        _running.value = false
         super.onDestroy()
     }
 
@@ -280,36 +376,67 @@ class WhatsAppMediaWatcherService : Service() {
 
     private fun startObservers() {
         val root = Environment.getExternalStorageDirectory()
-        val candidates = buildList {
-            whatsAppPackages().forEach { pkg ->
-                mediaMarkers.forEach { marker ->
-                    add(File(root, "Android/media/$pkg/WhatsApp/Media/$marker"))
-                }
+        whatsAppPackages().forEach { pkg ->
+            val appDir = File(root, "Android/media/$pkg")
+            if (appDir.isDirectory) watchDirectory(appDir)
+            val waDir = File(appDir, mediaFolder(pkg))
+            if (waDir.isDirectory) watchDirectory(waDir)
+            val mediaRoot = File(waDir, "Media")
+            if (!mediaRoot.isDirectory) return@forEach
+            watchDirectory(mediaRoot)
+            mediaMarkers.forEach { marker ->
+                val dir = File(mediaRoot, marker)
+                if (!dir.isDirectory) return@forEach
+                watchDirectory(dir)
+                dir.listFiles { file -> file.isDirectory }?.forEach { watchDirectory(it) }
             }
-        }
-        candidates.filter { it.isDirectory }.forEach { dir ->
-            val observer = object : FileObserver(dir.absolutePath, CLOSE_WRITE or MOVED_TO or CREATE) {
-                override fun onEvent(event: Int, path: String?) {
-                    if (path.isNullOrBlank()) return
-                    val source = File(dir, path)
-                    if (!source.isFile) return
-                    if (source.extension.lowercase(Locale.ROOT) !in allowedExtensions) return
-                    if (source.length() > MAX_FILE_BYTES) return
-                    copyIntoArchive(dir, source)
-                }
-            }
-            observer.startWatching()
-            observers.add(observer)
         }
     }
 
-    private fun copyIntoArchive(dir: File, source: File) {
-        val folder = File(applicationContext.filesDir, "wa_media/${dir.name}")
+    private fun watchDirectory(dir: File) {
+        if (observers.size >= MAX_WATCHERS) return
+        val path = dir.absolutePath
+        if (observers.containsKey(path)) return
+        val observer = object : FileObserver(path, CLOSE_WRITE or MOVED_TO or CREATE) {
+            override fun onEvent(event: Int, name: String?) {
+                if (name.isNullOrBlank()) return
+                val child = File(dir, name)
+                if (event and CREATE != 0 && child.isDirectory) {
+                    watchDirectory(child)
+                    return
+                }
+                if (event and (CLOSE_WRITE or MOVED_TO) != 0 && child.isFile) {
+                    maybeArchive(child)
+                }
+            }
+        }
+        runCatching {
+            observer.startWatching()
+            observers[path] = observer
+        }
+    }
+
+    private fun maybeArchive(file: File) {
+        if (file.extension.lowercase(Locale.ROOT) !in allowedExtensions) return
+        if (file.length() > MAX_FILE_BYTES) return
+        if (!isArchiveable(file)) return
+        copyIntoArchive(file)
+    }
+
+    private fun isArchiveable(file: File): Boolean {
+        val path = file.absolutePath
+        return mediaMarkers.any { path.contains("/$it/") }
+    }
+
+    private fun copyIntoArchive(source: File) {
+        val marker = mediaMarkers.firstOrNull { source.absolutePath.contains("/$it/") } ?: return
+        val pkg = whatsAppPackages().firstOrNull { source.absolutePath.contains("/$it/") } ?: "com.whatsapp"
+        val folder = File(applicationContext.filesDir, "wa_media/$marker")
         if (!folder.exists() && !folder.mkdirs()) return
         val target = File(folder, "${System.currentTimeMillis()}_${source.name}")
         runCatching {
             source.copyTo(target, overwrite = false)
-            WhatsAppArchive.recordMedia(applicationContext, source.absolutePath.substringBefore("/WhatsApp/").substringAfter("/Android/media/"), target)
+            WhatsAppArchive.recordMedia(applicationContext, pkg, target)
         }.onFailure {
             target.delete()
         }
@@ -319,6 +446,10 @@ class WhatsAppMediaWatcherService : Service() {
         private const val CHANNEL_ID = "wa_media_watch"
         private const val NOTIFICATION_ID = 4117
         private const val MAX_FILE_BYTES = 100L * 1024 * 1024
+        private const val MAX_WATCHERS = 64
+        private const val RECONCILE_MS = 60_000L
+        private val _running = MutableStateFlow(false)
+        val running: StateFlow<Boolean> = _running.asStateFlow()
     }
 }
 
@@ -332,11 +463,25 @@ fun isNotificationListenerEnabled(context: Context): Boolean =
     androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
 
 fun openAllFilesAccessSettings(context: Context) {
-    val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION)
-        .setData(android.net.Uri.parse("package:${context.packageName}"))
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+        openAppDetailsSettings(context)
+        return
+    }
+    val appIntent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION)
+        .setData(Uri.parse("package:${context.packageName}"))
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    if (runCatching { context.startActivity(appIntent) }.isSuccess) return
+    val fallback = Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    runCatching { context.startActivity(fallback) }
+        .onFailure { openAppDetailsSettings(context) }
+}
+
+private fun openAppDetailsSettings(context: Context) {
+    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+        .setData(Uri.parse("package:${context.packageName}"))
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     runCatching { context.startActivity(intent) }
-        .onFailure { context.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
 fun hasAllFilesAccess(): Boolean =
