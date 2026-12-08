@@ -50,7 +50,11 @@ class BluetoothAdvertiser {
             // A controller that reports ALREADY_STARTED is mid-teardown; reclaim it now so
             // the spammer's next advertise() call does not fail the same way.
             if (errorCode == AdvertiseCallback.ADVERTISE_FAILED_ALREADY_STARTED) {
-                runCatching { advertiser?.stopAdvertising(advertiseCallback) }
+                try {
+                    advertiser?.stopAdvertising(advertiseCallback)
+                } catch (error: SecurityException) {
+                    Log.w("BLESpam", "Advertising permission revoked", error)
+                }
             }
         }
     }
@@ -187,7 +191,11 @@ class BluetoothAdvertiser {
     private fun stopExtendedQuiet() {
         val callback = extCallback
         if (callback != null) {
-            runCatching { advertiser?.stopAdvertisingSet(callback) }
+            try {
+                advertiser?.stopAdvertisingSet(callback)
+            } catch (error: SecurityException) {
+                Log.w("BLESpam", "Advertising permission revoked", error)
+            }
             Helper.log("Extended advertising stopped")
         }
         extCallback = null
@@ -196,7 +204,11 @@ class BluetoothAdvertiser {
 
     private fun stopLegacyQuiet() {
         if (!legacyCallbackActive) return
-        runCatching { advertiser?.stopAdvertising(advertiseCallback) }
+        try {
+            advertiser?.stopAdvertising(advertiseCallback)
+        } catch (error: SecurityException) {
+            Log.w("BLESpam", "Advertising permission revoked", error)
+        }
         legacyCallbackActive = false
     }
 
