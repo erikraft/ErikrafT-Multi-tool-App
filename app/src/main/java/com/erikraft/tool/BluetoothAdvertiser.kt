@@ -33,7 +33,7 @@ class BluetoothAdvertiser {
 
     private var extCallback: AdvertisingSetCallback? = null
 
-    private val advertiseCallback = object : AdvertiseCallback() {
+    private val advertiseCallback: AdvertiseCallback = object : AdvertiseCallback() {
         override fun onStartSuccess(settingsInEffect: AdvertiseSettings) {
             lastStartFailed = false
             lastErrorCode = -1
