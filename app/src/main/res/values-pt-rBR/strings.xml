@@ -545,4 +545,12 @@
     <string name="script_studio_loaded">Script carregado no editor.</string>
     <string name="script_studio_too_large">O script ultrapassa o limite de 100.000 caracteres.</string>
     <string name="script_studio_character_limit">%1$d / 100.000 caracteres</string>
+
+    <string name="catalog_tuya_title">Tomada Tuya</string>
+    <string name="catalog_tuya_desc">Controla uma tomada Tuya na rede local (sem nuvem) com switch de status, timer do dispositivo e agendamentos semanais.</string>
+    <string name="tuya_notification_channel">Status da Tomada Tuya</string>
+    <string name="tuya_notification_title">Tomada Tuya</string>
+    <string name="tuya_notification_on">Tomada ligada pelo agendamento</string>
+    <string name="tuya_notification_off">Tomada desligada pelo agendamento</string>
+    <string name="tuya_notification_failed">Ação agendada falhou</string>
 </resources>

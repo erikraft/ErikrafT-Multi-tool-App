@@ -75,9 +75,11 @@ public final class SelfTest {
             long chunk = com.erikraft.desktop.tools.dl.DownloadTools.chooseChunkSize(100L * 1024 * 1024);
             if (chunk != 8L * 1024 * 1024) throw new IllegalStateException("unexpected chunk size: " + chunk);
         });
+        check(failures, "Tuya protocol (AES-128 + framing)", () ->
+            com.erikraft.desktop.tools.iot.TuyaClient.selfTest());
 
         if (failures.isEmpty()) {
-            System.out.println("SELFTEST: PASS (" + 8 + " checks)");
+            System.out.println("SELFTEST: PASS (" + 9 + " checks)");
             return 0;
         }
         System.out.println("SELFTEST: FAIL");

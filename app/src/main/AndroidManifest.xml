@@ -290,6 +290,10 @@
             android:name=".smartplug.SmartPlugAlarmReceiver"
             android:exported="false" />
 
+        <receiver
+            android:name=".tuya.TuyaAlarmReceiver"
+            android:exported="false" />
+
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
             android:authorities="${applicationId}.shizuku"

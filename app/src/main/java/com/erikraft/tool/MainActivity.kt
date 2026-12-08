@@ -118,6 +118,7 @@ import com.erikraft.tool.ble.contacts.BleContactShareScreen
 import com.erikraft.tool.hardware.bridge.HardwareBridgeScreen
 import com.erikraft.tool.onboarding.PermissionsOnboardingScreen
 import com.erikraft.tool.smartplug.SmartPlugScreen
+import com.erikraft.tool.tuya.TuyaPlugScreen
 import com.erikraft.tool.vulnerabilities.VulnerabilitiesScreen
 import com.erikraft.tool.zipbomb.ZipBombScreen
 import com.erikraft.tool.crypto.CertificateToolsScreen
@@ -795,6 +796,8 @@ fun MainScaffold(
             composable("other/downloads") { DownloadsScreen(screenNavController) }
             composable("other/smart_plug") { SmartPlugScreen(screenNavController) }
             composable("smart_plug") { SmartPlugScreen(screenNavController) }
+            composable("other/tuya_plug") { TuyaPlugScreen(screenNavController) }
+            composable("tuya_plug") { TuyaPlugScreen(screenNavController) }
             composable("other/zipbomb") { ZipBombScreen(screenNavController) }
             composable("zipbomb") { ZipBombScreen(screenNavController) }
             composable("other/vulnerabilities") { VulnerabilitiesScreen(screenNavController) }

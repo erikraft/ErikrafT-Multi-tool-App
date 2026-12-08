@@ -1903,4 +1903,12 @@
 
     <string name="vuln_quickshare_subject">Dolphy Quick Share probe</string>
     <string name="vuln_quickshare_chooser">Enviar via Quick Share</string>
+
+    <string name="catalog_tuya_title">Tuya Plug</string>
+    <string name="catalog_tuya_desc">Controls a Tuya smart plug over the local network (no cloud) with a status switch, a device timer and weekly schedules.</string>
+    <string name="tuya_notification_channel">Tuya Plug status</string>
+    <string name="tuya_notification_title">Tuya Plug</string>
+    <string name="tuya_notification_on">Plug turned on by schedule</string>
+    <string name="tuya_notification_off">Plug turned off by schedule</string>
+    <string name="tuya_notification_failed">Scheduled action failed</string>
 </resources>
