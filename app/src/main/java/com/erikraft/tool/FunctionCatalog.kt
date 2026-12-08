@@ -121,6 +121,7 @@ fun functionDestinationSections(): List<Pair<String, List<FunctionDestination>>>
             FunctionDestination(Icons.Default.Cable, stringResource(R.string.ethdos_title), stringResource(R.string.catalog_ethdos_desc), "other/ethernet_dos", OtherSections.OTHER),
             FunctionDestination(Icons.Default.Speed, stringResource(R.string.http_stress_title), stringResource(R.string.catalog_http_stress_desc), "other/http_stress", OtherSections.OTHER),
             FunctionDestination(Icons.Default.PowerSettingsNew, "Tomada Inteligente", "Liga/desliga uma tomada simulada com agendamentos semanais, indicador neon e notificações.", "other/smart_plug", OtherSections.OTHER),
+            FunctionDestination(Icons.Default.Outlet, stringResource(R.string.catalog_tuya_title), stringResource(R.string.catalog_tuya_desc), "other/tuya_plug", OtherSections.OTHER),
             FunctionDestination(Icons.Default.Archive, "Zip Bomb", "Gera arquivos ZIP de expansão controlada (100 MB a 1 YB) em Downloads/Documents.", "other/zipbomb", OtherSections.OTHER),
             FunctionDestination(Icons.Default.BugReport, "Vulnerabilidades", "Android Beam, Quick Share e sondagem de compatibilidade de hardware com log em tempo real.", "other/vulnerabilities", OtherSections.OTHER),
             FunctionDestination(Icons.Default.Nfc, "Android Beam", "CVE-2019-2114: arma um NDEF Beam em aparelhos Android 9 ou anterior com NFC.", "other/android_beam", OtherSections.OTHER),

@@ -82,6 +82,7 @@ not an enlarged phone screen.
 | **Password Generator** | `SecureRandom`, selectable character classes. |
 | **Certificate Generator** | Self-signed `.crt`/`.key`/`.p12` via OpenSSL. |
 | **Smart Plug** | Simulated outlet, weekly schedules, desktop notifications, JSON persistence. |
+| **Tuya Plug** | Controls a real Tuya plug over the LAN (no cloud): DP 1 switch, DP 9 device timer, weekly schedules; v3.3 AES-ECB and v3.4 AES-GCM. See [docs/TUYA_LOCAL_CONTROL.md](../docs/TUYA_LOCAL_CONTROL.md). |
 | **System Info / Settings / About** | Live JVM/OS data, theme + accent, music controls. |
 | **Plugins** | Runs `.py` plugins and shows output (reduced API, see below). |
 
@@ -213,5 +214,8 @@ Remove them manually only if you intend to erase everything.
 - The plugin runner executes Python plugins without reproducing the Android Compose UI
   bridge or the DEX/Java interop API.
 - The desktop UI is English; the Android localization packs are not yet ported.
+- The Tuya local client is verified against the AES-128 vector and the framing
+  round-trip, but not against a physical plug in this environment; pick version 3.3
+  or 3.4 to match your device.
 - System-wide `.deb` installation was validated by extracting the package and running
   the bundled launcher; a real `dpkg -i` requires the operator's `sudo`.

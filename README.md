@@ -32,6 +32,7 @@ The following describes the inherited baseline in this repository. Availability 
 | QR and local pages | Generate supported QR payloads and host local audio pages on the phone's network interface. |
 | Media | Cast supported local video through compatible Google Cast, DLNA, or browser receivers. |
 | Plugins | Import `.dolphyplugin` or `.erikraftplugin` Python packages and extend the app through the inherited plugin API. |
+| Smart plugs (Tuya) | Control a Tuya plug on the local network (no cloud) with a status switch, a device timer and weekly schedules. See [docs/TUYA_LOCAL_CONTROL.md](docs/TUYA_LOCAL_CONTROL.md). |
 
 ### Security laboratory (ErikrafT fork)
 

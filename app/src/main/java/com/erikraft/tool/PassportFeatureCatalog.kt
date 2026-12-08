@@ -40,6 +40,7 @@ internal fun PassportFeatureCatalog(navController: NavController?) {
         "Cards" to "other/nfc_card_lab",
         "Infrared" to "other/ir_flipper_home",
         "Tomada Inteligente" to "other/smart_plug",
+        "Tomada Tuya" to "other/tuya_plug",
         "Zip Bomb" to "other/zipbomb",
         "Vulnerabilidades" to "other/vulnerabilities",
         "Android Beam" to "other/android_beam",

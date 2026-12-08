@@ -4,6 +4,7 @@ import com.erikraft.desktop.tools.crypto.CryptoTools;
 import com.erikraft.desktop.tools.dl.DownloadTools;
 import com.erikraft.desktop.tools.files.FileTools;
 import com.erikraft.desktop.tools.iot.SmartPlugTool;
+import com.erikraft.desktop.tools.iot.TuyaPlugTool;
 import com.erikraft.desktop.tools.lab.LabTools;
 import com.erikraft.desktop.tools.net.HttpTools;
 import com.erikraft.desktop.tools.net.NetTools;
@@ -35,6 +36,7 @@ public final class ToolRegistry {
         TOOLS.addAll(FileTools.all());
         TOOLS.addAll(CryptoTools.all());
         TOOLS.add(SmartPlugTool.INSTANCE);
+        TOOLS.add(TuyaPlugTool.INSTANCE);
         TOOLS.addAll(LabTools.all());
         TOOLS.addAll(SysTools.all());
     }
