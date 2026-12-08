@@ -89,7 +89,7 @@ fun functionDestinationSections(): List<Pair<String, List<FunctionDestination>>>
             .getSharedPreferences("DolphyPrefs", android.content.Context.MODE_PRIVATE)
             .getInt("app_style_mode", APP_STYLE_MODE_COMPACT) == APP_STYLE_MODE_COMPACT
         val bleSpamCards = if (compactStyle) listOf(
-            FunctionDestination(Icons.Default.Bolt, "BLE Spam", stringResource(R.string.catalog_ble_desc), "ble_spam_screen", OtherSections.BLUETOOTH),
+            FunctionDestination(Icons.Default.Bolt, stringResource(R.string.catalog_ble_spam_title), stringResource(R.string.catalog_ble_desc), "ble_spam_screen", OtherSections.BLUETOOTH),
             FunctionDestination(Icons.Default.Link, "Bond Spam", stringResource(R.string.catalog_bond_desc), "bond_spam_screen", OtherSections.BLUETOOTH),
         ) else emptyList()
         sections += OtherSections.BLUETOOTH to (bleSpamCards + listOf(
@@ -100,7 +100,8 @@ fun functionDestinationSections(): List<Pair<String, List<FunctionDestination>>>
             FunctionDestination(Icons.Default.Bluetooth, "NRF Scanner", nrfDesc, "other/nrf_scanner", OtherSections.BLUETOOTH),
             FunctionDestination(Icons.Default.Chat, "ErikrafT Chat", chatDesc, "other/dolphy_chat_global", OtherSections.BLUETOOTH),
             FunctionDestination(Icons.Default.Keyboard, hidTitle, hidDesc, "hid", OtherSections.BLUETOOTH),
-            FunctionDestination(Icons.Default.BluetoothDisabled, "Bluetooth Jammer", "L2CAP flood attack", "other/bluetooth_jammer", OtherSections.BLUETOOTH),
+            FunctionDestination(Icons.Default.BluetoothDisabled, stringResource(R.string.catalog_bluetooth_jammer_title), stringResource(R.string.catalog_bluetooth_jammer_desc), "other/bluetooth_jammer", OtherSections.BLUETOOTH),
+            FunctionDestination(Icons.Default.Bluetooth, stringResource(R.string.link_title), stringResource(R.string.catalog_link_desc), "other/bluetooth_link_switcher", OtherSections.BLUETOOTH),
         ) + plugins(OtherSections.BLUETOOTH))
         sections += OtherSections.OTHER to listOf(
             FunctionDestination(Icons.Outlined.Nfc, nfcTitle, nfcDesc, "other/nfc_tools", OtherSections.OTHER),
@@ -120,12 +121,16 @@ fun functionDestinationSections(): List<Pair<String, List<FunctionDestination>>>
             FunctionDestination(Icons.Default.SettingsEthernet, stringResource(R.string.ethernet_std_title), stringResource(R.string.catalog_ethernet_std_desc), "other/ethernet_standards", OtherSections.OTHER),
             FunctionDestination(Icons.Default.Cable, stringResource(R.string.ethdos_title), stringResource(R.string.catalog_ethdos_desc), "other/ethernet_dos", OtherSections.OTHER),
             FunctionDestination(Icons.Default.Speed, stringResource(R.string.http_stress_title), stringResource(R.string.catalog_http_stress_desc), "other/http_stress", OtherSections.OTHER),
-            FunctionDestination(Icons.Default.PowerSettingsNew, "Tomada Inteligente", "Liga/desliga uma tomada simulada com agendamentos semanais, indicador neon e notificações.", "other/smart_plug", OtherSections.OTHER),
-            FunctionDestination(Icons.Default.Archive, "Zip Bomb", "Gera arquivos ZIP de expansão controlada (100 MB a 1 YB) em Downloads/Documents.", "other/zipbomb", OtherSections.OTHER),
-            FunctionDestination(Icons.Default.BugReport, "Vulnerabilidades", "Android Beam, Quick Share e sondagem de compatibilidade de hardware com log em tempo real.", "other/vulnerabilities", OtherSections.OTHER),
-            FunctionDestination(Icons.Default.Usb, "Cabo O.MG", "Gerencia um cabo O.MG na rede: detecta, lê slots de payload e configuração, apaga dados sensíveis ou dispara a autodestruição.", "other/omg_cable", OtherSections.OTHER),
-            FunctionDestination(Icons.Default.Nfc, "Android Beam", "CVE-2019-2114: arma um NDEF Beam em aparelhos Android 9 ou anterior com NFC.", "other/android_beam", OtherSections.OTHER),
-            FunctionDestination(Icons.Default.Share, "Quick Share", "CVE-2024-10668 / CVE-2024-38272: sonda canais Nearby/Quick Share e registra cada alvo.", "other/quickshare", OtherSections.OTHER),
+            FunctionDestination(Icons.Default.PowerSettingsNew, stringResource(R.string.smart_plug_title), stringResource(R.string.catalog_smart_plug_desc), "other/smart_plug", OtherSections.OTHER),
+            FunctionDestination(Icons.Default.Archive, "Zip Bomb", stringResource(R.string.catalog_zipbomb_desc), "other/zipbomb", OtherSections.OTHER),
+            FunctionDestination(Icons.Default.BugReport, stringResource(R.string.catalog_vuln_title), stringResource(R.string.catalog_vuln_desc), "other/vulnerabilities", OtherSections.OTHER),
+            FunctionDestination(Icons.Default.Usb, stringResource(R.string.catalog_omg_title), stringResource(R.string.catalog_omg_desc), "other/omg_cable", OtherSections.OTHER),
+            FunctionDestination(Icons.Default.Nfc, stringResource(R.string.catalog_beam_title), stringResource(R.string.catalog_beam_desc), "other/android_beam", OtherSections.OTHER),
+            FunctionDestination(Icons.Default.Share, stringResource(R.string.catalog_quickshare_title), stringResource(R.string.catalog_quickshare_desc), "other/quickshare", OtherSections.OTHER),
+            FunctionDestination(Icons.Default.Code, stringResource(R.string.textlab_title), stringResource(R.string.catalog_textlab_desc), "other/text_lab", OtherSections.OTHER),
+            FunctionDestination(Icons.Default.Notifications, stringResource(R.string.archive_title), stringResource(R.string.catalog_archive_desc), "other/message_archive", OtherSections.OTHER),
+            FunctionDestination(Icons.Default.Warning, stringResource(R.string.advisories_title), stringResource(R.string.catalog_advisories_desc), "other/protocol_advisories", OtherSections.OTHER),
+            FunctionDestination(Icons.Default.Language, stringResource(R.string.osint_title), stringResource(R.string.catalog_osint_desc), "other/osint_console", OtherSections.OTHER),
             FunctionDestination(Icons.Default.Security, stringResource(R.string.perm_onboarding_catalog_title), stringResource(R.string.perm_onboarding_catalog_desc), "other/permissions_onboarding", OtherSections.OTHER),
         ) + plugins(OtherSections.OTHER)
 

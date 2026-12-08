@@ -62,6 +62,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
@@ -70,16 +71,18 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.erikraft.tool.BlurHeaderBox
 import com.erikraft.tool.MaterialCard
+import com.erikraft.tool.R
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.util.Locale
 
 private val NeonGreen = Color(0xFF39FF14)
 private val PlugGrey = Color(0xFF4A4F55)
 
-private val WeekdayLabels = listOf(
-    1 to "Seg", 2 to "Ter", 3 to "Qua", 4 to "Qui", 5 to "Sex", 6 to "Sáb", 7 to "Dom",
-)
+private fun weekdayShort(value: Int): String =
+    java.time.DayOfWeek.of(value).getDisplayName(TextStyle.SHORT, Locale.getDefault())
 
 private val timeFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
@@ -93,7 +96,7 @@ fun SmartPlugScreen(navController: NavController) {
     val accent = MaterialTheme.colorScheme.primary
 
     BlurHeaderBox(
-        title = "Tomada Inteligente",
+        title = stringResource(R.string.smart_plug_title),
         onBack = { navController.popBackStack() },
         accentColor = accent,
     ) { headerPadding ->
@@ -164,13 +167,13 @@ fun SmartPlugScreen(navController: NavController) {
                             Icon(Icons.Default.Schedule, null, tint = accent, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                "Agendamentos",
+                                stringResource(R.string.smart_plug_schedules),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.weight(1f),
                             )
                             Text(
-                                "${state.activeSchedules}/${state.schedules.size} ativos",
+                                stringResource(R.string.smart_plug_active_count, state.activeSchedules, state.schedules.size),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -182,7 +185,12 @@ fun SmartPlugScreen(navController: NavController) {
                         )
                         state.nextSchedule?.let { next ->
                             Text(
-                                "Próximo: ${next.timeLabel} · ${if (next.turnOn) "ligar" else "desligar"} · ${next.days.weekdayLabel()}",
+                                stringResource(
+                                    R.string.smart_plug_next,
+                                    next.timeLabel,
+                                    stringResource(if (next.turnOn) R.string.smart_plug_turn_on_verb else R.string.smart_plug_turn_off_verb),
+                                    next.days.weekdayLabel(),
+                                ),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = NeonGreen,
                                 fontWeight = FontWeight.SemiBold,
@@ -197,7 +205,7 @@ fun SmartPlugScreen(navController: NavController) {
                         ) {
                             Icon(Icons.Default.Add, null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Adicionar agendamento")
+                            Text(stringResource(R.string.smart_plug_add_schedule))
                         }
                     }
                 }
@@ -206,7 +214,7 @@ fun SmartPlugScreen(navController: NavController) {
             if (state.schedules.isEmpty()) {
                 item {
                     Text(
-                        "Nenhum agendamento configurado.",
+                        stringResource(R.string.smart_plug_no_schedules),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyMedium,
                     )
@@ -279,44 +287,44 @@ private fun ConnectionCard(
                 Icon(Icons.Default.Settings, null, tint = accent, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    "Conexão da tomada",
+                    stringResource(R.string.smart_plug_connection),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f),
                 )
                 Text(
-                    if (connection.isComplete) "configurada" else "não configurada",
+                    stringResource(if (connection.isComplete) R.string.smart_plug_configured else R.string.smart_plug_not_configured),
                     style = MaterialTheme.typography.labelSmall,
                     color = if (connection.isComplete) NeonGreen else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             Text(
-                "Controle local via protocolo Tuya (TCP 6668). A local key fica só neste aparelho.",
+                stringResource(R.string.smart_plug_connection_summary),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             TextButton(onClick = { expanded = !expanded }) {
-                Text(if (expanded) "Ocultar campos" else "Configurar device ID, IP e local key")
+                Text(stringResource(if (expanded) R.string.smart_plug_hide_fields else R.string.smart_plug_show_fields))
             }
             if (expanded) {
                 OutlinedTextField(
                     value = deviceId,
                     onValueChange = { deviceId = it.trim().take(64) },
-                    label = { Text("Device ID") },
+                    label = { Text(stringResource(R.string.smart_plug_device_id)) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                 )
                 OutlinedTextField(
                     value = ip,
                     onValueChange = { ip = it.trim().take(15) },
-                    label = { Text("IP local (ex.: 192.168.1.50)") },
+                    label = { Text(stringResource(R.string.smart_plug_ip_local)) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                 )
                 OutlinedTextField(
                     value = localKey,
                     onValueChange = { localKey = it.trim().take(16) },
-                    label = { Text("Local key (16 caracteres)") },
+                    label = { Text(stringResource(R.string.smart_plug_local_key)) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
@@ -325,14 +333,14 @@ private fun ConnectionCard(
                     OutlinedTextField(
                         value = port,
                         onValueChange = { port = it.filter(Char::isDigit).take(5) },
-                        label = { Text("Porta") },
+                        label = { Text(stringResource(R.string.smart_plug_port)) },
                         modifier = Modifier.weight(1f),
                         singleLine = true,
                     )
                     OutlinedTextField(
                         value = dp,
                         onValueChange = { dp = it.filter(Char::isDigit).take(3) },
-                        label = { Text("DP") },
+                        label = { Text(stringResource(R.string.smart_plug_dp)) },
                         modifier = Modifier.weight(1f),
                         singleLine = true,
                     )
@@ -354,7 +362,7 @@ private fun ConnectionCard(
                     enabled = validation == null,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text("Salvar conexão")
+                    Text(stringResource(R.string.smart_plug_save_connection))
                 }
             }
         }
@@ -401,7 +409,7 @@ private fun PowerCard(
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                "Tomada Inteligente",
+                stringResource(R.string.smart_plug_title),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Black,
             )
@@ -423,13 +431,13 @@ private fun PowerCard(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(
                         Icons.Default.PowerSettingsNew,
-                        contentDescription = "Alternar tomada",
+                        contentDescription = stringResource(R.string.smart_plug_toggle_description),
                         tint = statusColor,
                         modifier = Modifier.size(56.dp),
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        if (isOn) "LIGADA" else "DESLIGADA",
+                        stringResource(if (isOn) R.string.smart_plug_on else R.string.smart_plug_off),
                         color = statusColor,
                         fontWeight = FontWeight.Black,
                         style = MaterialTheme.typography.titleMedium,
@@ -439,18 +447,21 @@ private fun PowerCard(
             Spacer(Modifier.height(16.dp))
             Text(
                 when {
-                    !powerKnown -> "Estado desconhecido — configure a tomada e atualize."
-                    isOn -> "Relé ligado · consumo ativo"
-                    else -> "Relé desligado · em espera"
+                    !powerKnown -> stringResource(R.string.smart_plug_state_unknown)
+                    isOn -> stringResource(R.string.smart_plug_relay_on)
+                    else -> stringResource(R.string.smart_plug_relay_off)
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(10.dp))
+            val lastChangeLabel = stringResource(
+                if (lastSource == "schedule") R.string.smart_plug_last_schedule else R.string.smart_plug_last_manual,
+            )
             Text(
                 buildString {
-                    append(if (lastSource == "schedule") "Última alteração por agendamento" else "Última alteração manual")
+                    append(lastChangeLabel)
                     if (lastChangedAt > 0) {
                         append(" · ")
                         append(formatTime(lastChangedAt))
@@ -473,7 +484,7 @@ private fun PowerCard(
                         )
                         Spacer(Modifier.width(6.dp))
                     }
-                    Text(if (isOn) "Desligar tomada" else "Ligar tomada")
+                    Text(stringResource(if (isOn) R.string.smart_plug_turn_off else R.string.smart_plug_turn_on))
                 }
                 OutlinedButton(
                     onClick = onRefresh,
@@ -482,7 +493,7 @@ private fun PowerCard(
                 ) {
                     Icon(Icons.Default.Refresh, null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Atualizar")
+                    Text(stringResource(R.string.smart_plug_refresh))
                 }
             }
         }
@@ -524,7 +535,7 @@ private fun ScheduleCard(
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    if (schedule.turnOn) "LIGAR" else "DESLIGAR",
+                    stringResource(if (schedule.turnOn) R.string.smart_plug_on else R.string.smart_plug_off),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = if (schedule.turnOn) NeonGreen else MaterialTheme.colorScheme.error,
@@ -534,7 +545,7 @@ private fun ScheduleCard(
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 schedule.days.sorted().forEach { day ->
-                    val label = WeekdayLabels.firstOrNull { it.first == day }?.second ?: day.toString()
+                    val label = weekdayShort(day)
                     Box(
                         modifier = Modifier
                             .background(
@@ -549,12 +560,12 @@ private fun ScheduleCard(
             }
             Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
                 IconButton(onClick = onEdit) {
-                    Icon(Icons.Default.Edit, contentDescription = "Editar", tint = accent)
+                    Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.smart_plug_edit), tint = accent)
                 }
                 IconButton(onClick = onDelete) {
                     Icon(
                         Icons.Default.Delete,
-                        contentDescription = "Excluir",
+                        contentDescription = stringResource(R.string.smart_plug_delete),
                         tint = MaterialTheme.colorScheme.error,
                     )
                 }
@@ -580,36 +591,38 @@ private fun ScheduleEditorDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (initial == null) "Novo agendamento" else "Editar agendamento") },
+        title = { Text(stringResource(if (initial == null) R.string.smart_plug_new_schedule else R.string.smart_plug_edit_schedule)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TimeInput(state = timeState)
-                Text("Dias da semana", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.smart_plug_weekdays), style = MaterialTheme.typography.labelLarge)
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    WeekdayLabels.forEach { (value, label) ->
+                    (1..7).forEach { value ->
                         FilterChip(
                             selected = value in days,
                             onClick = {
                                 days = if (value in days) days - value else days + value
                             },
-                            label = { Text(label) },
+                            label = { Text(weekdayShort(value)) },
                         )
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        if (turnOn) "Ligar às ${"%02d:%02d".format(timeState.hour, timeState.minute)}"
-                        else "Desligar às ${"%02d:%02d".format(timeState.hour, timeState.minute)}",
+                        stringResource(
+                            if (turnOn) R.string.smart_plug_schedule_on_at else R.string.smart_plug_schedule_off_at,
+                            "%02d:%02d".format(timeState.hour, timeState.minute),
+                        ),
                         modifier = Modifier.weight(1f),
                     )
                     Switch(checked = turnOn, onCheckedChange = { turnOn = it })
                 }
                 if (days.isEmpty()) {
                     Text(
-                        "Selecione pelo menos um dia.",
+                        stringResource(R.string.smart_plug_select_day),
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall,
                     )
@@ -622,10 +635,10 @@ private fun ScheduleEditorDialog(
                 onClick = {
                     onConfirm(timeState.hour, timeState.minute, days, turnOn)
                 },
-            ) { Text("Salvar") }
+            ) { Text(stringResource(R.string.smart_plug_save)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancelar") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         },
     )
 }
@@ -634,6 +647,4 @@ private fun formatTime(epochMillis: Long): String =
     Instant.ofEpochMilli(epochMillis).atZone(ZoneId.systemDefault()).format(timeFormatter)
 
 private fun Set<Int>.weekdayLabel(): String =
-    sorted().joinToString(", ") { value ->
-        WeekdayLabels.firstOrNull { it.first == value }?.second ?: value.toString()
-    }
+    sorted().joinToString(", ") { value -> weekdayShort(value) }

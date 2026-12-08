@@ -1912,4 +1912,199 @@
     <string name="tile_ready">Toque para executar</string>
     <string name="tile_running">Executando…</string>
     <string name="tile_minimize_done">Abrindo tela inicial…</string>
+
+    <!-- Settings, Passport catalog and Smart Plug localization -->
+    <string name="settings_tools_section">Tools</string>
+    <string name="settings_about">About</string>
+    <string name="settings_music_theme_track_value">%1$s: %2$s</string>
+    <string name="settings_background_chat">Background messages</string>
+    <string name="settings_background_chat_summary">Keeps ErikrafT Chat receiving messages while the app is closed. Requires Bluetooth and notification permissions.</string>
+    <string name="settings_background_chat_permission">Open ErikrafT Chat and grant the Bluetooth and notification permissions before enabling this.</string>
+    <string name="settings_accessibility_inspector">Interface inspector</string>
+    <string name="settings_accessibility_inspector_summary">Inspect text, components and IDs exposed through Accessibility in open apps.</string>
+
+    <string name="passport_catalog_section_infrared">Infrared</string>
+    <string name="passport_catalog_section_bluetooth">Bluetooth</string>
+    <string name="passport_catalog_section_other">Other tools and plugins</string>
+    <string name="passport_catalog_count">%1$d tools</string>
+    <string name="passport_catalog_expand">Expand</string>
+    <string name="passport_catalog_collapse">Collapse</string>
+    <string name="passport_ble_packets">BLE packets</string>
+    <string name="passport_nrf_devices">NRF devices</string>
+    <string name="passport_wifi_brute">Wi-Fi brute success</string>
+    <string name="tool_bluetooth">Bluetooth</string>
+    <string name="tool_sstv">SSTV</string>
+    <string name="tool_terminal">Terminal / Shell</string>
+    <string name="tool_downloads">Downloads</string>
+    <string name="tool_pdf">PDF Tools</string>
+    <string name="tool_qr">QR Tools</string>
+
+    <string name="smart_plug_title">Smart Plug</string>
+    <string name="smart_plug_on">ON</string>
+    <string name="smart_plug_off">OFF</string>
+    <string name="smart_plug_state_unknown">State unknown — configure the plug and refresh.</string>
+    <string name="smart_plug_relay_on">Relay on · active load</string>
+    <string name="smart_plug_relay_off">Relay off · standby</string>
+    <string name="smart_plug_last_schedule">Last change by schedule</string>
+    <string name="smart_plug_last_manual">Last change manually</string>
+    <string name="smart_plug_toggle_description">Toggle plug</string>
+    <string name="smart_plug_turn_on">Turn plug on</string>
+    <string name="smart_plug_turn_off">Turn plug off</string>
+    <string name="smart_plug_refresh">Refresh</string>
+    <string name="smart_plug_schedules">Schedules</string>
+    <string name="smart_plug_active_count">%1$d/%2$d active</string>
+    <string name="smart_plug_schedules_summary">Each schedule switches the plug at the chosen time and sends a notification.</string>
+    <string name="smart_plug_next">Next: %1$s · %2$s · %3$s</string>
+    <string name="smart_plug_turn_on_verb">turn on</string>
+    <string name="smart_plug_turn_off_verb">turn off</string>
+    <string name="smart_plug_add_schedule">Add schedule</string>
+    <string name="smart_plug_no_schedules">No schedules configured.</string>
+    <string name="smart_plug_connection">Plug connection</string>
+    <string name="smart_plug_configured">configured</string>
+    <string name="smart_plug_not_configured">not configured</string>
+    <string name="smart_plug_connection_summary">Local control over the Tuya protocol (TCP 6668). The local key never leaves this device.</string>
+    <string name="smart_plug_hide_fields">Hide fields</string>
+    <string name="smart_plug_show_fields">Configure device ID, IP and local key</string>
+    <string name="smart_plug_device_id">Device ID</string>
+    <string name="smart_plug_ip_local">Local IP (e.g. 192.168.1.50)</string>
+    <string name="smart_plug_local_key">Local key (16 characters)</string>
+    <string name="smart_plug_port">Port</string>
+    <string name="smart_plug_dp">DP</string>
+    <string name="smart_plug_save_connection">Save connection</string>
+    <string name="smart_plug_schedule_on_at">Turn on at %1$s</string>
+    <string name="smart_plug_schedule_off_at">Turn off at %1$s</string>
+    <string name="smart_plug_connection_saved">Connection saved.</string>
+    <string name="smart_plug_busy">Wait for the current operation to finish.</string>
+    <string name="smart_plug_status_no_power">State read; DP %1$s did not report power.</string>
+    <string name="smart_plug_invalid_ip">Enter a valid IPv4 address, for example 192.168.1.50.</string>
+    <string name="smart_plug_unsupported_version">Unsupported protocol version.</string>
+    <string name="smart_plug_runtime_missing">Python runtime not available in this APK.</string>
+    <string name="smart_plug_no_response">The plug did not respond.</string>
+    <string name="smart_plug_new_schedule">New schedule</string>
+    <string name="smart_plug_edit_schedule">Edit schedule</string>
+    <string name="smart_plug_weekdays">Days of the week</string>
+    <string name="smart_plug_select_day">Select at least one day.</string>
+    <string name="smart_plug_save">Save</string>
+    <string name="smart_plug_edit">Edit</string>
+    <string name="smart_plug_delete">Delete</string>
+
+    <string name="smart_plug_configure">Configure the plug.</string>
+    <string name="smart_plug_connecting">Turning on…</string>
+    <string name="smart_plug_disconnecting">Turning off…</string>
+    <string name="smart_plug_command_failed">Command failed.</string>
+    <string name="smart_plug_reading">Reading state…</string>
+    <string name="smart_plug_power_on">Plug on.</string>
+    <string name="smart_plug_power_off">Plug off.</string>
+    <string name="smart_plug_device_id_required">Enter the plug device ID.</string>
+    <string name="smart_plug_local_key_length">The local key must be exactly 16 characters.</string>
+    <string name="smart_plug_port_range">Port must be between 1 and 65535.</string>
+    <string name="smart_plug_dp_range">Data point must be between 1 and 255.</string>
+
+    <string name="catalog_ble_spam_title">BLE Spam</string>
+    <string name="catalog_bluetooth_jammer_title">Bluetooth Jammer</string>
+    <string name="catalog_bluetooth_jammer_desc">L2CAP flood attack.</string>
+    <string name="catalog_smart_plug_desc">Switch a simulated plug with weekly schedules, a neon indicator and notifications.</string>
+    <string name="catalog_zipbomb_desc">Generate controlled-expansion ZIP files (100 MB to 1 YB) under Downloads/Documents.</string>
+    <string name="catalog_vuln_title">Vulnerabilities</string>
+    <string name="catalog_vuln_desc">Android Beam, Quick Share and hardware compatibility probes with a live log.</string>
+    <string name="catalog_omg_title">O.MG Cable</string>
+    <string name="catalog_omg_desc">Manage an O.MG cable on the network: discover it, read payload and configuration slots, wipe sensitive data or trigger self-destruction.</string>
+    <string name="catalog_beam_title">Android Beam</string>
+    <string name="catalog_beam_desc">CVE-2019-2114: arm an NDEF Beam on Android 9 or older devices with NFC.</string>
+    <string name="catalog_quickshare_title">Quick Share</string>
+    <string name="catalog_quickshare_desc">CVE-2024-10668 / CVE-2024-38272: probe Nearby/Quick Share channels and record each target.</string>
+
+    <!-- Text render lab -->
+    <string name="textlab_title">Text Render Lab</string>
+    <string name="textlab_intro">Build pathological Unicode strings locally and test how a message renderer on this device handles them. Nothing is sent from this screen.</string>
+    <string name="textlab_note">Long ZWJ chains, stacked combining marks, bidi overrides, NUL separators and repeated variation selectors exercise different layout paths. Output is capped at 200k UTF-16 units.</string>
+    <string name="textlab_preset">Preset</string>
+    <string name="textlab_seed">Custom seed (optional)</string>
+    <string name="textlab_repeats">Repeats</string>
+    <string name="textlab_generate">Generate</string>
+    <string name="textlab_copy">Copy</string>
+    <string name="textlab_share">Share</string>
+    <string name="textlab_output">Output</string>
+    <string name="textlab_stats">%1$d code points · %2$d UTF-16 units · %3$d bytes</string>
+    <string name="textlab_copied">Copied</string>
+    <string name="textlab_preset_zwj">ZWJ chain</string>
+    <string name="textlab_preset_combining">Combining marks</string>
+    <string name="textlab_preset_bidi">Bidi override</string>
+    <string name="textlab_preset_nul">NUL separator</string>
+    <string name="textlab_preset_variation">Variation selectors</string>
+
+    <!-- Deleted message archive -->
+    <string name="archive_title">Message Archive</string>
+    <string name="archive_intro">Captures WhatsApp notification text and copies new media files into app-private storage before a delete can remove them. Deletion is inferred from the notification lifecycle, so a dismissed notification is marked as removed.</string>
+    <string name="archive_listener_status">Notification access</string>
+    <string name="archive_storage_status">All-files access</string>
+    <string name="archive_watcher_status">Media watcher</string>
+    <string name="archive_status_on">Active</string>
+    <string name="archive_status_off">Inactive</string>
+    <string name="archive_grant_listener">Open notification access</string>
+    <string name="archive_grant_storage">Open all-files access</string>
+    <string name="archive_start_watcher">Start watcher</string>
+    <string name="archive_stop_watcher">Stop watcher</string>
+    <string name="archive_refresh">Refresh status</string>
+    <string name="archive_captured">Captured (%1$d)</string>
+    <string name="archive_clear">Clear</string>
+    <string name="archive_empty">Nothing captured yet. Enable notification access and wait for a WhatsApp message.</string>
+    <string name="archive_badge_deleted">Deleted</string>
+    <string name="archive_badge_removed">Removed</string>
+    <string name="archive_badge_media">Media</string>
+    <string name="archive_media_channel">WhatsApp media watcher</string>
+    <string name="archive_media_watching">Watching WhatsApp media</string>
+    <string name="archive_media_watching_summary">New images, videos, audio and documents are copied to app storage.</string>
+
+    <!-- Bluetooth link control -->
+    <string name="link_title">Bluetooth Link Control</string>
+    <string name="link_intro">Lists bonded devices and asks the stack to connect or drop the HFP/A2DP links. Connecting a target makes Android hand the audio link over from the previous sink.</string>
+    <string name="link_refresh">Refresh</string>
+    <string name="link_grant">Grant Bluetooth permission</string>
+    <string name="link_active">%1$d active links</string>
+    <string name="link_no_devices">No bonded devices. Pair a headset or speaker in system settings first.</string>
+    <string name="link_unknown_device">Unknown device</string>
+    <string name="link_connected">Connected</string>
+    <string name="link_disconnected">Disconnected</string>
+    <string name="link_connect">Connect</string>
+    <string name="link_disconnect">Disconnect</string>
+    <string name="link_log">Link log</string>
+
+    <!-- Protocol advisories -->
+    <string name="advisories_title">Protocol Advisories</string>
+    <string name="advisories_intro">Patch-level assessment for KRACK and BlueBorne, with the local Wi-Fi cipher and Bluetooth adapter state. The exploit paths need raw frame injection or an L2CAP stack that the public SDK does not expose, so the verdict below is derived from the security patch date.</string>
+    <string name="advisories_patch_level">Security patch: %1$s</string>
+    <string name="advisories_rerun">Run assessment</string>
+    <string name="advisories_test_requirement">Live test requirement</string>
+    <string name="advisories_patched">PATCHED</string>
+    <string name="advisories_exposed">EXPOSED</string>
+    <string name="advisories_unknown">UNKNOWN</string>
+
+    <!-- OSINT console -->
+    <string name="osint_title">OSINT Console</string>
+    <string name="osint_hosted_note">Hosted builds · WebGL layers stay intact</string>
+    <string name="osint_open_external">Open externally</string>
+    <string name="osint_source_osiris">OSIRIS</string>
+    <string name="osint_source_gods_eye">God\'s Eye View</string>
+
+    <string name="catalog_textlab_desc">Generate ZWJ chains, combining marks, bidi overrides and NUL separators to stress a message renderer locally.</string>
+    <string name="catalog_archive_desc">Archive WhatsApp notification text and copy new media before a delete removes it.</string>
+    <string name="catalog_advisories_desc">KRACK and BlueBorne patch-level assessment with the local Wi-Fi and Bluetooth state.</string>
+    <string name="catalog_osint_desc">Hosted OSIRIS and God\'s Eye View consoles inside a WebView.</string>
+    <string name="catalog_link_desc">Connect or drop HFP/A2DP links for bonded Bluetooth devices.</string>
+
+    <!-- Accessibility interface inspector -->
+    <string name="accessibility_inspector_title">Interface inspector</string>
+    <string name="accessibility_inspector_summary">Inspects the accessibility tree of the open screen: texts, descriptions, classes, IDs and component bounds. It does not read the internal source code or protected data of other apps.</string>
+    <string name="accessibility_inspector_manage">Manage Accessibility</string>
+    <string name="accessibility_inspector_enable">Enable Accessibility</string>
+    <string name="accessibility_inspector_connected">Service connected</string>
+    <string name="accessibility_inspector_service_hint">Enable the ErikrafT Multi-tool service in Accessibility settings.</string>
+    <string name="accessibility_inspector_empty">Open another app after enabling the service to capture its components.</string>
+    <string name="accessibility_inspector_captured">%1$d components captured</string>
+    <string name="accessibility_inspector_app">App: %1$s</string>
+    <string name="accessibility_inspector_class">Class: %1$s</string>
+    <string name="accessibility_inspector_id">ID: %1$s</string>
+    <string name="accessibility_inspector_description">Description: %1$s</string>
+    <string name="accessibility_inspector_bounds">Bounds: %1$s • clickable: %2$s • focus: %3$s</string>
 </resources>

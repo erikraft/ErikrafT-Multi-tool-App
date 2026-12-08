@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Build and setup help
+    url: https://github.com/erikraft/ErikrafT-Multi-tool-App#readme
+    about: Build instructions, signing and setup are covered in the README.
+  - name: Documentation
+    url: https://github.com/erikraft/ErikrafT-Multi-tool-App/tree/main/docs
+    about: Architecture, permissions and per-module notes live in docs/.

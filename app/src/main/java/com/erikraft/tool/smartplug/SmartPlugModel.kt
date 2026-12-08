@@ -8,6 +8,8 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.util.Log
+import com.erikraft.tool.AppLocale
+import com.erikraft.tool.R
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -117,7 +119,7 @@ object SmartPlugRepository {
                 _state.value.copy(
                     connection = connection,
                     busy = false,
-                    message = "Conexão salva.",
+                    message = AppLocale.getString(context, R.string.smart_plug_connection_saved),
                     error = null,
                     powerKnown = false,
                 ),
@@ -156,21 +158,21 @@ object SmartPlugRepository {
     fun setPower(context: Context, on: Boolean, source: String): PlugCommandResult {
         init(context)
         if (!commandInFlight.compareAndSet(false, true)) {
-            return PlugCommandResult(false, error = "Aguarde a operação atual terminar.")
+            return PlugCommandResult(false, error = AppLocale.getString(context, R.string.smart_plug_busy))
         }
         return try {
             val connection = _state.value.connection
             val validation = connection.validationError()
             if (validation != null) {
-                updateRuntime(context, busy = false, message = "Configure a tomada.", error = validation)
+                updateRuntime(context, busy = false, message = AppLocale.getString(context, R.string.smart_plug_configure), error = validation)
                 return PlugCommandResult(false, error = validation)
             }
-            updateRuntime(context, busy = true, message = if (on) "Ligando…" else "Desligando…", error = null)
+            updateRuntime(context, busy = true, message = AppLocale.getString(context, if (on) R.string.smart_plug_connecting else R.string.smart_plug_disconnecting), error = null)
             val result = TuyaLocalClient.setPower(context, connection, on)
             if (result.ok) {
                 recordPower(context, result.isOn ?: on, source)
             } else {
-                updateRuntime(context, busy = false, message = "Falha no comando.", error = result.error)
+                updateRuntime(context, busy = false, message = AppLocale.getString(context, R.string.smart_plug_command_failed), error = result.error)
             }
             result
         } finally {
@@ -181,16 +183,16 @@ object SmartPlugRepository {
     fun refreshStatus(context: Context): PlugCommandResult {
         init(context)
         if (!commandInFlight.compareAndSet(false, true)) {
-            return PlugCommandResult(false, error = "Aguarde a operação atual terminar.")
+            return PlugCommandResult(false, error = AppLocale.getString(context, R.string.smart_plug_busy))
         }
         return try {
             val connection = _state.value.connection
             val validation = connection.validationError()
             if (validation != null) {
-                updateRuntime(context, busy = false, message = "Configure a tomada.", error = validation)
+                updateRuntime(context, busy = false, message = AppLocale.getString(context, R.string.smart_plug_configure), error = validation)
                 return PlugCommandResult(false, error = validation)
             }
-            updateRuntime(context, busy = true, message = "Lendo estado…", error = null)
+            updateRuntime(context, busy = true, message = AppLocale.getString(context, R.string.smart_plug_reading), error = null)
             val result = TuyaLocalClient.readStatus(context, connection)
             if (result.ok) {
                 val power = result.isOn
@@ -200,14 +202,14 @@ object SmartPlugRepository {
                     powerKnown = power != null,
                     busy = false,
                     message = when (power) {
-                        true -> "Tomada ligada."
-                        false -> "Tomada desligada."
-                        null -> "Estado lido; DP ${connection.dp} não informou energia."
+                        true -> AppLocale.getString(context, R.string.smart_plug_power_on)
+                        false -> AppLocale.getString(context, R.string.smart_plug_power_off)
+                        null -> AppLocale.getString(context, R.string.smart_plug_status_no_power, connection.dp)
                     },
                     error = null,
                 )
             } else {
-                updateRuntime(context, busy = false, message = "Sem resposta da tomada.", error = result.error)
+                updateRuntime(context, busy = false, message = AppLocale.getString(context, R.string.smart_plug_no_response), error = result.error)
             }
             result
         } finally {
