@@ -91,10 +91,9 @@ invented for it. Two concrete compatibility paths exist today:
 
 - **If it speaks the same esp82xx WebSocket API** as the O.MG cable, point the **Cabo O.MG** screen
   at its IP — that path is device-agnostic.
-- **If it is a USB/BLE HID injector**, it is already covered by the app's HID stack:
-  `hid/` (`HidPcWorkspace`, `UsbHostHidController`, `KeyboardService`) executes the
-  `assets/bad_usb_scripts/*.txt` DuckyScript payloads through `DuckyUtils` over USB-host,
-  Bluetooth HID or root.
+- **If it is a USB/BLE HID injector**, the app's HID screens already execute the
+  `assets/bad_usb_scripts/*.txt` DuckyScript payloads: `HidPcWorkspace` and `HidUi` parse
+  them and run them through `DuckyUtils` over the `Connection` (`HidController`) they hold.
 
 To wire the exact Microlord interface, share the transport it uses (serial? HTTP? its own CLI?)
 and the endpoint/commands, and the client will be added next to `OmgCableClient`.

@@ -56,6 +56,8 @@ object BleSpamRuntime {
         val clamped = effectiveDelay.coerceIn(10, 1000)
         _bleDelay.value = clamped
         Helper.delay = clamped
+        // Keep the tuner floor aligned with the user's choice so it never relaxes below it.
+        BleSpamTuner.setUserDelay(clamped)
         PluginBleModeRegistry.delayChanged(clamped)
     }
 

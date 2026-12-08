@@ -74,11 +74,14 @@ fun OmgCableScreen(navController: NavController) {
 
     fun withCable(block: (OmgCableClient) -> Unit) {
         if (busy) return
+        // Capture the address at the moment the action starts; later edits must not reroute it.
+        val address = host.trim()
+        val portValue = port.trim().toIntOrNull() ?: 80
         busy = true
         scope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
-                    OmgCableClient(host.trim(), port.trim().toIntOrNull() ?: 80).use(block)
+                    OmgCableClient(address, portValue).use(block)
                 }
             }
             result.onFailure { log("Falha: ${it.message ?: it.javaClass.simpleName}") }
@@ -197,7 +200,7 @@ fun OmgCableScreen(navController: NavController) {
                                     withCable { client ->
                                         client.connect()
                                         client.eraseSensitive()
-                                        log("CN1 enviado: payloads e configurações sensíveis apagados.")
+                                        log("CN1 enviado (comando submetido; apagamento não verificado).")
                                     }
                                 },
                                 enabled = !busy,
@@ -273,8 +276,15 @@ private fun hex(bytes: ByteArray): String =
     bytes.joinToString(" ") { String.format("%02X", it.toInt() and 0xFF) }
 
 private fun describe(bytes: ByteArray): String {
-    val trimmed = bytes.takeWhile { it.toInt() != 0 }.toByteArray()
-    if (trimmed.isEmpty()) return "EMPTY"
-    val printable = trimmed.all { (it.toInt() and 0xFF) in 0x20..0x7E }
-    return if (printable) String(trimmed, Charsets.ISO_8859_1) else hex(trimmed)
+    if (bytes.isEmpty()) return "EMPTY"
+    val firstNull = bytes.indexOfFirst { it.toInt() == 0 }
+    if (firstNull == 0) return "EMPTY"
+    // Decide text vs binary before removing the null terminator so embedded zeros in a
+    // binary payload stay visible in the hex output.
+    val text = if (firstNull > 0) bytes.copyOfRange(0, firstNull) else bytes
+    val isText = text.isNotEmpty() && text.all { byte ->
+        val value = byte.toInt() and 0xFF
+        value == 0x09 || value in 0x20..0x7E
+    }
+    return if (isText) String(text, Charsets.ISO_8859_1) else hex(bytes)
 }

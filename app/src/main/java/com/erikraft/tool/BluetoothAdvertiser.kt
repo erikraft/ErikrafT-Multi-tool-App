@@ -1,6 +1,5 @@
 package com.erikraft.tool
 
-import android.Manifest
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.le.AdvertiseCallback
 import android.bluetooth.le.AdvertiseData
@@ -11,6 +10,7 @@ import android.os.Build
 import android.util.Log
 import com.erikraft.tool.plugin.PluginBluetoothHooks
 import org.json.JSONObject
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Wraps the platform advertiser with the reliability fixes BLE spam needs on slower
@@ -18,6 +18,9 @@ import org.json.JSONObject
  * to clobber each other with ADVERTISE_FAILED_ALREADY_STARTED), a stuck advertiser is
  * reclaimed before the next start, and start failures feed [BleSpamTuner] so the rotation
  * interval widens automatically only while the hardware is struggling.
+ *
+ * Each start uses its own [AdvertiseCallback] carrying an attempt id, so a callback that
+ * fires late from a superseded attempt can never clear the active state of a newer one.
  */
 class BluetoothAdvertiser {
 
@@ -31,33 +34,10 @@ class BluetoothAdvertiser {
     @Volatile var lastErrorCode = -1
         private set
 
+    private val legacyAttempt = AtomicInteger(0)
+    private val extendedAttempt = AtomicInteger(0)
+    @Volatile private var lastStartedLegacyCallback: AdvertiseCallback? = null
     private var extCallback: AdvertisingSetCallback? = null
-
-    private val advertiseCallback: AdvertiseCallback = object : AdvertiseCallback() {
-        override fun onStartSuccess(settingsInEffect: AdvertiseSettings) {
-            lastStartFailed = false
-            lastErrorCode = -1
-            legacyCallbackActive = true
-            BleSpamTuner.onStartSuccess()
-        }
-
-        override fun onStartFailure(errorCode: Int) {
-            lastStartFailed = true
-            lastErrorCode = errorCode
-            legacyCallbackActive = false
-            Helper.log("Advertising failed: $errorCode")
-            BleSpamTuner.onStartFailure(errorCode)
-            // A controller that reports ALREADY_STARTED is mid-teardown; reclaim it now so
-            // the spammer's next advertise() call does not fail the same way.
-            if (errorCode == AdvertiseCallback.ADVERTISE_FAILED_ALREADY_STARTED) {
-                try {
-                    advertiser?.stopAdvertising(advertiseCallback)
-                } catch (error: SecurityException) {
-                    Log.w("BLESpam", "Advertising permission revoked", error)
-                }
-            }
-        }
-    }
 
     /**
      * Starts advertising [advertiseData]. Returns true when a start was submitted to the
@@ -101,8 +81,35 @@ class BluetoothAdvertiser {
             .setConnectable(connectable)
             .setTimeout(0)
             .build()
+
+        val attempt = legacyAttempt.incrementAndGet()
+        val callback = object : AdvertiseCallback() {
+            override fun onStartSuccess(settingsInEffect: AdvertiseSettings) {
+                if (legacyAttempt.get() != attempt) return // superseded attempt
+                lastStartFailed = false
+                lastErrorCode = -1
+                legacyCallbackActive = true
+                BleSpamTuner.onStartSuccess()
+            }
+
+            override fun onStartFailure(errorCode: Int) {
+                if (legacyAttempt.get() != attempt) return // superseded attempt
+                lastStartFailed = true
+                lastErrorCode = errorCode
+                legacyCallbackActive = false
+                Helper.log("Advertising failed: $errorCode")
+                BleSpamTuner.onStartFailure(errorCode)
+                if (errorCode == AdvertiseCallback.ADVERTISE_FAILED_ALREADY_STARTED) {
+                    // The controller is still holding a previous advertiser. Reclaim it here,
+                    // separately from stopLegacyQuiet (this attempt already cleared its flag).
+                    reclaimStuckAdvertiser()
+                }
+            }
+        }
+        lastStartedLegacyCallback = callback
+
         return try {
-            adv.startAdvertising(settings, advertiseData, scanResponse, advertiseCallback)
+            adv.startAdvertising(settings, advertiseData, scanResponse, callback)
             legacyCallbackActive = true
             BleSpamRuntime.trackSentPackets()
             true
@@ -133,12 +140,14 @@ class BluetoothAdvertiser {
             .setSecondaryPhy(BluetoothDevice.PHY_LE_1M)
             .build()
 
-        extCallback = object : AdvertisingSetCallback() {
+        val attempt = extendedAttempt.incrementAndGet()
+        val callback = object : AdvertisingSetCallback() {
             override fun onAdvertisingSetStarted(
                 advertisingSet: android.bluetooth.le.AdvertisingSet?,
                 txPower: Int,
                 status: Int
             ) {
+                if (extendedAttempt.get() != attempt) return // superseded attempt
                 if (status == ADVERTISE_SUCCESS) {
                     Helper.log("Extended advertising started (tx=$txPower dBm)")
                     extendedCallbackActive = true
@@ -159,9 +168,10 @@ class BluetoothAdvertiser {
                 }
             }
         }
+        extCallback = callback
 
         return try {
-            adv.startAdvertisingSet(params, advertiseData, null, null, null, extCallback)
+            adv.startAdvertisingSet(params, advertiseData, null, null, null, callback)
             extendedCallbackActive = true
             BleSpamRuntime.trackSentPackets()
             true
@@ -190,26 +200,46 @@ class BluetoothAdvertiser {
 
     private fun stopExtendedQuiet() {
         val callback = extCallback
-        if (callback != null) {
-            try {
-                advertiser?.stopAdvertisingSet(callback)
-            } catch (error: SecurityException) {
-                Log.w("BLESpam", "Advertising permission revoked", error)
-            }
-            Helper.log("Extended advertising stopped")
+        try {
+            if (callback != null) advertiser?.stopAdvertisingSet(callback)
+        } catch (error: SecurityException) {
+            Log.w("BLESpam", "Advertising permission revoked", error)
+        } catch (error: IllegalStateException) {
+            Log.w("BLESpam", "Advertising set not in a stoppable state", error)
+        } finally {
+            extCallback = null
+            extendedCallbackActive = false
         }
-        extCallback = null
-        extendedCallbackActive = false
+        if (callback != null) Helper.log("Extended advertising stopped")
     }
 
     private fun stopLegacyQuiet() {
         if (!legacyCallbackActive) return
         try {
-            advertiser?.stopAdvertising(advertiseCallback)
+            lastStartedLegacyCallback?.let { advertiser?.stopAdvertising(it) }
         } catch (error: SecurityException) {
             Log.w("BLESpam", "Advertising permission revoked", error)
+        } catch (error: IllegalStateException) {
+            Log.w("BLESpam", "Advertiser not in a stoppable state", error)
+        } finally {
+            legacyCallbackActive = false
         }
-        legacyCallbackActive = false
+    }
+
+    /**
+     * Stops the callback of a previous attempt that the controller still reports as active.
+     * Kept separate from [stopLegacyQuiet] because that helper only runs when this instance
+     * believes it owns the advertiser, and a stuck advertiser can outlive that belief.
+     */
+    private fun reclaimStuckAdvertiser() {
+        val callback = lastStartedLegacyCallback ?: return
+        try {
+            advertiser?.stopAdvertising(callback)
+        } catch (error: SecurityException) {
+            Log.w("BLESpam", "Advertising permission revoked", error)
+        } catch (error: IllegalStateException) {
+            Log.w("BLESpam", "Could not reclaim stuck advertiser", error)
+        }
     }
 
     companion object {

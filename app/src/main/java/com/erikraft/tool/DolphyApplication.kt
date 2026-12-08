@@ -22,6 +22,8 @@ class DolphyApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // Load the saved BLE spam interval / auto-tuning preference before any advertiser starts.
+        Helper.loadDelay(this)
         migrateAppStyleMode()
         PluginDownloadPolicy.initialize(this)
         val previousHandler = Thread.getDefaultUncaughtExceptionHandler()

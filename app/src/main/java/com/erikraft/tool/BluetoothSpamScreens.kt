@@ -36,6 +36,7 @@ private fun BondSpamContent(
     val isSpamming by viewModel.isSpamming.collectAsState()
     val sliderValue by viewModel.sliderValue.collectAsState()
     var autoTuneEnabled by remember { mutableStateOf(Helper.autoTuneSpam) }
+    val tunerDelay by BleSpamTuner.effectiveDelay.collectAsState()
 
     LaunchedEffect(Unit) {
         if (!isScanningDevices) {
@@ -236,7 +237,7 @@ private fun BondSpamContent(
                                             color = MaterialTheme.colorScheme.onSurface
                                         )
                                         Text(
-                                            text = BleSpamTuner.statusLine(),
+                                            text = BleSpamTuner.statusLine(tunerDelay),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
