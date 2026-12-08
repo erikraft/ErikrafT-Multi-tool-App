@@ -83,7 +83,8 @@ object CertificateEnvelope {
     /** Returns the parsed envelope, or null when the file carries no envelope. */
     fun read(data: ByteArray): Info? = runCatching {
         val parsed = locate(data) ?: return@runCatching null
-        val header = parseHeader(String(parsed.header, Charsets.US_ASCII)) ?: return@runCatching null
+        val header = parseHeader(unb64(String(parsed.header, Charsets.US_ASCII)))
+            ?: return@runCatching null
         val pem = header["certificatePem"]?.let(::unb64) ?: return@runCatching null
         val certificate = parseCertificate(pem.toByteArray(Charsets.US_ASCII)) ?: return@runCatching null
         infoOf(header, parsed.payload, certificate)
@@ -105,7 +106,7 @@ object CertificateEnvelope {
         val pem = when {
             !certificatePem.isNullOrBlank() -> certificatePem
             existing != null -> {
-                val header = parseHeader(String(existing.header, Charsets.US_ASCII))
+                val header = parseHeader(unb64(String(existing.header, Charsets.US_ASCII)))
                 header?.get("certificatePem")?.let(::unb64)
                     ?.takeIf { it.isNotBlank() }
                     ?: throw IllegalArgumentException("O envelope existente não traz o certificado.")
