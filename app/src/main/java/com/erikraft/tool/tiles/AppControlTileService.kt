@@ -1,5 +1,6 @@
 package com.erikraft.tool.tiles
 
+import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Intent
 import android.os.Build
@@ -81,6 +82,7 @@ abstract class AppControlTileService : TileService() {
     }
 
     /** Opens the launcher from a tile, which is the sanctioned way to minimize the foreground app. */
+    @SuppressLint("StartActivityAndCollapseDeprecated")
     @Suppress("DEPRECATION")
     protected fun minimizeToHome() {
         val intent = Intent(Intent.ACTION_MAIN)

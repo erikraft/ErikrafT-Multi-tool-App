@@ -83,7 +83,8 @@ object CertificateEnvelope {
     /** Returns the parsed envelope, or null when the file carries no envelope. */
     fun read(data: ByteArray): Info? = runCatching {
         val parsed = locate(data) ?: return@runCatching null
-        val header = parseHeader(String(parsed.header, Charsets.US_ASCII)) ?: return@runCatching null
+        val header = parseHeader(unb64(String(parsed.header, Charsets.US_ASCII)))
+            ?: return@runCatching null
         val pem = header["certificatePem"]?.let(::unb64) ?: return@runCatching null
         val certificate = parseCertificate(pem.toByteArray(Charsets.US_ASCII)) ?: return@runCatching null
         infoOf(header, parsed.payload, certificate)
@@ -105,9 +106,12 @@ object CertificateEnvelope {
         val pem = when {
             !certificatePem.isNullOrBlank() -> certificatePem
             existing != null -> {
-                val header = parseHeader(String(existing.header, Charsets.US_ASCII))
-                header?.get("certificatePem")?.let(::unb64)
-                    ?.takeIf { it.isNotBlank() }
+                val embedded = runCatching {
+                    val header = parseHeader(unb64(String(existing.header, Charsets.US_ASCII)))
+                        ?: return@runCatching null
+                    header["certificatePem"]?.let(::unb64)
+                }.getOrNull()
+                embedded?.takeIf { it.isNotBlank() }
                     ?: throw IllegalArgumentException("O envelope existente não traz o certificado.")
             }
             else -> throw IllegalArgumentException("Envie um certificado para selar este arquivo.")
@@ -148,18 +152,22 @@ object CertificateEnvelope {
     private fun infoOf(header: Map<String, String>, payload: ByteArray, certificate: X509Certificate): Info {
         val expected = header["payloadSha256"].orEmpty()
         val actual = sha256Hex(payload)
+        // Identity fields always come from the parsed certificate, never from the header: a
+        // tampered envelope must not be able to claim a different subject or fingerprint.
         return Info(
-            subject = header["subject"]?.let(::unb64) ?: certificate.subjectX500Principal.name,
-            issuer = header["issuer"]?.let(::unb64) ?: certificate.issuerX500Principal.name,
-            serial = header["serial"].orEmpty(),
-            notBefore = header["notBefore"]?.let(::unb64).orEmpty(),
-            notAfter = header["notAfter"]?.let(::unb64).orEmpty(),
-            certificateSha256 = header["certificateSha256"].orEmpty().ifBlank { sha256Hex(certificate.encoded) },
+            subject = certificate.subjectX500Principal.name,
+            issuer = certificate.issuerX500Principal.name,
+            serial = certificate.serialNumber.toString(16).uppercase(Locale.US),
+            notBefore = certificate.notBefore.toInstant().toString(),
+            notAfter = certificate.notAfter.toInstant().toString(),
+            certificateSha256 = sha256Hex(certificate.encoded),
             payloadSha256 = actual,
             payloadSize = payload.size.toLong(),
             sealedAt = header["sealedAt"]?.toLongOrNull() ?: 0L,
             bypass = header["bypass"]?.toBooleanStrictOrNull() ?: false,
-            certificatePem = header["certificatePem"]?.let(::unb64).orEmpty(),
+            certificatePem = header["certificatePem"]
+                ?.let { runCatching { unb64(it) }.getOrNull() }
+                .orEmpty(),
             payloadMatches = expected.isNotBlank() && expected.equals(actual, ignoreCase = true),
         )
     }

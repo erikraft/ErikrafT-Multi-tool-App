@@ -177,15 +177,23 @@ fun CertificateToolsScreen(navController: NavController) {
                 runCatching { transform(bytes) }
             }
             result.onSuccess { (output, note) ->
-                val base = targetName ?: "arquivo.bin"
+                val base = (targetName ?: "arquivo.bin")
+                    .removePrefix("assinado_")
+                    .removePrefix("limpo_")
+                    .removePrefix("bypass_")
                 val prefix = when (action) {
                     "embed" -> "assinado_"
                     "remove" -> "limpo_"
                     else -> "bypass_"
                 }
+                val outputName = prefix + base
+                // The panel and the next action must describe the same bytes: adopt the freshly
+                // produced file as the active target instead of leaving the previous one loaded.
+                targetBytes = output
+                targetName = outputName
                 envelopeInfo = CertificateEnvelope.read(output)
                 envelopeStatus = note
-                saveDocument(prefix + base, targetType, output)
+                saveDocument(outputName, targetType, output)
             }.onFailure {
                 envelopeError = it.localizedMessage ?: it.javaClass.simpleName
             }
