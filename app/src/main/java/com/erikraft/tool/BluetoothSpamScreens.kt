@@ -35,6 +35,8 @@ private fun BondSpamContent(
     val selectedDevice by viewModel.selectedDevice.collectAsState()
     val isSpamming by viewModel.isSpamming.collectAsState()
     val sliderValue by viewModel.sliderValue.collectAsState()
+    var autoTuneEnabled by remember { mutableStateOf(Helper.autoTuneSpam) }
+    val tunerDelay by BleSpamTuner.effectiveDelay.collectAsState()
 
     LaunchedEffect(Unit) {
         if (!isScanningDevices) {
@@ -226,6 +228,28 @@ private fun BondSpamContent(
                                         inactiveTrackColor = accentColor.copy(alpha = 0.3f)
                                     )
                                 )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "Ajuste automático de compatibilidade",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            text = BleSpamTuner.statusLine(tunerDelay),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Switch(
+                                        checked = autoTuneEnabled,
+                                        onCheckedChange = {
+                                            autoTuneEnabled = it
+                                            Helper.saveAutoTune(context, it)
+                                        }
+                                    )
+                                }
                             }
 
                             AnimatedBleButton(

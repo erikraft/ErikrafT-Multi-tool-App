@@ -32,6 +32,7 @@ The following describes the inherited baseline in this repository. Availability 
 | QR and local pages | Generate supported QR payloads and host local audio pages on the phone's network interface. |
 | Media | Cast supported local video through compatible Google Cast, DLNA, or browser receivers. |
 | Plugins | Import `.dolphyplugin` or `.erikraftplugin` Python packages and extend the app through the inherited plugin API. |
+| USB implants | Manage an O.MG cable over its local WebSocket API (detect, read payload slots, erase sensitive data, self-destruct) and drive HID/BadUSB payloads. See [docs/HID_DEVICE_COMPATIBILITY.md](docs/HID_DEVICE_COMPATIBILITY.md). |
 
 ### Security laboratory (ErikrafT fork)
 

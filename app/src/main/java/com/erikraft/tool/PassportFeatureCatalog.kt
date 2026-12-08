@@ -42,6 +42,7 @@ internal fun PassportFeatureCatalog(navController: NavController?) {
         "Tomada Inteligente" to "other/smart_plug",
         "Zip Bomb" to "other/zipbomb",
         "Vulnerabilidades" to "other/vulnerabilities",
+        "Cabo O.MG" to "other/omg_cable",
         "Android Beam" to "other/android_beam",
         "Quick Share" to "other/quickshare",
         "Plugin Manager" to "plugin_manager",
