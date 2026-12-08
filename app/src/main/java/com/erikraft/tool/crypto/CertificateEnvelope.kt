@@ -75,7 +75,9 @@ object CertificateEnvelope {
         }
         val header64 = b64(header).toByteArray(Charsets.US_ASCII)
         val output = payload + BEGIN + header64 + END
-        return Sealed(output, infoOf(parseHeader(header), payload, certificate))
+        val parsed = parseHeader(header)
+            ?: throw IllegalStateException("Falha ao montar o envelope do certificado.")
+        return Sealed(output, infoOf(parsed, payload, certificate))
     }
 
     /** Returns the parsed envelope, or null when the file carries no envelope. */

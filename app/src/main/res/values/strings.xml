@@ -1909,7 +1909,7 @@
     <string name="tile_close_label">Fechar app</string>
     <string name="tile_kill_label">Matar processos</string>
     <string name="tile_kill_all_label">Encerrar tudo</string>
-    <string name="tile_ready">Toque para executar · Shizuku ou root</string>
+    <string name="tile_ready">Toque para executar</string>
     <string name="tile_running">Executando…</string>
     <string name="tile_minimize_done">Abrindo tela inicial…</string>
 </resources>

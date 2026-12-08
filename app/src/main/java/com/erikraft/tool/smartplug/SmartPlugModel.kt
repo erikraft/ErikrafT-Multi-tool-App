@@ -337,8 +337,7 @@ object SmartPlugRepository {
 }
 
 /** Fires when the AlarmManager schedule for a plug event expires. */
-class SmartPlugAlarmReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
+class SmartPlugAlarmReceiver : BroadcastReceiver() {    override fun onReceive(context: Context, intent: Intent) {
         val scheduleId = intent.getLongExtra(EXTRA_SCHEDULE_ID, -1L)
         val turnOn = intent.getBooleanExtra(EXTRA_TURN_ON, false)
         val pendingResult = goAsync()
@@ -367,32 +366,53 @@ class SmartPlugAlarmReceiver : BroadcastReceiver() {
     }
 }
 
+/** Re-arms weekly alarms after a reboot or app update; AlarmManager forgets them otherwise. */
+class SmartPlugBootReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        when (intent.action) {
+            Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_MY_PACKAGE_REPLACED,
+            "android.intent.action.QUICKBOOT_POWERON" -> {
+                SmartPlugRepository.init(context)
+                SmartPlugScheduler.reschedule(context)
+            }
+        }
+    }
+}
+
 object SmartPlugScheduler {
+    private const val KEY_SCHEDULED_IDS = "scheduled_alarm_ids"
+
     fun reschedule(context: Context) {
         val app = context.applicationContext
         val alarmManager = app.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
         SmartPlugRepository.init(app)
         val schedules = SmartPlugRepository.state.value.schedules
         val now = ZonedDateTime.now()
+        val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-        // Cancel every pending alarm first, including schedules that are now disabled or
-        // deleted; otherwise the old PendingIntent would still fire from the previous run.
-        schedules.forEach { schedule ->
-            pendingIntent(app, schedule, PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)
-                ?.let {
-                    alarmManager.cancel(it)
-                    it.cancel()
-                }
-        }
+        // Cancel alarms registered by the previous run first. This includes schedules that were
+        // deleted or disabled, which no longer appear in [schedules].
+        prefs.getStringSet(KEY_SCHEDULED_IDS, emptySet()).orEmpty()
+            .mapNotNull { it.toLongOrNull() }
+            .forEach { id ->
+                pendingIntent(app, id, null, PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)
+                    ?.let {
+                        alarmManager.cancel(it)
+                        it.cancel()
+                    }
+            }
 
+        val armed = mutableSetOf<String>()
         schedules.filter { it.enabled }.forEach { schedule ->
             val trigger = nextTrigger(schedule, now) ?: return@forEach
             val pending = pendingIntent(
                 app,
-                schedule,
+                schedule.id,
+                schedule.turnOn,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             ) ?: return@forEach
-            runCatching {
+            val scheduled = runCatching {
                 val exactAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
                     alarmManager.canScheduleExactAlarms()
                 if (exactAllowed) {
@@ -408,19 +428,33 @@ object SmartPlugScheduler {
                         pending,
                     )
                 }
-            }.onFailure { Log.w(TAG, "Could not schedule plug event", it) }
+            }.onFailure { Log.w(TAG, "Could not schedule plug event", it) }.isSuccess
+            if (scheduled) armed += schedule.id.toString()
         }
+        prefs.edit().putStringSet(KEY_SCHEDULED_IDS, armed).apply()
     }
 
-    private fun pendingIntent(app: Context, schedule: PlugSchedule, flags: Int): PendingIntent? {
+    private fun pendingIntent(
+        app: Context,
+        scheduleId: Long,
+        turnOn: Boolean?,
+        flags: Int,
+    ): PendingIntent? {
         val intent = Intent(app, SmartPlugAlarmReceiver::class.java).apply {
-            data = Uri.parse("erikraft://smartplug/schedule/${schedule.id}")
-            putExtra(SmartPlugAlarmReceiver.EXTRA_SCHEDULE_ID, schedule.id)
-            putExtra(SmartPlugAlarmReceiver.EXTRA_TURN_ON, schedule.turnOn)
+            data = Uri.parse("erikraft://smartplug/schedule/$scheduleId")
+            if (turnOn != null) {
+                putExtra(SmartPlugAlarmReceiver.EXTRA_SCHEDULE_ID, scheduleId)
+                putExtra(SmartPlugAlarmReceiver.EXTRA_TURN_ON, turnOn)
+            }
         }
-        return PendingIntent.getBroadcast(app, requestCode(schedule), intent, flags)
+        return PendingIntent.getBroadcast(
+            app,
+            requestCode(scheduleId),
+            intent,
+            flags,
+        )
     }
 
-    private fun requestCode(schedule: PlugSchedule): Int =
-        ((schedule.id xor (schedule.hour * 60L + schedule.minute)) and 0x7FFFFFFF).toInt()
+    private fun requestCode(scheduleId: Long): Int =
+        (scheduleId and 0x7FFFFFFF).toInt()
 }

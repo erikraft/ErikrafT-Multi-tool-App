@@ -55,7 +55,8 @@ Behaviour:
 - Weekly schedules are stored per day (ISO 1 = Monday … 7 = Sunday) and armed with
   `AlarmManager.setExactAndAllowWhileIdle` when exact alarms are permitted, otherwise with the
   inexact variant. The alarm receiver performs the network command in a background thread and
-  then reschedules the next occurrence.
+  then reschedules the next occurrence; deleted or disabled schedules have their pending alarm
+  cancelled explicitly, and a boot/package-replaced receiver re-arms everything after a restart.
 - A notification reports scheduled state changes.
 
 Limitations: the plug must be reachable on the same LAN and must accept the local protocol; some
