@@ -19,9 +19,13 @@ object Helper {
     var useExtendedAdvertising = true
     var hardwareExtendedBroken: Boolean = false
 
+    /** When true, [BleSpamTuner] may widen the interval while advertising keeps failing. */
+    var autoTuneSpam = true
+
     private const val PREF_NAME = "AppSettings"
     private const val KEY_DELAY = "spam_delay"
     private const val KEY_CONCURRENT = "concurrent_mode"
+    private const val KEY_AUTOTUNE = "spam_autotune"
 
     fun saveDelay(context: Context) {
         context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
@@ -33,6 +37,15 @@ object Helper {
         delay = prefs.getInt(KEY_DELAY, 20)
         concurrentMode = prefs.getBoolean(KEY_CONCURRENT, false)
         useExtendedAdvertising = prefs.getBoolean("extended_advertising_enabled", true)
+        autoTuneSpam = prefs.getBoolean(KEY_AUTOTUNE, true)
+        BleSpamTuner.configure(delay, autoTuneSpam)
+    }
+
+    fun saveAutoTune(context: Context, enabled: Boolean) {
+        autoTuneSpam = enabled
+        context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+            .edit().putBoolean(KEY_AUTOTUNE, enabled).apply()
+        BleSpamTuner.configure(delay, enabled)
     }
 
     fun canUseExtendedAdvertising(): Boolean {

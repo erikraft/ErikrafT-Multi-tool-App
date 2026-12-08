@@ -123,6 +123,7 @@ fun functionDestinationSections(): List<Pair<String, List<FunctionDestination>>>
             FunctionDestination(Icons.Default.PowerSettingsNew, "Tomada Inteligente", "Liga/desliga uma tomada simulada com agendamentos semanais, indicador neon e notificações.", "other/smart_plug", OtherSections.OTHER),
             FunctionDestination(Icons.Default.Archive, "Zip Bomb", "Gera arquivos ZIP de expansão controlada (100 MB a 1 YB) em Downloads/Documents.", "other/zipbomb", OtherSections.OTHER),
             FunctionDestination(Icons.Default.BugReport, "Vulnerabilidades", "Android Beam, Quick Share e sondagem de compatibilidade de hardware com log em tempo real.", "other/vulnerabilities", OtherSections.OTHER),
+            FunctionDestination(Icons.Default.Usb, "Cabo O.MG", "Gerencia um cabo O.MG na rede: detecta, lê slots de payload e configuração, apaga dados sensíveis ou dispara a autodestruição.", "other/omg_cable", OtherSections.OTHER),
             FunctionDestination(Icons.Default.Nfc, "Android Beam", "CVE-2019-2114: arma um NDEF Beam em aparelhos Android 9 ou anterior com NFC.", "other/android_beam", OtherSections.OTHER),
             FunctionDestination(Icons.Default.Share, "Quick Share", "CVE-2024-10668 / CVE-2024-38272: sonda canais Nearby/Quick Share e registra cada alvo.", "other/quickshare", OtherSections.OTHER),
             FunctionDestination(Icons.Default.Security, stringResource(R.string.perm_onboarding_catalog_title), stringResource(R.string.perm_onboarding_catalog_desc), "other/permissions_onboarding", OtherSections.OTHER),
