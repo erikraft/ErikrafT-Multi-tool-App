@@ -32,15 +32,19 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PowerSettingsNew
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -59,6 +63,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -102,10 +107,54 @@ fun SmartPlugScreen(navController: NavController) {
             item {
                 PowerCard(
                     isOn = state.isOn,
+                    powerKnown = state.powerKnown,
+                    busy = state.busy,
                     lastSource = state.lastSource,
                     lastChangedAt = state.lastChangedAt,
                     onToggle = { viewModel.togglePower() },
+                    onRefresh = { viewModel.refreshStatus() },
                 )
+            }
+
+            item {
+                ConnectionCard(
+                    connection = state.connection,
+                    accent = accent,
+                    onSave = { viewModel.saveConnection(it) },
+                )
+            }
+
+            if (state.message.isNotBlank() || state.error != null) {
+                item {
+                    MaterialCard(modifier = Modifier.fillMaxWidth(), accentColor = accent) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            if (state.busy) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(16.dp),
+                                        strokeWidth = 2.dp,
+                                        color = accent,
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(state.message, style = MaterialTheme.typography.bodySmall)
+                                }
+                            } else if (state.message.isNotBlank()) {
+                                Text(
+                                    state.message,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            state.error?.let { message ->
+                                Text(
+                                    message,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+                            }
+                        }
+                    }
+                }
             }
 
             item {
@@ -199,12 +248,128 @@ fun SmartPlugScreen(navController: NavController) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ConnectionCard(
+    connection: PlugConnection,
+    accent: Color,
+    onSave: (PlugConnection) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    var deviceId by remember(connection.deviceId) { mutableStateOf(connection.deviceId) }
+    var ip by remember(connection.ip) { mutableStateOf(connection.ip) }
+    var localKey by remember(connection.localKey) { mutableStateOf(connection.localKey) }
+    var version by remember(connection.version) { mutableStateOf(connection.version) }
+    var port by remember(connection.port) { mutableStateOf(connection.port.toString()) }
+    var dp by remember(connection.dp) { mutableStateOf(connection.dp.toString()) }
+
+    val draft = PlugConnection(
+        deviceId = deviceId.trim(),
+        ip = ip.trim(),
+        localKey = localKey.trim(),
+        version = version,
+        port = port.toIntOrNull() ?: 0,
+        dp = dp.toIntOrNull() ?: 0,
+    )
+    val validation = draft.validationError()
+
+    MaterialCard(modifier = Modifier.fillMaxWidth(), accentColor = accent) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Settings, null, tint = accent, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    "Conexão da tomada",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    if (connection.isComplete) "configurada" else "não configurada",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (connection.isComplete) NeonGreen else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Text(
+                "Controle local via protocolo Tuya (TCP 6668). A local key fica só neste aparelho.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            TextButton(onClick = { expanded = !expanded }) {
+                Text(if (expanded) "Ocultar campos" else "Configurar device ID, IP e local key")
+            }
+            if (expanded) {
+                OutlinedTextField(
+                    value = deviceId,
+                    onValueChange = { deviceId = it.trim().take(64) },
+                    label = { Text("Device ID") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    value = ip,
+                    onValueChange = { ip = it.trim().take(15) },
+                    label = { Text("IP local (ex.: 192.168.1.50)") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    value = localKey,
+                    onValueChange = { localKey = it.trim().take(16) },
+                    label = { Text("Local key (16 caracteres)") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = port,
+                        onValueChange = { port = it.filter(Char::isDigit).take(5) },
+                        label = { Text("Porta") },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true,
+                    )
+                    OutlinedTextField(
+                        value = dp,
+                        onValueChange = { dp = it.filter(Char::isDigit).take(3) },
+                        label = { Text("DP") },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true,
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PlugConnection.SUPPORTED_VERSIONS.forEach { candidate ->
+                        FilterChip(
+                            selected = version == candidate,
+                            onClick = { version = candidate },
+                            label = { Text("v$candidate") },
+                        )
+                    }
+                }
+                validation?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                }
+                Button(
+                    onClick = { onSave(draft) },
+                    enabled = validation == null,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("Salvar conexão")
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun PowerCard(
     isOn: Boolean,
+    powerKnown: Boolean,
+    busy: Boolean,
     lastSource: String,
     lastChangedAt: Long,
     onToggle: () -> Unit,
+    onRefresh: () -> Unit,
 ) {
     val transition = rememberInfiniteTransition(label = "plug-pulse")
     val pulse by transition.animateFloat(
@@ -273,7 +438,11 @@ private fun PowerCard(
             }
             Spacer(Modifier.height(16.dp))
             Text(
-                if (isOn) "Consumo ativo · estado verde" else "Em espera · estado cinza",
+                when {
+                    !powerKnown -> "Estado desconhecido — configure a tomada e atualize."
+                    isOn -> "Relé ligado · consumo ativo"
+                    else -> "Relé desligado · em espera"
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -291,8 +460,30 @@ private fun PowerCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(14.dp))
-            OutlinedButton(onClick = onToggle, modifier = Modifier.fillMaxWidth()) {
-                Text(if (isOn) "Desligar tomada" else "Ligar tomada")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = onToggle,
+                    enabled = !busy,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    if (busy) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                        )
+                        Spacer(Modifier.width(6.dp))
+                    }
+                    Text(if (isOn) "Desligar tomada" else "Ligar tomada")
+                }
+                OutlinedButton(
+                    onClick = onRefresh,
+                    enabled = !busy,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Icon(Icons.Default.Refresh, null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Atualizar")
+                }
             }
         }
     }

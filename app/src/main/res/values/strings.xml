@@ -1903,4 +1903,13 @@
 
     <string name="vuln_quickshare_subject">Dolphy Quick Share probe</string>
     <string name="vuln_quickshare_chooser">Enviar via Quick Share</string>
+
+    <!-- Quick Settings tiles: minimize / close / kill other apps -->
+    <string name="tile_minimize_label">Minimizar</string>
+    <string name="tile_close_label">Fechar app</string>
+    <string name="tile_kill_label">Matar processos</string>
+    <string name="tile_kill_all_label">Encerrar tudo</string>
+    <string name="tile_ready">Toque para executar</string>
+    <string name="tile_running">Executando…</string>
+    <string name="tile_minimize_done">Abrindo tela inicial…</string>
 </resources>

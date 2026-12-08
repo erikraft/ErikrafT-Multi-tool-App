@@ -31,12 +31,20 @@ class AccessibilityInspectorService : AccessibilityService() {
         for (i in 0 until node.childCount) { if (result.size >= 120) break; node.getChild(i)?.let { collect(it, result, depth + 1) } }
     }
     override fun onInterrupt() = Unit
-    override fun onServiceConnected() { super.onServiceConnected(); connected.value = true }
-    override fun onDestroy() { connected.value = false; _snapshot.value = emptyList(); super.onDestroy() }
+    override fun onServiceConnected() { super.onServiceConnected(); connected.value = true; active = this }
+    override fun onDestroy() { connected.value = false; _snapshot.value = emptyList(); if (active === this) active = null; super.onDestroy() }
     companion object {
+        @Volatile
+        private var active: AccessibilityInspectorService? = null
         private val _snapshot = MutableStateFlow<List<AccessibilityNodeSnapshot>>(emptyList())
         val latestSnapshot = _snapshot.asStateFlow()
         private val connected = MutableStateFlow(false)
         val isServiceConnected = connected.asStateFlow()
+
+        fun isConnected(): Boolean = active != null
+
+        /** Sends the system HOME action through the accessibility service when it is enabled. */
+        fun performHome(): Boolean =
+            active?.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME) ?: false
     }
 }

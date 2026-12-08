@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.util.Log
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,9 +15,11 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalTime
 import java.time.ZonedDateTime
+import java.util.concurrent.atomic.AtomicBoolean
 
 private const val PREFS = "smart_plug_prefs"
 private const val KEY_STATE = "state_json"
+private const val TAG = "SmartPlug"
 
 /** A single weekly schedule for the smart plug. Days use ISO values: 1 = Monday … 7 = Sunday. */
 data class PlugSchedule(
@@ -58,9 +61,14 @@ data class PlugSchedule(
 
 data class SmartPlugState(
     val isOn: Boolean = false,
+    val powerKnown: Boolean = false,
     val lastChangedAt: Long = 0L,
     val lastSource: String = "manual",
     val schedules: List<PlugSchedule> = emptyList(),
+    val connection: PlugConnection = PlugConnection(),
+    val busy: Boolean = false,
+    val message: String = "",
+    val error: String? = null,
 ) {
     val nextSchedule: PlugSchedule?
         get() = schedules
@@ -87,6 +95,7 @@ fun nextTrigger(schedule: PlugSchedule, now: ZonedDateTime): ZonedDateTime? {
 
 object SmartPlugRepository {
     private val lock = Any()
+    private val commandInFlight = AtomicBoolean(false)
     private var initialized = false
     private lateinit var appContext: Context
     private val _state = MutableStateFlow(SmartPlugState())
@@ -101,23 +110,109 @@ object SmartPlugRepository {
         }
     }
 
-    fun setPower(context: Context, on: Boolean, source: String) {
+    fun updateConnection(context: Context, connection: PlugConnection) {
+        synchronized(lock) {
+            init(context)
+            persist(
+                _state.value.copy(
+                    connection = connection,
+                    busy = false,
+                    message = "Conexão salva.",
+                    error = null,
+                    powerKnown = false,
+                ),
+            )
+        }
+        SmartPlugScheduler.reschedule(appContext)
+    }
+
+    fun updateRuntime(
+        context: Context,
+        isOn: Boolean? = null,
+        powerKnown: Boolean? = null,
+        busy: Boolean? = null,
+        message: String? = null,
+        error: String? = null,
+    ) {
         synchronized(lock) {
             init(context)
             val current = _state.value
-            if (current.isOn == on) return
-            val next = current.copy(
-                isOn = on,
-                lastChangedAt = System.currentTimeMillis(),
-                lastSource = source,
+            persist(
+                current.copy(
+                    isOn = isOn ?: current.isOn,
+                    powerKnown = powerKnown ?: current.powerKnown,
+                    busy = busy ?: current.busy,
+                    message = message ?: current.message,
+                    error = error,
+                ),
             )
-            persist(next)
-            NotificationHelper.notifyStateChanged(appContext, next)
         }
     }
 
-    fun toggle(context: Context) {
-        setPower(context, !_state.value.isOn, "manual")
+    /**
+     * Sends the relay command to the plug over the local Tuya protocol. Callers must be on a
+     * background dispatcher; this blocks on a TCP round-trip.
+     */
+    fun setPower(context: Context, on: Boolean, source: String): PlugCommandResult {
+        init(context)
+        if (!commandInFlight.compareAndSet(false, true)) {
+            return PlugCommandResult(false, error = "Aguarde a operação atual terminar.")
+        }
+        return try {
+            val connection = _state.value.connection
+            val validation = connection.validationError()
+            if (validation != null) {
+                updateRuntime(context, busy = false, message = "Configure a tomada.", error = validation)
+                return PlugCommandResult(false, error = validation)
+            }
+            updateRuntime(context, busy = true, message = if (on) "Ligando…" else "Desligando…", error = null)
+            val result = TuyaLocalClient.setPower(context, connection, on)
+            if (result.ok) {
+                recordPower(context, result.isOn ?: on, source)
+            } else {
+                updateRuntime(context, busy = false, message = "Falha no comando.", error = result.error)
+            }
+            result
+        } finally {
+            commandInFlight.set(false)
+        }
+    }
+
+    fun refreshStatus(context: Context): PlugCommandResult {
+        init(context)
+        if (!commandInFlight.compareAndSet(false, true)) {
+            return PlugCommandResult(false, error = "Aguarde a operação atual terminar.")
+        }
+        return try {
+            val connection = _state.value.connection
+            val validation = connection.validationError()
+            if (validation != null) {
+                updateRuntime(context, busy = false, message = "Configure a tomada.", error = validation)
+                return PlugCommandResult(false, error = validation)
+            }
+            updateRuntime(context, busy = true, message = "Lendo estado…", error = null)
+            val result = TuyaLocalClient.readStatus(context, connection)
+            if (result.ok) {
+                val power = result.isOn
+                updateRuntime(
+                    context,
+                    isOn = power,
+                    powerKnown = power != null,
+                    busy = false,
+                    message = when (power) {
+                        true -> "Tomada ligada."
+                        false -> "Tomada desligada."
+                        null -> "Estado lido; DP ${connection.dp} não informou energia."
+                    },
+                    error = null,
+                )
+            } else {
+                updateRuntime(context, busy = false, message = "Sem resposta da tomada.", error = result.error)
+            }
+            result
+        } finally {
+            commandInFlight.set(false)
+        }
     }
 
     fun upsertSchedule(context: Context, schedule: PlugSchedule) {
@@ -160,12 +255,46 @@ object SmartPlugRepository {
         }
     }
 
+    internal fun schedules(context: Context): List<PlugSchedule> {
+        init(context)
+        return _state.value.schedules
+    }
+
+    private fun recordPower(context: Context, on: Boolean, source: String) {
+        val next = synchronized(lock) {
+            init(context)
+            val updated = _state.value.copy(
+                isOn = on,
+                powerKnown = true,
+                lastChangedAt = System.currentTimeMillis(),
+                lastSource = source,
+                busy = false,
+                message = if (source == "schedule") "Agendamento aplicado." else "Comando aplicado.",
+                error = null,
+            )
+            persist(updated)
+            updated
+        }
+        NotificationHelper.notifyStateChanged(appContext, next)
+    }
+
     private fun persist(value: SmartPlugState) {
         val prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val json = JSONObject()
             .put("isOn", value.isOn)
+            .put("powerKnown", value.powerKnown)
             .put("lastChangedAt", value.lastChangedAt)
             .put("lastSource", value.lastSource)
+            .put(
+                "connection",
+                JSONObject()
+                    .put("deviceId", value.connection.deviceId)
+                    .put("ip", value.connection.ip)
+                    .put("localKey", value.connection.localKey)
+                    .put("version", value.connection.version)
+                    .put("port", value.connection.port)
+                    .put("dp", value.connection.dp),
+            )
             .put(
                 "schedules",
                 JSONArray().apply { value.schedules.forEach { put(it.toJson()) } },
@@ -187,27 +316,48 @@ object SmartPlugRepository {
                         ?.let(::add)
                 }
             }.sortedBy { it.hour * 60 + it.minute }
+            val connectionJson = json.optJSONObject("connection") ?: JSONObject()
             SmartPlugState(
                 isOn = json.optBoolean("isOn", false),
+                powerKnown = json.optBoolean("powerKnown", false),
                 lastChangedAt = json.optLong("lastChangedAt", 0L),
                 lastSource = json.optString("lastSource", "manual"),
                 schedules = schedules,
+                connection = PlugConnection(
+                    deviceId = connectionJson.optString("deviceId"),
+                    ip = connectionJson.optString("ip"),
+                    localKey = connectionJson.optString("localKey"),
+                    version = connectionJson.optString("version", "3.3"),
+                    port = connectionJson.optInt("port", 6668),
+                    dp = connectionJson.optInt("dp", 1),
+                ),
             )
         }.getOrElse { SmartPlugState() }
     }
 }
 
 /** Fires when the AlarmManager schedule for a plug event expires. */
-class SmartPlugAlarmReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
+class SmartPlugAlarmReceiver : BroadcastReceiver() {    override fun onReceive(context: Context, intent: Intent) {
         val scheduleId = intent.getLongExtra(EXTRA_SCHEDULE_ID, -1L)
         val turnOn = intent.getBooleanExtra(EXTRA_TURN_ON, false)
-        SmartPlugRepository.init(context)
-        val schedule = SmartPlugRepository.state.value.schedules.firstOrNull { it.id == scheduleId }
-        if (schedule != null && schedule.enabled) {
-            SmartPlugRepository.setPower(context, turnOn, "schedule")
-        }
-        SmartPlugScheduler.reschedule(context)
+        val pendingResult = goAsync()
+        Thread {
+            try {
+                SmartPlugRepository.init(context)
+                val schedule = SmartPlugRepository.schedules(context).firstOrNull { it.id == scheduleId }
+                if (schedule != null && schedule.enabled) {
+                    val result = SmartPlugRepository.setPower(context, turnOn, "schedule")
+                    if (!result.ok) {
+                        Log.w(TAG, "Scheduled power change failed: ${result.error}")
+                    }
+                }
+            } catch (error: Throwable) {
+                Log.w(TAG, "Scheduled power change crashed: ${error.message}")
+            } finally {
+                runCatching { SmartPlugScheduler.reschedule(context) }
+                pendingResult.finish()
+            }
+        }.start()
     }
 
     companion object {
@@ -216,29 +366,53 @@ class SmartPlugAlarmReceiver : BroadcastReceiver() {
     }
 }
 
+/** Re-arms weekly alarms after a reboot or app update; AlarmManager forgets them otherwise. */
+class SmartPlugBootReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        when (intent.action) {
+            Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_MY_PACKAGE_REPLACED,
+            "android.intent.action.QUICKBOOT_POWERON" -> {
+                SmartPlugRepository.init(context)
+                SmartPlugScheduler.reschedule(context)
+            }
+        }
+    }
+}
+
 object SmartPlugScheduler {
-    private const val TAG = "SmartPlugScheduler"
+    private const val KEY_SCHEDULED_IDS = "scheduled_alarm_ids"
 
     fun reschedule(context: Context) {
         val app = context.applicationContext
         val alarmManager = app.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
         SmartPlugRepository.init(app)
-        val schedules = SmartPlugRepository.state.value.schedules.filter { it.enabled }
+        val schedules = SmartPlugRepository.state.value.schedules
         val now = ZonedDateTime.now()
+        val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-        schedules.forEach { schedule ->
-            val trigger = nextTrigger(schedule, now) ?: return@forEach
-            val intent = Intent(app, SmartPlugAlarmReceiver::class.java).apply {
-                putExtra(SmartPlugAlarmReceiver.EXTRA_SCHEDULE_ID, schedule.id)
-                putExtra(SmartPlugAlarmReceiver.EXTRA_TURN_ON, schedule.turnOn)
+        // Cancel alarms registered by the previous run first. This includes schedules that were
+        // deleted or disabled, which no longer appear in [schedules].
+        prefs.getStringSet(KEY_SCHEDULED_IDS, emptySet()).orEmpty()
+            .mapNotNull { it.toLongOrNull() }
+            .forEach { id ->
+                pendingIntent(app, id, null, PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)
+                    ?.let {
+                        alarmManager.cancel(it)
+                        it.cancel()
+                    }
             }
-            val pending = PendingIntent.getBroadcast(
+
+        val armed = mutableSetOf<String>()
+        schedules.filter { it.enabled }.forEach { schedule ->
+            val trigger = nextTrigger(schedule, now) ?: return@forEach
+            val pending = pendingIntent(
                 app,
-                requestCode(schedule),
-                intent,
+                schedule.id,
+                schedule.turnOn,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-            )
-            runCatching {
+            ) ?: return@forEach
+            val scheduled = runCatching {
                 val exactAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
                     alarmManager.canScheduleExactAlarms()
                 if (exactAllowed) {
@@ -254,10 +428,33 @@ object SmartPlugScheduler {
                         pending,
                     )
                 }
-            }.onFailure { Log.w(TAG, "Could not schedule plug event", it) }
+            }.onFailure { Log.w(TAG, "Could not schedule plug event", it) }.isSuccess
+            if (scheduled) armed += schedule.id.toString()
         }
+        prefs.edit().putStringSet(KEY_SCHEDULED_IDS, armed).apply()
     }
 
-    private fun requestCode(schedule: PlugSchedule): Int =
-        ((schedule.id xor (schedule.hour * 60L + schedule.minute)) and 0x7FFFFFFF).toInt()
+    private fun pendingIntent(
+        app: Context,
+        scheduleId: Long,
+        turnOn: Boolean?,
+        flags: Int,
+    ): PendingIntent? {
+        val intent = Intent(app, SmartPlugAlarmReceiver::class.java).apply {
+            data = Uri.parse("erikraft://smartplug/schedule/$scheduleId")
+            if (turnOn != null) {
+                putExtra(SmartPlugAlarmReceiver.EXTRA_SCHEDULE_ID, scheduleId)
+                putExtra(SmartPlugAlarmReceiver.EXTRA_TURN_ON, turnOn)
+            }
+        }
+        return PendingIntent.getBroadcast(
+            app,
+            requestCode(scheduleId),
+            intent,
+            flags,
+        )
+    }
+
+    private fun requestCode(scheduleId: Long): Int =
+        (scheduleId and 0x7FFFFFFF).toInt()
 }

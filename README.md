@@ -41,9 +41,17 @@ The fork adds four on-device laboratories, reachable from **Other** and from **N
 - **NFC Card Lab** — local vault of transport and EMV profiles, manual UID/ATQA/SAK/sector-hex registration, import of the last NFC read, Host Card Emulation with per-APDU responses, and a virtual terminal with an APDU transcript. The EMV cryptogram is simulated; no real authorization is attempted.
 - **MitM Lab** — HTTP/HTTPS interception proxy inside the app. It generates a local root CA, signs per-host leaf certificates, captures request/response headers and bodies, applies header/body rules, and can hold a request for live editing before forwarding. Export the CA from the screen and install it only on a test client.
 - **Web Injector** — sends SQLi/XSS probe payloads to an authorized URL and classifies SQL error signatures, boolean/length/status differences, time delays, raw or encoded reflection, HTML context and CSP. It reports evidence; it does not claim exploitation.
-- **Certificate Tools** — self-signed X.509 generation with `.crt`, `.key` and password-protected `.p12` export, already present in the inherited app and reused by the MitM workflow.
+- **Certificate Tools** — self-signed X.509 generation with `.crt`, `.key` and password-protected `.p12` export, reused by the MitM workflow. It also embeds a certificate envelope into any picked file (PDF, TXT, ZIP, APK), removes the envelope, and re-seals a modified file in bypass mode. The envelope is file metadata only: it does not defeat Android APK signature verification or a PKI trust decision.
 
 All new code stays in the app process and uses Android APIs; no companion server is required. Use these tools only on devices, tags, accounts and networks you own or are explicitly authorized to test.
+
+### Transfers and local automation
+
+See [docs/LOCAL_TOOLS.md](docs/LOCAL_TOOLS.md) for protocol details and limits.
+
+- **Vulnerabilities / Beam & Quick Share** — pick free text or a real file/APK. Android Beam (API ≤ 28) carries text as one NDEF MIME record and files through `setBeamPushUris`; Quick Share probes the Nearby/Samsung targets with an explicit `ACTION_SEND` and falls back to the system share sheet. Files are copied to the app cache and exposed through the existing `FileProvider`.
+- **Smart Plug** — controls Tuya-compatible plugs over the local TCP 6668 protocol from Chaquopy, with device ID/IP/local-key settings, real on/off commands, state reads, and weekly schedules armed through `AlarmManager`. The local key stays on the device.
+- **Quick Settings tiles** — Minimizar, Fechar app, Matar processos and Encerrar tudo. The tiles identify the resumed package through `dumpsys activity activities` and act through Shizuku or root (`am force-stop`, `am kill-all`), falling back to the accessibility HOME action for minimizing.
 
 ### Important existing limitations
 
