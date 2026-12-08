@@ -5,18 +5,18 @@ import android.content.Intent
 import android.net.Uri
 import androidx.core.content.FileProvider
 import com.erikraft.tool.R
-import java.io.File
 
 /**
  * Best-effort Quick Share / Nearby Share forced-send probe.
  *
  * There is no public API to force a Quick Share transfer, so this manager deliberately:
- *  1. builds a real shareable payload file (FileProvider),
+ *  1. exposes the real payload (text and/or a file) through FileProvider,
  *  2. probes the known Nearby Share / Samsung Quick Share packages, and
  *  3. falls back to the system share sheet.
  *
- * Every resolved target and every failure is reported to the live log. The CVE labels in the
- * UI are informational references for the transfer stacks this probe exercises.
+ * APKs keep their `application/vnd.android.package-archive` MIME type so the receiving target
+ * is offered the installer instead of a generic octet stream. Every resolved target and every
+ * failure is reported to the live log.
  */
 object QuickShareManager {
 
@@ -29,36 +29,39 @@ object QuickShareManager {
 
     fun forceSend(
         activity: android.app.Activity,
-        payload: String,
+        payload: SharePayload,
         log: (String) -> Unit,
     ): Boolean {
         val context = activity.applicationContext
-        val file = runCatching {
-            File(activity.cacheDir, "quickshare-probe.txt").apply {
-                writeText(payload)
+        val file = payload.file
+        val uri: Uri? = file?.let {
+            runCatching {
+                FileProvider.getUriForFile(context, "${context.packageName}.provider", it)
+            }.getOrElse { error ->
+                log("Falha ao expor o arquivo via FileProvider: ${error.localizedMessage}")
+                return false
             }
-        }.getOrElse { error ->
-            log("Falha ao preparar payload: ${error.localizedMessage ?: "erro desconhecido"}")
-            return false
-        }
-
-        val uri: Uri = runCatching {
-            FileProvider.getUriForFile(context, "${context.packageName}.provider", file)
-        }.getOrElse { error ->
-            log("Falha ao expor o arquivo via FileProvider: ${error.localizedMessage}")
-            return false
         }
 
         val share = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, payload)
-            putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.vuln_quickshare_subject))
-            clipData = ClipData.newRawUri("Quick Share probe", uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            type = if (file != null) payload.mimeType else "text/plain"
+            if (payload.text.isNotBlank()) putExtra(Intent.EXTRA_TEXT, payload.text)
+            if (uri != null) {
+                putExtra(Intent.EXTRA_STREAM, uri)
+                clipData = ClipData.newRawUri(payload.displayName ?: "Quick Share payload", uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            putExtra(
+                Intent.EXTRA_SUBJECT,
+                payload.displayName ?: context.getString(R.string.vuln_quickshare_subject),
+            )
         }
 
-        log("Payload pronto (${payload.length} caracteres, ${file.length()} bytes).")
+        if (file != null) {
+            log("Payload pronto: ${payload.displayName ?: file.name} · ${formatBytes(file.length())} · ${payload.mimeType}.")
+        } else {
+            log("Payload pronto: ${payload.text.length} caracteres de texto.")
+        }
         log("Sondando canais Nearby/Quick Share…")
 
         knownTargets.forEach { (packageName, label) ->

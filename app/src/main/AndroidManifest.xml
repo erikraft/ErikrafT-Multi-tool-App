@@ -290,6 +290,50 @@
             android:name=".smartplug.SmartPlugAlarmReceiver"
             android:exported="false" />
 
+        <service
+            android:name=".tiles.MinimizeAppTileService"
+            android:icon="@drawable/ic_tile_minimize"
+            android:label="@string/tile_minimize_label"
+            android:exported="true"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".tiles.CloseAppTileService"
+            android:icon="@drawable/ic_tile_close"
+            android:label="@string/tile_close_label"
+            android:exported="true"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".tiles.KillProcessesTileService"
+            android:icon="@drawable/ic_tile_kill"
+            android:label="@string/tile_kill_label"
+            android:exported="true"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".tiles.KillEverythingTileService"
+            android:icon="@drawable/ic_tile_kill_all"
+            android:label="@string/tile_kill_all_label"
+            android:exported="true"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
             android:authorities="${applicationId}.shizuku"

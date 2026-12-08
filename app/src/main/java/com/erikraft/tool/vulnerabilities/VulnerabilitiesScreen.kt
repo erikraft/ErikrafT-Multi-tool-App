@@ -2,6 +2,8 @@ package com.erikraft.tool.vulnerabilities
 
 import android.os.Build
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -22,12 +24,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -51,7 +56,9 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.erikraft.tool.BlurHeaderBox
 import com.erikraft.tool.MaterialCard
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -62,19 +69,30 @@ private val NeonGreen = Color(0xFF39FF14)
 private val MutedGrey = Color(0xFF5A6169)
 private val DeepPanel = Color(0xFF0B0F14)
 
+private enum class TransferPayloadMode { TEXT, FILE }
+
 /**
  * Vulnerabilities lab: Android Beam (CVE-2019-2114) and Quick Share (CVE-2024-10668 /
  * CVE-2024-38272) probes with runtime compatibility gates and a live log.
+ *
+ * The payload is either free text or a real file/APK chosen through the document picker.
+ * Both channels consume the same [SharePayload], so what the log describes is what gets
+ * handed to Beam or to the Quick Share targets.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VulnerabilitiesScreen(navController: NavController) {
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
     val scope = rememberCoroutineScope()
     val logLines = remember { mutableStateListOf<String>() }
-    var payload by remember {
+    var textPayload by remember {
         mutableStateOf("Dolphy Vulnerabilities Lab · Android Beam payload · ${System.currentTimeMillis()}")
     }
+    var mode by remember { mutableStateOf(TransferPayloadMode.TEXT) }
+    var filePayload by remember { mutableStateOf<SharePayload?>(null) }
+    var fileError by remember { mutableStateOf<String?>(null) }
+    var readingFile by remember { mutableStateOf(false) }
     val scrollState = rememberScrollState()
 
     fun log(line: String) {
@@ -82,6 +100,32 @@ fun VulnerabilitiesScreen(navController: NavController) {
         logLines += "[$stamp] $line"
         if (logLines.size > 200) logLines.removeAt(0)
     }
+
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        readingFile = true
+        fileError = null
+        scope.launch {
+            val result = withContext(Dispatchers.IO) { ShareFileFactory.prepare(context, uri) }
+            result.onSuccess { prepared ->
+                filePayload = prepared
+                mode = TransferPayloadMode.FILE
+                log("Arquivo carregado: ${prepared.label()}")
+            }.onFailure { error ->
+                filePayload = null
+                fileError = error.localizedMessage ?: error.javaClass.simpleName
+                log("Falha ao ler arquivo: $fileError")
+            }
+            readingFile = false
+        }
+    }
+
+    fun activePayload(): SharePayload? = when (mode) {
+        TransferPayloadMode.TEXT -> textPayload.takeIf { it.isNotBlank() }?.let { SharePayload(text = it) }
+        TransferPayloadMode.FILE -> filePayload
+    }
+
+    val payload = activePayload()
 
     val nfc = remember { DeviceCompatChecker.nfc(context) }
     val bluetooth = remember { DeviceCompatChecker.bluetooth(context) }
@@ -147,9 +191,74 @@ fun VulnerabilitiesScreen(navController: NavController) {
             item {
                 MaterialCardVector(
                     modifier = Modifier.fillMaxWidth(),
+                    accent = NeonCyan,
+                    title = "Conteúdo do envio",
+                    subtitle = "Texto livre ou arquivo real — APK, PDF, ZIP, imagem. O mesmo payload alimenta Beam e Quick Share.",
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = mode == TransferPayloadMode.TEXT,
+                            onClick = { mode = TransferPayloadMode.TEXT },
+                            label = { Text("Texto") },
+                        )
+                        FilterChip(
+                            selected = mode == TransferPayloadMode.FILE,
+                            onClick = { mode = TransferPayloadMode.FILE },
+                            label = { Text("Arquivo/APK") },
+                        )
+                    }
+                    if (mode == TransferPayloadMode.TEXT) {
+                        OutlinedTextField(
+                            value = textPayload,
+                            onValueChange = { textPayload = it.take(4_096) },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Texto do payload") },
+                            minLines = 2,
+                        )
+                        Text(
+                            "${textPayload.length}/4096 caracteres",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else {
+                        Button(
+                            onClick = { filePicker.launch(arrayOf("*/*")) },
+                            enabled = !readingFile,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = NeonCyan,
+                                contentColor = Color.Black,
+                            ),
+                        ) {
+                            Icon(Icons.Default.AttachFile, null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(if (readingFile) "Lendo arquivo…" else "Escolher arquivo ou APK")
+                        }
+                        filePayload?.let {
+                            Text(
+                                it.label(),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = NeonGreen,
+                            )
+                        }
+                        fileError?.let {
+                            Text(it, style = MaterialTheme.typography.bodySmall, color = NeonMagenta)
+                        }
+                        Text(
+                            "APK mantém o MIME application/vnd.android.package-archive; o arquivo é copiado para o cache e exposto via FileProvider.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+
+            item {
+                MaterialCardVector(
+                    modifier = Modifier.fillMaxWidth(),
                     accent = NeonMagenta,
                     title = "Android Beam",
-                    subtitle = "CVE-2019-2114 · empurra um NDEF para o aparelho próximo. Exige NFC e Android 9 ou anterior.",
+                    subtitle = "CVE-2019-2114 · texto por NDEF ou arquivo por push de URI. Exige NFC e Android 9 ou anterior.",
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Nfc, null, tint = NeonMagenta, modifier = Modifier.size(22.dp))
@@ -162,28 +271,21 @@ fun VulnerabilitiesScreen(navController: NavController) {
                         )
                     }
                     Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = payload,
-                        onValueChange = { payload = it.take(1_024) },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Payload NDEF") },
-                        minLines = 2,
-                    )
-                    Spacer(Modifier.height(8.dp))
                     CompatActionButton(
                         supported = beam.supported,
-                        enabled = payload.isNotBlank() && activity != null,
+                        enabled = payload != null && activity != null,
                         label = "Armar Beam",
                         unsupportedLabel = "Indisponível",
                         accent = NeonMagenta,
                         onClick = {
                             val host = activity
-                            if (host == null) {
-                                toast("Activity indisponível.")
+                            val outgoing = payload
+                            if (host == null || outgoing == null) {
+                                toast("Escolha um texto ou arquivo antes de armar.")
                                 return@CompatActionButton
                             }
                             scope.launch {
-                                NfcBeamManager.enableBeam(host, payload, ::log)
+                                NfcBeamManager.enableBeam(host, outgoing, ::log)
                             }
                         },
                         onUnsupported = {
@@ -246,19 +348,20 @@ fun VulnerabilitiesScreen(navController: NavController) {
                     Spacer(Modifier.height(10.dp))
                     CompatActionButton(
                         supported = quickShare.supported,
-                        enabled = activity != null,
+                        enabled = payload != null && activity != null,
                         label = "Forçar envio Quick Share",
                         unsupportedLabel = "Indisponível",
                         accent = NeonCyan,
                         onClick = {
                             val host = activity
-                            if (host == null) {
-                                toast("Activity indisponível.")
+                            val outgoing = payload
+                            if (host == null || outgoing == null) {
+                                toast("Escolha um texto ou arquivo antes de enviar.")
                                 return@CompatActionButton
                             }
                             scope.launch {
                                 log("Iniciando envio forçado Quick Share…")
-                                QuickShareManager.forceSend(host, payload, ::log)
+                                QuickShareManager.forceSend(host, outgoing, ::log)
                             }
                         },
                         onUnsupported = {
