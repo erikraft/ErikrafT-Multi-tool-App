@@ -92,6 +92,11 @@ android {
         compose = true
         buildConfig = true
     }
+    testOptions {
+        // The tuner logs through Helper.log, which calls android.util.Log. Local unit tests
+        // run on the JVM where Log is a throwing stub unless it is stubbed to return defaults.
+        unitTests.isReturnDefaultValues = true
+    }
 
     packaging {
         resources {
