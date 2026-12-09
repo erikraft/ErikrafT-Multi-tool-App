@@ -34,6 +34,20 @@ class EmojiCodecTest {
     }
 
     @Test
+    fun fixedBytesKeepTheirPublishedVariationSelectorCodePoints() {
+        assertEquals(0xFE00, EmojiCodec.toVariationSelector(0))
+        assertEquals(0xFE0F, EmojiCodec.toVariationSelector(15))
+        assertEquals(0xE0100, EmojiCodec.toVariationSelector(16))
+        assertEquals(0xE01EF, EmojiCodec.toVariationSelector(255))
+    }
+
+    @Test
+    fun decodesLiteralVariationSelectorSequenceNotProducedByEncoder() {
+        val literalSelectors = "\uDB40\uDD38\uDB40\uDD59"
+        assertEquals("Hi", EmojiCodec.decode(literalSelectors))
+    }
+
+    @Test
     fun mapsEveryByteRangeToVariationSelectors() {
         for (byte in 0..255) {
             val codePoint = EmojiCodec.toVariationSelector(byte)

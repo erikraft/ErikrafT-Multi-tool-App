@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -43,9 +44,9 @@ private val ENCODER_LETTERS = ('a'..'z').map(Char::toString)
 fun EmojiEncoderScreen(navController: NavController) {
     val context = LocalContext.current
     val accent = MaterialTheme.colorScheme.primary
-    var mode by remember { mutableStateOf(EmojiEncoderMode.ENCODE) }
-    var input by remember { mutableStateOf("") }
-    var selectedPrefix by remember { mutableStateOf(ENCODER_EMOJIS.first()) }
+    var mode by rememberSaveable { mutableStateOf(EmojiEncoderMode.ENCODE) }
+    var input by rememberSaveable { mutableStateOf("") }
+    var selectedPrefix by rememberSaveable { mutableStateOf(ENCODER_EMOJIS.first()) }
 
     val output = remember(mode, input, selectedPrefix) {
         if (input.isEmpty()) {

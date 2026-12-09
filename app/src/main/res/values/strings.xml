@@ -1528,7 +1528,23 @@
     <string name="perm_onboarding_open_settings">Open app settings</string>
     <string name="perm_onboarding_section_requests">PERMISSIONS, EXPLAINED</string>
     <string name="perm_onboarding_auto_title">Granted automatically</string>
-    <string name="perm_onboarding_auto_body">Internet, network state, Wi-Fi state, NFC, infrared, wake lock, vibration, audio routing, and foreground services are install-time permissions. They are not requested at runtime and cannot be revoked individually.</string>
+    <string name="perm_onboarding_auto_body">Internet, network and Wi-Fi state, NFC, infrared, wake locks, vibration, audio settings, boot-completed broadcasts and foreground services are granted at install. They are not requested at runtime; some apply only on specific Android versions.</string>
+    <string name="perm_onboarding_auto_installed">Granted at install</string>
+    <string name="perm_onboarding_system_managed">Managed by Android</string>
+    <string name="perm_onboarding_legacy_bluetooth_title">Classic Bluetooth (Android 11 and older)</string>
+    <string name="perm_onboarding_legacy_bluetooth_why">Classic Bluetooth discovery and administration use install-time permissions on older Android versions. Android 12 and newer use the Nearby devices permission instead.</string>
+    <string name="perm_onboarding_all_files_title">All files access</string>
+    <string name="perm_onboarding_all_files_why">Optional access used by tools that manage files in shared storage, including the message archive. Grant it only when you use those tools.</string>
+    <string name="perm_onboarding_notification_access_title">Notification access</string>
+    <string name="perm_onboarding_notification_access_why">Lets the message archive read WhatsApp notification text and detect removals. Notification access is separate from permission to post notifications.</string>
+    <string name="perm_onboarding_accessibility_title">Accessibility service</string>
+    <string name="perm_onboarding_accessibility_why">Lets the interface inspector read the visible accessibility tree of open screens. It does not read other apps' internal source code or protected data.</string>
+    <string name="perm_onboarding_shizuku_title">Shizuku access</string>
+    <string name="perm_onboarding_shizuku_why">Optional bridge for compatible advanced tools to run authorized shell commands through the Shizuku service. The service must be started separately.</string>
+    <string name="perm_onboarding_shizuku_action">Request Shizuku access</string>
+    <string name="perm_onboarding_shizuku_unavailable">Start the Shizuku service and return here to grant access. Install Shizuku first if it is not present.</string>
+    <string name="perm_onboarding_system_services_title">Android-managed services</string>
+    <string name="perm_onboarding_system_services_why">Android controls binding to the NFC card-emulation service and Quick Settings tiles. These protected permissions are not granted manually by the user.</string>
     <string name="perm_onboarding_skip">Remind me later</string>
     <string name="perm_onboarding_optional">Optional</string>
     <string name="perm_onboarding_granted">Enabled</string>
@@ -1889,8 +1905,8 @@
     <string name="script_studio_too_large">Script exceeds the 100,000-character limit.</string>
     <string name="script_studio_character_limit">%1$d / 100,000 characters</string>
 
-    <string name="perm_onboarding_storage_write_title">Gravação em Downloads (Android 9 ou anterior)</string>
-    <string name="perm_onboarding_storage_write_why">Permite salvar downloads em chunks e Zip Bombs diretamente na pasta pública Downloads em versões antigas do Android.</string>
+    <string name="perm_onboarding_storage_write_title">Write to Downloads (Android 9 and older)</string>
+    <string name="perm_onboarding_storage_write_why">Allows downloads and Zip Bomb files to be saved in chunks directly to the public Downloads folder on older Android versions.</string>
     <string name="perm_onboarding_alarms_title">Alarmes exatos</string>
     <string name="perm_onboarding_alarms_why">Permite que a Tomada Inteligente ligue ou desligue exatamente no horário agendado e envie a notificação correspondente.</string>
 

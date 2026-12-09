@@ -1,11 +1,14 @@
 package com.erikraft.tool.onboarding
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.Environment
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -44,6 +47,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.erikraft.tool.BlurHeaderBox
 import com.erikraft.tool.MaterialCard
 import com.erikraft.tool.R
+import rikka.shizuku.Shizuku
+
+private const val SHIZUKU_ONBOARDING_REQUEST_CODE = 4310
 
 /**
  * First-run permission walkthrough. Every step explains the feature behind the permission
@@ -66,23 +72,30 @@ fun PermissionsOnboardingScreen(
     fun isGranted(permission: String): Boolean =
         ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
 
-    fun isSpecialGranted(group: PermissionGroup): Boolean = when (group.settingsAction) {
-        Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+    fun isSpecialGranted(group: PermissionGroup): Boolean = when (group.id) {
+        "all_files" -> Build.VERSION.SDK_INT < Build.VERSION_CODES.R ||
+            runCatching { Environment.isExternalStorageManager() }.getOrDefault(false)
+        "notification_access" -> isComponentEnabled(context, "enabled_notification_listeners",
+            "${context.packageName}.whatsapp.WhatsAppNotificationListener")
+        "accessibility_service" -> isComponentEnabled(context, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+            "${context.packageName}.chat.AccessibilityInspectorService")
+        "exact_alarms" -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             (context.getSystemService(Context.ALARM_SERVICE) as? android.app.AlarmManager)
                 ?.canScheduleExactAlarms() == true
-        } else {
-            true
-        }
-        else -> runCatching { Settings.System.canWrite(context) }.getOrDefault(false)
+        } else true
+        "write_settings" -> runCatching { Settings.System.canWrite(context) }.getOrDefault(false)
+        else -> false
     }
 
     fun groupGranted(group: PermissionGroup): Boolean = when (group.access) {
         PermissionAccess.RUNTIME -> if (group.grantedWhenAnyPermission) {
             group.permissions.any(::isGranted)
-        } else {
-            group.permissions.all(::isGranted)
-        }
+        } else group.permissions.all(::isGranted)
         PermissionAccess.SPECIAL -> isSpecialGranted(group)
+        PermissionAccess.SHIZUKU -> runCatching {
+            Shizuku.pingBinder() && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+        }.getOrDefault(false)
+        PermissionAccess.AUTOMATIC, PermissionAccess.SYSTEM -> true
     }
 
     val launcher = rememberLauncherForActivityResult(
@@ -121,10 +134,26 @@ fun PermissionsOnboardingScreen(
             }
             PermissionAccess.SPECIAL -> {
                 val action = group.settingsAction ?: return
-                val intent = Intent(action, Uri.parse("package:${context.packageName}"))
-                runCatching { context.startActivity(intent) }
-                    .onFailure { openAppSettings(context) }
+                val intent = when (group.id) {
+                    "all_files", "write_settings", "exact_alarms" -> Intent(action, Uri.parse("package:${context.packageName}"))
+                    else -> Intent(action)
+                }
+                runCatching { context.startActivity(intent) }.onFailure { openAppSettings(context) }
             }
+            PermissionAccess.SHIZUKU -> {
+                val connected = runCatching { Shizuku.pingBinder() }.getOrDefault(false)
+                if (!connected) {
+                    val launchIntent = context.packageManager.getLaunchIntentForPackage("moe.shizuku.privileged.api")
+                    if (launchIntent != null) runCatching { context.startActivity(launchIntent) }
+                    else Toast.makeText(context, R.string.perm_onboarding_shizuku_unavailable, Toast.LENGTH_LONG).show()
+                } else if (runCatching { Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED }.getOrDefault(false)) {
+                    refreshKey++
+                } else {
+                    runCatching { Shizuku.requestPermission(SHIZUKU_ONBOARDING_REQUEST_CODE) }
+                        .onFailure { Toast.makeText(context, R.string.perm_onboarding_shizuku_unavailable, Toast.LENGTH_LONG).show() }
+                }
+            }
+            PermissionAccess.AUTOMATIC, PermissionAccess.SYSTEM -> refreshKey++
         }
     }
 
@@ -233,26 +262,6 @@ fun PermissionsOnboardingScreen(
             }
 
             item {
-                MaterialCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    accentColor = accent,
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            stringResource(R.string.perm_onboarding_auto_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            stringResource(R.string.perm_onboarding_auto_body),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-
-            item {
                 TextButton(onClick = onSkip, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.perm_onboarding_skip))
                 }
@@ -295,7 +304,13 @@ private fun PermissionCard(
             )
             if (granted) {
                 Text(
-                    stringResource(R.string.perm_onboarding_granted),
+                    stringResource(
+                        when (group.access) {
+                            PermissionAccess.AUTOMATIC -> R.string.perm_onboarding_auto_installed
+                            PermissionAccess.SYSTEM -> R.string.perm_onboarding_system_managed
+                            else -> R.string.perm_onboarding_granted
+                        },
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = accent,
                     fontWeight = FontWeight.SemiBold,
@@ -304,10 +319,10 @@ private fun PermissionCard(
                 Button(onClick = onRequest, modifier = Modifier.fillMaxWidth()) {
                     Text(
                         stringResource(
-                            if (group.access == PermissionAccess.SPECIAL) {
-                                R.string.perm_onboarding_open_special
-                            } else {
-                                R.string.perm_onboarding_enable
+                            when (group.access) {
+                                PermissionAccess.SPECIAL -> R.string.perm_onboarding_open_special
+                                PermissionAccess.SHIZUKU -> R.string.perm_onboarding_shizuku_action
+                                else -> R.string.perm_onboarding_enable
                             }
                         )
                     )
@@ -315,6 +330,12 @@ private fun PermissionCard(
             }
         }
     }
+}
+
+private fun isComponentEnabled(context: Context, settingName: String, className: String): Boolean {
+    val expected = ComponentName(context.packageName, className).flattenToString()
+    val enabled = Settings.Secure.getString(context.contentResolver, settingName).orEmpty()
+    return enabled.split(':').any { it.equals(expected, ignoreCase = true) }
 }
 
 private fun openAppSettings(context: Context) {

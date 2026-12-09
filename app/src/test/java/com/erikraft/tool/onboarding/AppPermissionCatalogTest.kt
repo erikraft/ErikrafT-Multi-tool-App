@@ -89,6 +89,7 @@ class AppPermissionCatalogTest {
             Manifest.permission.READ_MEDIA_VIDEO,
             Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED,
             Manifest.permission.READ_EXTERNAL_STORAGE,
+            Manifest.permission.WRITE_EXTERNAL_STORAGE,
             Manifest.permission.ACTIVITY_RECOGNITION,
             Manifest.permission.BODY_SENSORS,
         )
@@ -96,6 +97,32 @@ class AppPermissionCatalogTest {
             "The onboarding catalog must cover every runtime permission declared by the app",
             catalogPermissions.containsAll(declaredRuntimePermissions),
         )
+    }
+
+    @Test
+    fun catalogAccountsForAllDeclaredNonRuntimePermissionsAndProtectedServices() {
+        val automatic = AppPermissionCatalog.groups.filter { it.access == PermissionAccess.AUTOMATIC }.flatMap { it.permissions }.toSet()
+        assertTrue(automatic.containsAll(setOf(
+            Manifest.permission.BLUETOOTH, Manifest.permission.BLUETOOTH_ADMIN,
+            Manifest.permission.ACCESS_WIFI_STATE, Manifest.permission.CHANGE_WIFI_STATE,
+            Manifest.permission.CHANGE_WIFI_MULTICAST_STATE, Manifest.permission.ACCESS_NETWORK_STATE,
+            Manifest.permission.INTERNET, Manifest.permission.WAKE_LOCK, Manifest.permission.VIBRATE,
+            Manifest.permission.MODIFY_AUDIO_SETTINGS, Manifest.permission.NFC,
+            Manifest.permission.FOREGROUND_SERVICE, Manifest.permission.FOREGROUND_SERVICE_DATA_SYNC,
+            Manifest.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE, Manifest.permission.TRANSMIT_IR,
+            Manifest.permission.RECEIVE_BOOT_COMPLETED,
+        )))
+        val special = AppPermissionCatalog.groups.filter { it.access == PermissionAccess.SPECIAL }.flatMap { it.permissions }.toSet()
+        assertTrue(special.containsAll(setOf(
+            Manifest.permission.MANAGE_EXTERNAL_STORAGE, Manifest.permission.WRITE_SETTINGS,
+            Manifest.permission.SCHEDULE_EXACT_ALARM, Manifest.permission.BIND_NOTIFICATION_LISTENER_SERVICE,
+            Manifest.permission.BIND_ACCESSIBILITY_SERVICE,
+        )))
+        val shizuku = AppPermissionCatalog.groups.filter { it.access == PermissionAccess.SHIZUKU }.flatMap { it.permissions }.toSet()
+        assertTrue("rikka.shizuku.permission.API_V23" in shizuku)
+        assertTrue("moe.shizuku.privileged.api.permission.BIND_SHIZUKU_SERVICE" in shizuku)
+        val system = AppPermissionCatalog.groups.filter { it.access == PermissionAccess.SYSTEM }.flatMap { it.permissions }.toSet()
+        assertTrue(system.containsAll(setOf(Manifest.permission.BIND_NFC_SERVICE, Manifest.permission.BIND_QUICK_SETTINGS_TILE)))
     }
 
     @Test
@@ -155,8 +182,11 @@ class AppPermissionCatalogTest {
                     "Runtime group ${group.id} has a blank permission",
                     group.permissions.none { it.isBlank() },
                 )
-            } else {
+            } else if (group.access == PermissionAccess.SPECIAL) {
+                assertTrue("Special group ${group.id} has no permissions", group.permissions.isNotEmpty())
                 assertTrue("Special group ${group.id} needs a settings action", !group.settingsAction.isNullOrBlank())
+            } else {
+                assertTrue("${group.access} group ${group.id} has no permissions", group.permissions.isNotEmpty())
             }
         }
     }

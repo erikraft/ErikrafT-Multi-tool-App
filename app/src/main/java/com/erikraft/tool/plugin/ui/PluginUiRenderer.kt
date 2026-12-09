@@ -54,6 +54,7 @@ import com.erikraft.tool.WavyCircularProgressIndicator
 import com.erikraft.tool.getSegmentedShape
 import com.erikraft.tool.plugin.PluginIcons
 import com.erikraft.tool.plugin.model.UiNode
+import com.erikraft.tool.plugin.store.PluginStoreRepository
 import com.erikraft.tool.plugin.store.rememberTranslated
 
 @Composable
@@ -978,6 +979,10 @@ private fun sanitizeAsset(path: String): String {
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 private fun PluginWebView(node: UiNode.WebView) {
+    val context = LocalContext.current
+    // initialize() synchronously restores the persisted preference before the WebView starts.
+    PluginStoreRepository.initialize(context)
+    val translationEnabled by PluginStoreRepository.translateEnabled.collectAsState()
     val mod = if (node.fillMaxSize) Modifier.fillMaxSize() else Modifier.fillMaxWidth().height(node.height.dp)
     val translationScope = rememberCoroutineScope()
     AndroidView(
@@ -990,7 +995,7 @@ private fun PluginWebView(node: UiNode.WebView) {
                 )
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
-                webViewClient = PluginWebViewTranslationClient(ctx, translationScope)
+                webViewClient = PluginWebViewTranslationClient(ctx, translationScope, translationEnabled)
                 if (node.html.isNotBlank()) {
                     loadDataWithBaseURL(null, node.html, "text/html", "utf-8", null)
                 } else if (node.url.isNotBlank()) {
@@ -999,6 +1004,7 @@ private fun PluginWebView(node: UiNode.WebView) {
             }
         },
         update = { web ->
+            (web.webViewClient as? PluginWebViewTranslationClient)?.setTranslationEnabled(translationEnabled)
             if (node.html.isNotBlank()) {
                 web.loadDataWithBaseURL(null, node.html, "text/html", "utf-8", null)
             } else if (node.url.isNotBlank() && web.url != node.url) {
