@@ -144,19 +144,19 @@ A native Linux Desktop port of the offline and network tools lives in [`desktop/
 
 The installed Android application ID, Gradle namespace, and Kotlin source package are all `com.erikraft.tool`. Because the application ID changed from the previous release, Android treats this as a separate app: it can coexist with an older installation, but it will not update that app or automatically inherit its private data. Export or back up data before switching.
 
-## 💾 Backup Local & Evolução do Projeto
+## 💾 Local Backup & Project Evolution
 
-Para garantir que você nunca perca acesso ao projeto ou possa continuar o desenvolvimento caso o repositório saia do ar ou sofra alguma alteração, recomendamos manter cópias locais:
+To ensure you never lose access to the project or can continue development if the repository goes offline or undergoes any changes, we recommend maintaining local copies:
 
-**Código Fonte Completo (Para Desenvolvedores):**
+**Complete Source Code (For Developers):**
 
-Baixe o ZIP do código fonte para ter uma cópia local completa. Isso permite que você evolua o projeto, faça builds personalizados e tenha o controle total do código, mesmo se o GitHub estiver fora do ar.
-👉 [Baixar Código Fonte (ZIP)](https://github.com/erikraft/ErikrafT-Multi-tool-App/archive/refs/heads/main.zip)
+Download the source code ZIP file to have a complete local copy. This allows you to evolve the project, create custom builds, and have full control over the code, even if GitHub is offline. 
+👉 [Download Source Code (ZIP)](https://github.com/erikraft/ErikrafT-Multi-tool-App/archive/refs/heads/main.zip)
 
-**Aplicativo Final (Para Usuários):**
+**Final Application (For Users):**
 
-Para usar o app diretamente no seu dispositivo, baixe sempre a versão mais recente dos Releases. Caso o site principal fique indisponível, você terá o APK atualizado em mãos.
-👉 [Ver Releases e Baixar APK](https://github.com/erikraft/ErikrafT-Multi-tool-App/releases)
+To use the app directly on your device, always download the latest version of the Releases. If the main website becomes unavailable, you will have the updated APK at hand.
+👉 [View Releases and Download APK](https://github.com/erikraft/ErikrafT-Multi-tool-App/releases)
 
 ## License and acknowledgements
 
