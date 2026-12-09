@@ -55,12 +55,12 @@
     <string name="section_recommended">Рекомендуемые</string>
     <string name="section_pinned">Закрепленные</string>
     <string name="section_all_functions">Все функции</string>
-    <string name="bond_spam_title">Bond Spam</string>
+    <string name="bond_spam_title">Спам запросами сопряжения</string>
     <string name="bond_spam_devices">Найденные устройства</string>
     <string name="bond_spam_no_devices">Поиск устройств…</string>
     <string name="bond_spam_target">Цель:</string>
     <string name="bond_spam_select_device">Выберите устройство для спама</string>
-    <string name="ble_spam_screen_title">BLE Spam</string>
+    <string name="ble_spam_screen_title">BLE-спам</string>
     <string name="settings_bottom_panel">Нижняя панель</string>
     <string name="settings_fab_summary">Действие центральной кнопки нижней панели</string>
     <string name="settings_fab_choose">Выберите действие для FAB</string>
@@ -76,7 +76,7 @@
     <string name="ble_audio_test">Тест</string>
     <string name="ble_brightness">Яркость</string>
     <string name="ble_company_code_line">Код бренда: 0x%1$04X • %2$s</string>
-    <string name="ble_connecting">Connecting…</string>
+    <string name="ble_connecting">Подключение…</string>
     <string name="ble_delete">Удалить</string>
     <string name="ble_device_actions">Действия с устройством</string>
     <string name="ble_edit">Редактировать</string>
@@ -84,24 +84,24 @@
 
     <string name="ble_ios">iOS</string>
     <string name="ble_label_company_code">Код бренда</string>
-    <string name="ble_label_hex_payload">Hex payload</string>
+    <string name="ble_label_hex_payload">Шестнадцатеричные данные</string>
     <string name="ble_label_name">Название</string>
     <string name="ble_label_spam_interval">Интервал спама (мс)</string>
-    <string name="ble_list_airtag">New Airtag List</string>
-    <string name="ble_list_apple">New Apple Device List</string>
-    <string name="ble_list_apple_action">Apple Action Modal List</string>
-    <string name="ble_list_buds">Buds List</string>
-    <string name="ble_list_fast_pair">Fast Pair List</string>
-    <string name="ble_list_headphones">Headphones List</string>
-    <string name="ble_list_ios_crash">iOS Crash List</string>
-    <string name="ble_list_normal">Normal List</string>
-    <string name="ble_list_not_your_device">Not Your Device List</string>
-    <string name="ble_list_watch">Watch List</string>
-    <string name="ble_list_xiaomi">Xiaomi Quick Connect</string>
-    <string name="ble_list_vivo_tws">Vivo TWS List</string>
-    <string name="ble_list_vivo_gamepad">Vivo Gamepad List</string>
-    <string name="ble_off">OFF</string>
-    <string name="ble_on">ON</string>
+    <string name="ble_list_airtag">Новый список AirTag</string>
+    <string name="ble_list_apple">Новый список устройств Apple</string>
+    <string name="ble_list_apple_action">Список всплывающих действий Apple</string>
+    <string name="ble_list_buds">Список Buds</string>
+    <string name="ble_list_fast_pair">Список Fast Pair</string>
+    <string name="ble_list_headphones">Список наушников</string>
+    <string name="ble_list_ios_crash">Список сбоев iOS</string>
+    <string name="ble_list_normal">Обычный список</string>
+    <string name="ble_list_not_your_device">Список чужих устройств</string>
+    <string name="ble_list_watch">Список часов</string>
+    <string name="ble_list_xiaomi">Быстрое подключение Xiaomi</string>
+    <string name="ble_list_vivo_tws">Список Vivo TWS</string>
+    <string name="ble_list_vivo_gamepad">Список игровых контроллеров Vivo</string>
+    <string name="ble_off">ВЫКЛ.</string>
+    <string name="ble_on">ВКЛ.</string>
     <string name="ble_permission_advertising_required">Нужны Bluetooth-разрешения для advertising</string>
     <string name="ble_placeholder_company_code">Например: 0x004C для Apple</string>
     <string name="ble_placeholder_hex_payload">Вставьте hex-строку без пробелов, например: 071907022075aa3001000045121212000000000000000000000000</string>
@@ -110,9 +110,9 @@
     <string name="ble_randomize_mac">Рандомизировать MAC</string>
     <string name="ble_rescan">Повторить сканирование</string>
     <string name="ble_samsung">Samsung</string>
-    <string name="ble_scan">Scan</string>
-    <string name="ble_smart_home">BLE Smart Home</string>
-    <string name="ble_smart_light">Smart Light</string>
+    <string name="ble_scan">Сканировать</string>
+    <string name="ble_smart_home">Умный дом BLE</string>
+    <string name="ble_smart_light">Умное освещение</string>
     <string name="ble_smarthome_connect_failed">Не удалось подключиться</string>
     <string name="ble_smarthome_device_not_found">Устройство не найдено</string>
     <string name="ble_smarthome_need_perms">Нужны разрешения Bluetooth для сканирования.</string>
@@ -184,9 +184,9 @@
 
 
     <string name="hid_android_ios_mode">Android / iOS режим</string>
-    <string name="hid_back_spam">Back/ESC Spam</string>
+    <string name="hid_back_spam">Повторные команды «Назад/ESC»</string>
     <string name="hid_bad_hid">BH BAD HID</string>
-    <string name="hid_bad_hid_mode">Bad HID Mode</string>
+    <string name="hid_bad_hid_mode">Режим BAD HID</string>
     <string name="hid_clear_selection">Выключить выбор</string>
     <string name="hid_connect">Подключить</string>
     <string name="hid_quiet_connect">Тихо подключиться</string>
@@ -215,9 +215,9 @@
     <string name="hid_ducky_empty">Пустой файл DuckyScript</string>
     <string name="hid_ducky_import_error">Ошибка импорта файла</string>
     <string name="hid_ducky_parse_fail">Не удалось распознать DuckyScript</string>
-    <string name="hid_flipper_mac">Flipper Mac</string>
-    <string name="hid_flipper_win">Flipper Win</string>
-    <string name="hid_home_spam">Home Spam</string>
+    <string name="hid_flipper_mac">Flipper для Mac</string>
+    <string name="hid_flipper_win">Flipper для Windows</string>
+    <string name="hid_home_spam">Повторные команды «Главный экран»</string>
     <string name="hid_import_ducky_hint">Импортируйте .txt с DuckyScript через кнопку +</string>
     <string name="hid_import_duckyscript">Импорт DuckyScript</string>
     <string name="hid_keyboard">Клавиатура</string>
@@ -253,7 +253,7 @@
     <string name="hid_scanning">Поиск...</string>
     <string name="hid_scanning_message">Идет поиск устройств...</string>
     <string name="hid_screenshot">Скриншот</string>
-    <string name="hid_screenshot_spam">Screenshot Spam</string>
+    <string name="hid_screenshot_spam">Повторные снимки экрана</string>
     <string name="hid_script_flipper_mac_missing">Не найден скрипт Flipper Mac</string>
     <string name="hid_script_flipper_win_missing">Не найден скрипт Flipper Win</string>
     <string name="hid_select_device_upper">ВЫБЕРИТЕ УСТРОЙСТВО</string>
@@ -270,7 +270,7 @@
     <string name="hid_touchpad">Тачпад</string>
     <string name="hid_volume_down">Громкость -</string>
     <string name="hid_volume_down_action">Убавить звук</string>
-    <string name="hid_volume_spam">Volume Spam</string>
+    <string name="hid_volume_spam">Повторные изменения громкости</string>
     <string name="hid_volume_up">Громкость +</string>
     <string name="hid_volume_up_action">Добавить звук</string>
     <string name="ir_brands_not_found_category">Бренды для категории %s не найдены</string>
@@ -383,9 +383,9 @@
     <string name="language_system">Система</string>
     <string name="language_portuguese_brazil">PT-BR</string>
     <string name="language_english">EN</string>
-    <string name="mood_bad">Bad</string>
-    <string name="mood_happy">Happy</string>
-    <string name="mood_ok">Ok</string>
+    <string name="mood_bad">Плохое</string>
+    <string name="mood_happy">Радостное</string>
+    <string name="mood_ok">Нормальное</string>
     <string name="nav_bluetooth">Bluetooth</string>
     <string name="nav_other">Другое</string>
     <string name="nav_settings">Настройки</string>
@@ -408,7 +408,7 @@
     <string name="network_hub_select_network">Выберите сеть \"%1$s\" и подключитесь к ней</string>
     <string name="network_hub_started_title">DoS атака запущена</string>
     <string name="network_hub_test">DoS</string>
-    <string name="network_hub_title">WI-FI Attacks</string>
+    <string name="network_hub_title">АТАКИ НА WI-FI</string>
     <string name="network_hub_title_en" ></string>
     <string name="network_hub_waiting_message">Подключитесь к сети \"%1$s\" в настройках Wi‑Fi и вернитесь в приложение.</string>
     <string name="network_hub_waiting_title">Ожидание подключения</string>
@@ -472,7 +472,7 @@
     <string name="passport_catalog_plugins_count">Установленные плагины (%1$d)</string>
     <string name="passport_catalog_plugins_empty">Плагины не установлены.</string>
     <string name="nfc_info_title">Информация о метке</string>
-    <string name="nfc_label_email">Email</string>
+    <string name="nfc_label_email">Электронная почта</string>
     <string name="nfc_label_email_subject">Тема (необязательно)</string>
     <string name="nfc_label_name">Название</string>
     <string name="nfc_label_plain_text">Текст</string>
@@ -487,13 +487,13 @@
     <string name="nfc_no_tags">У вас пока нет NFC-меток</string>
     <string name="nfc_ntag">NTAG</string>
     <string name="nfc_open_payment_settings">Открыть настройки оплаты NFC</string>
-    <string name="nfc_password">Password protection</string>
+    <string name="nfc_password">Защита паролем</string>
     <string name="nfc_phone_placeholder">+7 …</string>
     <string name="nfc_present_to_reader">Поднесите телефон к считывателю.</string>
     <string name="nfc_read">Чтение метки</string>
     <string name="nfc_read_description">Считать NFC-метку и показать полную информацию</string>
     <string name="nfc_read_title">Чтение метки</string>
-    <string name="nfc_readonly">Read-only</string>
+    <string name="nfc_readonly">Только чтение</string>
     <string name="nfc_record_type">Тип записи</string>
     <string name="nfc_retry">Повторить</string>
     <string name="nfc_saved_message">Метка сохранена в раздел \"Эмуляция NFC метки\"</string>
@@ -513,12 +513,12 @@
     <string name="nfc_tools">NFC инструменты</string>
     <string name="nfc_tools_description">Инструменты работы с NFC-метками</string>
     <string name="nfc_type">Тип</string>
-    <string name="nfc_uid">UID (hex)</string>
+    <string name="nfc_uid">UID (шестнадцатеричный)</string>
     <string name="nfc_unavailable">NFC недоступен</string>
     <string name="nfc_unknown">Неизвестно</string>
     <string name="nfc_verdict">Вердикт</string>
     <string name="nfc_waiting">Ожидание NFC...</string>
-    <string name="nfc_writable">Writable</string>
+    <string name="nfc_writable">Доступно для записи</string>
     <string name="nfc_write_add_from_contacts">Добавить из контактов</string>
     <string name="nfc_write_add_from_contacts_desc">Выбрать контакт из телефонной книги</string>
     <string name="nfc_write_add_phone">Добавить номер телефона</string>
@@ -552,7 +552,7 @@
     <string name="other_ir_flipper_desc">База пультов Flipper-IRDB-main</string>
     <string name="other_ir_jammer">ИК глушилка</string>
     <string name="other_ir_jammer_desc">Не дает окружающим управлять заглушенным вами устройством с помощью пульта</string>
-    <string name="other_ir_storm">TV Be Gone</string>
+    <string name="other_ir_storm">Выключение телевизоров (TV Be Gone)</string>
     <string name="other_ir_storm_desc">Отправить сигналы выключения всем ТВ</string>
     <string name="other_ir_tv">ИК пульты (ТВ)</string>
     <string name="other_ir_tv_desc">База пультов из папки ТВ (лучшая база пультов)</string>
@@ -568,12 +568,12 @@
     <string name="other_whisperpair">Quiet Connect</string>
     <string name="other_whisperpair_desc">Тихое подключение к Bluetooth колонкам и наушникам</string>
     <string name="passport_bad_hid">BAD HID скриптов запущено</string>
-    <string name="passport_butthurt">Butthurt</string>
-    <string name="passport_icounter">XP (icounter)</string>
+    <string name="passport_butthurt">Раздражение</string>
+    <string name="passport_icounter">Опыт (счётчик)</string>
     <string name="passport_ir_send">ИК сигналов отправлено</string>
     <string name="passport_level">Уровень</string>
-    <string name="passport_level_up_pending">Level up pending</string>
-    <string name="passport_max_level">MAX LEVEL</string>
+    <string name="passport_level_up_pending">Ожидается повышение уровня</string>
+    <string name="passport_max_level">МАКСИМАЛЬНЫЙ УРОВЕНЬ</string>
     <string name="passport_mood">Настроение</string>
     <string name="passport_name_label">Имя</string>
     <string name="passport_name_limit_hint">Максимум 25 символов</string>
@@ -581,7 +581,7 @@
     <string name="passport_nfc_read">NFC карт считано</string>
     <string name="passport_rename_title">Переименовать</string>
     <string name="passport_stats">Passport: статистика</string>
-    <string name="passport_title">Passport</string>
+    <string name="passport_title">Паспорт</string>
     <string name="passport_xp">XP до Level Up</string>
     <string name="privacy_bt_rename_tip">Советуем сменить название вашего Bluetooth устройства на неприметное для лучшей конфиденциальности.</string>
     <string name="privacy_copy_and_setup">Скопировать и настроить</string>
@@ -645,7 +645,7 @@
     <string name="universal_no_signals_for">Нет сигналов %1$s в базе %2$s. %3$s</string>
     <string name="universal_signal_count">Сигналов в базе: %d</string>
     <string name="universal_unknown">неизвестно</string>
-    <string name="us_ble_detector">BLE spam detector</string>
+    <string name="us_ble_detector">Детектор BLE-спама</string>
     <string name="us_ble_detector_desc">Поиск BLE спамеров рядом.</string>
     <string name="us_cat_beacon">Маяк/сигнал позиционирования</string>
     <string name="us_cat_echo">Эхо/отражения</string>
@@ -700,7 +700,7 @@
     <string name="whisperpair_about_message">Функция является экспериментальной и пока что тестируется, пишите о своем опыте в чат канала @oosthemes в Telegram, чтобы помочь в ее доработке.</string>
     <string name="whisperpair_about_title">О Whisper Pair</string>
     <string name="whisperpair_all_ble">Все BLE</string>
-    <string name="whisperpair_connecting">Connecting...</string>
+    <string name="whisperpair_connecting">Подключение...</string>
     <string name="whisperpair_connecting_ru">Подключение...</string>
     <string name="whisperpair_error">ОШИБКА: %s</string>
     <string name="whisperpair_fast_pair">Fast Pair</string>
@@ -722,43 +722,43 @@
     <string name="whisperpair_tws_empty">Устройства не найдены — включи наушники в режим сопряжения</string>
     <string name="whisperpair_tws_stopped">Остановлено</string>
     <string name="zero_125khz">125 kHz RFID</string>
-    <string name="zero_about">About</string>
-    <string name="zero_apps">APPS</string>
+    <string name="zero_about">О приложении</string>
+    <string name="zero_apps">ПРИЛОЖЕНИЯ</string>
     <string name="zero_apps_short">Apps</string>
-    <string name="zero_archive">Archive</string>
-    <string name="zero_bad_usb">Bad USB</string>
+    <string name="zero_archive">Архив</string>
+    <string name="zero_bad_usb">Вредоносный USB</string>
     <string name="zero_ble_spam">BLE Spam</string>
     <string name="zero_bluetooth">Bluetooth</string>
-    <string name="zero_clock">Clock</string>
+    <string name="zero_clock">Часы</string>
     <string name="zero_gpio">GPIO</string>
-    <string name="zero_hid_remote">HID Remote</string>
+    <string name="zero_hid_remote">Пульт HID</string>
     <string name="zero_ibutton">iButton</string>
-    <string name="zero_infrared">Infrared</string>
-    <string name="zero_ir_jammer">IR Jammer</string>
-    <string name="zero_ir_storm">IR Storm</string>
-    <string name="zero_ir_tv">IR TV</string>
+    <string name="zero_infrared">Инфракрасный порт</string>
+    <string name="zero_ir_jammer">ИК-помехи</string>
+    <string name="zero_ir_storm">Выключение телевизоров</string>
+    <string name="zero_ir_tv">ИК-пульт телевизора</string>
     <string name="zero_js_not_implemented">JS Runner не реализован в Android-версии</string>
-    <string name="zero_js_runner">JS Runner</string>
-    <string name="zero_loader">LOADER MENU</string>
-    <string name="zero_lock">Lock</string>
-    <string name="zero_main_apps">MAIN APPS</string>
+    <string name="zero_js_runner">Запуск JS</string>
+    <string name="zero_loader">МЕНЮ ЗАГРУЗЧИКА</string>
+    <string name="zero_lock">Заблокировать</string>
+    <string name="zero_main_apps">ОСНОВНЫЕ ПРИЛОЖЕНИЯ</string>
     <string name="zero_nfc">NFC</string>
-    <string name="zero_passport">Passport</string>
-    <string name="zero_power">Power</string>
-    <string name="zero_remote">Remote</string>
-    <string name="zero_settings">SETTINGS</string>
-    <string name="zero_storage">Storage</string>
+    <string name="zero_passport">Паспорт</string>
+    <string name="zero_power">Питание</string>
+    <string name="zero_remote">Пульт</string>
+    <string name="zero_settings">НАСТРОЙКИ</string>
+    <string name="zero_storage">Хранилище</string>
     <string name="zero_subghz">Sub-GHz</string>
-    <string name="zero_system">System</string>
+    <string name="zero_system">Система</string>
     <string name="zero_u2f">U2F</string>
     <string name="zero_u2f_not_supported">U2F не поддерживается Android-версией</string>
-    <string name="zero_unlock">Unlock</string>
-    <string name="zero_updater">Updater</string>
+    <string name="zero_unlock">Разблокировать</string>
+    <string name="zero_updater">Обновление</string>
     <string name="zero_updater_firmware">Updater доступен только в firmware</string>
-    <string name="zero_wifi_deauth">WiFi Deauth</string>
+    <string name="zero_wifi_deauth">Деаутентификация Wi-Fi</string>
     <string name="bad_usb_title">BAD USB</string>
     <string name="bad_usb_card_desc">Ducky script · USB HID gadget (root)</string>
-    <string name="bad_usb_script_label">Ducky script</string>
+    <string name="bad_usb_script_label">Скрипт Ducky</string>
     <string name="bad_usb_run">Выполнить</string>
     <string name="bad_usb_running">Выполняется…</string>
     <string name="bad_usb_status_root">Требуются root права</string>
@@ -769,7 +769,7 @@
     <string name="bad_usb_empty">Введите Ducky script</string>
     <string name="bad_usb_done">Скрипт выполнен</string>
     <string name="bad_usb_fail">Ошибка выполнения</string>
-    <string name="nrf_scanner_title">NRF Scanner</string>
+    <string name="nrf_scanner_title">Сканер NRF</string>
     <string name="nrf_scanner_description">Продвинутый поиск Bluetooth устройств</string>
     <string name="nrf_scanner_found">Найдено: %d устройств</string>
     <string name="nrf_scanner_scanning">Сканирование...</string>
@@ -778,7 +778,7 @@
     <string name="nrf_scanner_stop">Остановить сканирование</string>
     <string name="nrf_scanner_all">Все</string>
     <string name="nrf_scanner_ble">BLE</string>
-    <string name="nrf_scanner_classic">Classic</string>
+    <string name="nrf_scanner_classic">Классический Bluetooth</string>
     <string name="nrf_scanner_beacon">Beacon</string>
     <string name="nrf_scanner_fast_pair">Fast Pair</string>
     <string name="nrf_scanner_no_devices">Устройства не найдены</string>
@@ -802,7 +802,7 @@
 
 
     <string name="qr_tools">QR инструменты</string>
-    <string name="qr_audio_spoofer">QR Audio Spoofer</string>
+    <string name="qr_audio_spoofer">Аудиоконтроль по QR</string>
     <string name="other_qr_tools">QR инструменты</string>
     <string name="other_qr_tools_desc">Генерация QR-кодов и локальное управление аудио</string>
 
@@ -820,12 +820,12 @@
     <string name="qr_scan_me">Отсканируй меня</string>
     <string name="qr_waiting_connection">Ожидание подключения...</string>
     <string name="qr_connected">Устройство подключено!</string>
-    <string name="qr_play_ios_msg">iOS Message</string>
-    <string name="qr_play_android_msg">Android Message</string>
+    <string name="qr_play_ios_msg">Сообщение iOS</string>
+    <string name="qr_play_android_msg">Сообщение Android</string>
     <string name="qr_terminal_logs">Логи терминала</string>
     <string name="nfc_audio_spoofer">NFC Audio spoof</string>
     <string name="nfc_audio_spoofer_desc">Эмуляция NFC-метки с сайтом для удаленного управления аудио</string>
-    <string name="audio_scanner_title">BT-Audio Hijack</string>
+    <string name="audio_scanner_title">Перехват Bluetooth-аудио</string>
     <string name="audio_scanner_desc">Перехват Bluetooth аудиоустройств</string>
 
     <string name="audio_connect">Подключить</string>
@@ -844,10 +844,10 @@
     <string name="nfc_open_settings">Настройки</string>
 
 
-    <string name="other_serial">Serial Terminal</string>
+    <string name="other_serial">Последовательный терминал</string>
     <string name="other_serial_desc">UART-мост через USB-OTG или встроенные порты (требуется Root)</string>
 
-    <string name="serial_title">Serial Terminal</string>
+    <string name="serial_title">Последовательный терминал</string>
     <string name="serial_port">Порт</string>
     <string name="serial_baud_rate">Бод</string>
     <string name="serial_connect">Подключить</string>
@@ -860,7 +860,7 @@
 
 
     <string name="other_bad_usb">BAD USB</string>
-    <string name="other_bad_usb_desc">Ducky script · USB HID gadget (root)</string>
+    <string name="other_bad_usb_desc">Скрипт Ducky · USB HID-устройство (root)</string>
     <string name="bad_usb_script_hint">Введите DuckyScript…</string>
     <string name="bad_usb_status">Статус: %s</string>
     <string name="bad_usb_connected">Подключено по USB</string>
@@ -870,7 +870,7 @@
     <string name="root_required_message">Для функции нужны Root права</string>
 
 
-    <string name="nfc_trolls">NFC Tags</string>
+    <string name="nfc_trolls">NFC-метки</string>
     <string name="nfc_troll_description">Библиотека простых NFC меток с ссылками</string>
 
     <string name="printer_location_perm">Для поиска Wi-Fi принтеров требуется разрешение на геолокацию.</string>
@@ -893,13 +893,13 @@
     <string name="printer_connect">Подключить</string>
     <string name="printer_apply">Применить</string>
     <string name="printer_password_label">Пароль принтера</string>
-    <string name="lan_tools_title">LAN Tools</string>
+    <string name="lan_tools_title">Инструменты LAN</string>
     <string name="lan_tools_subtitle">Инструменты локальной сети</string>
-    <string name="lan_tools_item_scanner">LAN scanner</string>
+    <string name="lan_tools_item_scanner">Сканер LAN</string>
     <string name="lan_tools_item_scanner_desc">Поиск устройств в текущей Wi-Fi сети</string>
-    <string name="lan_mitm_entry">LAN MITM</string>
+    <string name="lan_mitm_entry">MITM в LAN</string>
     <string name="lan_mitm_entry_desc">Портал для всех устройств сети: ARP-спуф + сниффер (root)</string>
-    <string name="lan_mitm_title">LAN MITM</string>
+    <string name="lan_mitm_title">MITM в LAN</string>
     <string name="lan_mitm_network">Сеть</string>
     <string name="lan_mitm_ssid">SSID: %s</string>
     <string name="lan_mitm_ip">Ваш IP: %s</string>
@@ -952,7 +952,7 @@
     <string name="lan_camera_mac">MAC: %s</string>
     <string name="lan_camera_mac_unknown">неизвестно</string>
     <string name="lan_camera_ports">Порты: %s</string>
-    <string name="lan_scanner_title">LAN scanner</string>
+    <string name="lan_scanner_title">Сканер LAN</string>
     <string name="lan_scanner_desc">Поиск устройств в текущей Wi-Fi сети</string>
     <string name="lan_scanner_scanning">Сканирование сети...</string>
     <string name="lan_scanner_complete">Сканирование завершено</string>
@@ -1001,9 +1001,9 @@
     <string name="wifi_brute_force_desc">Включите группы паролей для подбора. Порядок групп = порядок перебора.</string>
     <string name="wifi_import_passwords">Импорт из .txt</string>
     <string name="wifi_passwords_count">%1$d паролей • %2$d валидных (>= 8 символов)</string>
-    <string name="wifi_brute_force_active">Brute Force Active</string>
+    <string name="wifi_brute_force_active">Перебор паролей активен</string>
     <string name="wifi_bruteforce_successful">Bruteforce успешен</string>
-    <string name="wifi_password_label">PASSWORD:</string>
+    <string name="wifi_password_label">ПАРОЛЬ:</string>
     <string name="wifi_testing">Тестируем: %s</string>
     <string name="wifi_stress_test">Стресс-тест сети (UDP Flood)</string>
     <string name="wifi_password_brute">Подбор паролей по базе</string>
@@ -1223,8 +1223,8 @@
     <string name="nrf_keyboard">Клавиатура</string>
     <string name="nrf_audio">Аудио</string>
     <string name="nrf_battery">Батарея</string>
-    <string name="nrf_profile">Profile</string>
-    <string name="nrf_disconnect">Disconnect</string>
+    <string name="nrf_profile">Профиль</string>
+    <string name="nrf_disconnect">Отключить</string>
     <string name="nrf_unknown">Неизвестно</string>
     <string name="nrf_gatt_count">GATT-сервисы (%d)</string>
     <string name="nrf_characteristics_count">%d характеристик</string>
@@ -1472,7 +1472,7 @@
     <string name="smart_plug_connection_summary">Локальное управление по протоколу Tuya (TCP 6668). Local key остаётся только на этом устройстве.</string>
     <string name="smart_plug_hide_fields">Скрыть поля</string>
     <string name="smart_plug_show_fields">Настроить device ID, IP и local key</string>
-    <string name="smart_plug_device_id">Device ID</string>
+    <string name="smart_plug_device_id">Идентификатор устройства</string>
     <string name="smart_plug_ip_local">Локальный IP (например, 192.168.1.50)</string>
     <string name="smart_plug_local_key">Local key (16 символов)</string>
     <string name="smart_plug_port">Порт</string>
@@ -1964,7 +1964,7 @@
     <string name="smart_plug_port_range">Порт должен быть в диапазоне от 1 до 65535.</string>
     <string name="smart_plug_dp_range">Точка данных должна быть в диапазоне от 1 до 255.</string>
     <string name="catalog_ble_spam_title">BLE Spam</string>
-    <string name="catalog_bluetooth_jammer_title">Bluetooth Jammer</string>
+    <string name="catalog_bluetooth_jammer_title">Bluetooth-глушитель</string>
     <string name="catalog_bluetooth_jammer_desc">Атака L2CAP flood.</string>
     <string name="catalog_smart_plug_desc">Управляйте виртуальной розеткой с помощью еженедельного расписания, неонового индикатора и уведомлений.</string>
     <string name="catalog_zipbomb_desc">Создавайте ZIP-архивы с контролируемым распаковочным объёмом (от 100 МБ до 1 ЙБ) в папках Downloads/Documents.</string>
