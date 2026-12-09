@@ -317,7 +317,7 @@
     <string name="ethdos_root_ok">Root disponível. Injeção bruta pronta.</string>
     <string name="ethdos_root_missing">Sem root ou sem helper. Injeção bruta indisponível; use o modo pcap ou instale tools/ethdos.</string>
     <string name="ethdos_root_checking">Verificando root...</string>
-    <string name="ethdos_helper_path">Helper: %1$s</string>
+    <string name="ethdos_helper_path">Auxiliar: %1$s</string>
     <string name="ethdos_start">Iniciar</string>
     <string name="ethdos_stop">Parar</string>
     <string name="ethdos_stats">Contadores</string>
@@ -340,7 +340,7 @@
     <string name="http_stress_mode_flood_body">Mantém um pool de sockets pedindo um caminho com cache-busting. Mede como a origem ou a borda lida com volume concorrente.</string>
     <string name="http_stress_mode_slowloris">Slowloris</string>
     <string name="http_stress_mode_slowloris_body">Abre conexões e adiciona um cabeçalho por segundo sem nunca terminar a requisição. Esgota a tabela de conexões de servidores com pool fixo.</string>
-    <string name="http_stress_mode_slow_post">Slow POST</string>
+    <string name="http_stress_mode_slow_post">POST lento</string>
     <string name="http_stress_mode_slow_post_body">Declara um Content-Length grande e envia o corpo um byte por segundo, prendendo cada worker na leitura do corpo.</string>
     <string name="http_stress_mode_volumetric">Volumétrico</string>
     <string name="http_stress_mode_volumetric_body">Envia POSTs com o corpo configurado para consumir banda de subida e buffers de requisição.</string>
