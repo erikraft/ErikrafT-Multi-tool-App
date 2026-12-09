@@ -1538,7 +1538,7 @@
     <string name="perm_onboarding_notification_access_title">Notification access</string>
     <string name="perm_onboarding_notification_access_why">Lets the message archive read WhatsApp notification text and detect removals. Notification access is separate from permission to post notifications.</string>
     <string name="perm_onboarding_accessibility_title">Accessibility service</string>
-    <string name="perm_onboarding_accessibility_why">Lets the interface inspector read the visible accessibility tree of open screens. It does not read other apps' internal source code or protected data.</string>
+    <string name="perm_onboarding_accessibility_why">Lets the interface inspector read the visible accessibility tree of open screens. It does not read other apps\' internal source code or protected data.</string>
     <string name="perm_onboarding_shizuku_title">Shizuku access</string>
     <string name="perm_onboarding_shizuku_why">Optional bridge for compatible advanced tools to run authorized shell commands through the Shizuku service. The service must be started separately.</string>
     <string name="perm_onboarding_shizuku_action">Request Shizuku access</string>
