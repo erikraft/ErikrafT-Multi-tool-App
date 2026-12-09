@@ -3,7 +3,6 @@ package com.erikraft.tool.plugin.ui
 import android.content.Context
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -43,17 +42,12 @@ internal class PluginWebViewTranslationClient(
         if (targetLanguage == "en") return
         translationJob?.cancel()
         translationJob = scope.launch {
-            var emptyPasses = 0
-            repeat(MAX_PASSES) {
-                if (!view.isAttachedToWindow) return@launch
-                val pending = evaluateForTextNodes(view) ?: emptyList()
+            while (view.isAttachedToWindow) {
+                val pending = evaluateForTextNodes(view).orEmpty()
                 if (pending.isEmpty()) {
-                    emptyPasses += 1
-                    if (emptyPasses >= EMPTY_PASSES_TO_STOP) return@launch
                     delay(PASS_DELAY_MS)
-                    return@repeat
+                    continue
                 }
-                emptyPasses = 0
                 val translated = pending.map { item ->
                     async {
                         item.first to runCatching {
@@ -100,17 +94,20 @@ internal class PluginWebViewTranslationClient(
     private suspend fun evaluateJavascript(view: WebView, script: String): String? {
         return kotlinx.coroutines.suspendCancellableCoroutine { continuation ->
             if (!view.isAttachedToWindow) {
-                continuation.resume(null, onCancellation = null)
+                continuation.resumeWith(Result.success(null))
                 return@suspendCancellableCoroutine
             }
-            view.post {
+            val posted = view.post {
                 try {
                     view.evaluateJavascript(script) { value ->
-                        if (continuation.isActive) continuation.resume(value, onCancellation = null)
+                        if (continuation.isActive) continuation.resumeWith(Result.success(value))
                     }
                 } catch (_: Throwable) {
-                    if (continuation.isActive) continuation.resume(null, onCancellation = null)
+                    if (continuation.isActive) continuation.resumeWith(Result.success(null))
                 }
+            }
+            if (!posted && continuation.isActive) {
+                continuation.resumeWith(Result.success(null))
             }
         }
     }
@@ -119,8 +116,6 @@ internal class PluginWebViewTranslationClient(
         private val SUPPORTED_LANGUAGES = setOf("en", "pt", "ru")
         private const val MAX_TEXT_LENGTH = 800
         private const val MAX_BATCH_SIZE = 16
-        private const val MAX_PASSES = 60
-        private const val EMPTY_PASSES_TO_STOP = 3
         private const val PASS_DELAY_MS = 1_200L
         private const val AFTER_BATCH_DELAY_MS = 250L
 
