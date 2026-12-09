@@ -40,7 +40,7 @@ internal class PluginWebViewTranslationClient(
 
     override fun onPageFinished(view: WebView, url: String?) {
         super.onPageFinished(view, url)
-        if (targetLanguage == "en" || !view.url.orEmpty().startsWith("http")) return
+        if (targetLanguage == "en") return
         translationJob?.cancel()
         translationJob = scope.launch {
             var emptyPasses = 0
@@ -167,7 +167,7 @@ internal class PluginWebViewTranslationClient(
                 const leading = raw.match(/^\s*/)?.[0] || '';
                 const trailing = raw.match(/\s*$/)?.[0] || '';
                 node.nodeValue = leading + pair[1] + trailing;
-                state.nodes.delete(node);
+                state.nodes.set(node, { id: pair[0], source: node.nodeValue, translated: true });
                 state.byId.delete(pair[0]);
               }
             })
