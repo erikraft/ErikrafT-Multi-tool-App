@@ -350,7 +350,7 @@
     <string name="http_stress_mode_cdn_body">Requisições com cache-busting, cabeçalhos no-cache, faixas de bytes e X-Forwarded-For rotativo, para que bordas e origens não sirvam um objeto compartilhado.</string>
     <string name="http_stress_target">URL alvo</string>
     <string name="http_stress_domain">Domínio da consulta DNS</string>
-    <string name="http_stress_workers">Workers</string>
+    <string name="http_stress_workers">Processos</string>
     <string name="http_stress_duration">Duração (s, 0 = até parar)</string>
     <string name="http_stress_rate">Requisições por segundo (0 = máximo)</string>
     <string name="http_stress_body">Bytes do corpo</string>
@@ -500,7 +500,7 @@
     <string name="lab_test_sqli">Testar SQLi</string>
     <string name="lab_test_xss">Testar XSS</string>
     <string name="lab_run_both">Executar ambos</string>
-    <string name="lab_baseline">Baseline</string>
+    <string name="lab_baseline">Referência</string>
     <string name="lab_payloads">Payloads testados</string>
     <string name="lab_findings">Achados</string>
     <string name="lab_no_findings">Nenhum sinal confirmado</string>
@@ -512,11 +512,11 @@
     <string name="lab_inject_limit">Use apenas em sistemas seus ou com autorização escrita. As requisições saem deste aparelho.</string>
     <string name="lab_running_test">Executando testes…</string>
     <string name="lab_clear_results">Limpar resultados</string>
-    <string name="lab_baseline_label">baseline %1$d bytes, HTTP %2$s</string>
+    <string name="lab_baseline_label">referência %1$d bytes, HTTP %2$s</string>
     <string name="lab_high">ALTO</string>
     <string name="lab_medium">MÉDIO</string>
     <string name="lab_low">BAIXO</string>
-    <string name="lab_info">INFO</string>
+    <string name="lab_info">INFORMAÇÕES</string>
     <string name="lab_intercept_rule">Reter requisições correspondentes</string>
     <string name="lab_all_requests">todas as requisições</string>
     <string name="lab_matching_rule">regra correspondente</string>
@@ -532,7 +532,7 @@
     <string name="plugin_manager_about">Saiba mais</string>
     <string name="plugin_documentation_site">Documentação no site</string>
 
-    <string name="sstv_title">SSTV Studio</string>
+    <string name="sstv_title">Estúdio SSTV</string>
     <string name="sstv_desc">Codificador e decodificador SSTV offline: modos Robot, Martin e Scottie, captura do microfone e exportação WAV.</string>
     <string name="terminal_title">Terminal / Shell</string>
     <string name="terminal_desc">Execute comandos do shell Android localmente, com limites de execução e saída.</string>
@@ -598,11 +598,11 @@
     <string name="smart_plug_connection_summary">Controle local via protocolo Tuya (TCP 6668). A local key fica só neste aparelho.</string>
     <string name="smart_plug_hide_fields">Ocultar campos</string>
     <string name="smart_plug_show_fields">Configurar device ID, IP e local key</string>
-    <string name="smart_plug_device_id">Device ID</string>
+    <string name="smart_plug_device_id">ID do dispositivo</string>
     <string name="smart_plug_ip_local">IP local (ex.: 192.168.1.50)</string>
     <string name="smart_plug_local_key">Local key (16 caracteres)</string>
     <string name="smart_plug_port">Porta</string>
-    <string name="smart_plug_dp">DP</string>
+    <string name="smart_plug_dp">Ponto de dados</string>
     <string name="smart_plug_save_connection">Salvar conexão</string>
     <string name="smart_plug_schedule_on_at">Ligar às %1$s</string>
     <string name="smart_plug_schedule_off_at">Desligar às %1$s</string>
@@ -621,8 +621,8 @@
     <string name="smart_plug_edit">Editar</string>
     <string name="smart_plug_delete">Excluir</string>
 
-    <string name="catalog_ble_spam_title">BLE Spam</string>
-    <string name="catalog_bluetooth_jammer_title">Bluetooth Jammer</string>
+    <string name="catalog_ble_spam_title">Spam BLE</string>
+    <string name="catalog_bluetooth_jammer_title">Interferência Bluetooth</string>
     <string name="catalog_bluetooth_jammer_desc">Ataque de flood L2CAP.</string>
     <string name="catalog_smart_plug_desc">Liga e desliga uma tomada simulada com agendamentos semanais, indicador neon e notificações.</string>
     <string name="catalog_zipbomb_desc">Gera arquivos ZIP de expansão controlada (100 MB a 1 YB) em Downloads/Documents.</string>
@@ -646,7 +646,7 @@
     <string name="accessibility_inspector_service_hint">Ative o serviço do ErikrafT Multi-tool nas configurações de Acessibilidade.</string>
     <string name="accessibility_inspector_empty">Abra outro aplicativo após habilitar o serviço para capturar os componentes.</string>
     <string name="accessibility_inspector_captured">%1$d componentes capturados</string>
-    <string name="accessibility_inspector_app">App: %1$s</string>
+    <string name="accessibility_inspector_app">Aplicativo: %1$s</string>
     <string name="accessibility_inspector_class">Classe: %1$s</string>
     <string name="accessibility_inspector_id">ID: %1$s</string>
     <string name="accessibility_inspector_description">Descrição: %1$s</string>
@@ -684,7 +684,7 @@
     <string name="emoji_encoder_copied">Copiado para a área de transferência</string>
     <string name="chat_status_connected">Conectado</string>
     <string name="chat_status_scanning">Procurando…</string>
-    <string name="chat_status_offline">Offline</string>
+    <string name="chat_status_offline">Desconectado</string>
     <string name="chat_empty_title">Nenhuma mensagem ainda</string>
     <string name="chat_empty_hint">Diga olá a alguém que usa o ErikrafT Multi-tool por perto — as novas mensagens aparecerão aqui.</string>
     <string name="pmanager_import_plugin">Importar plugin</string>
@@ -1072,7 +1072,7 @@
     <string name="other_ir_jammer_desc">Impede que outros controlem o dispositivo afetado com um controle remoto</string>
     <string name="other_ir_universal">Controles universais</string>
     <string name="other_ir_universal_desc">TVs, ar-condicionado, áudio e projetores (do flipperzero-firmware-dev)</string>
-    <string name="other_scanners">Scanners</string>
+    <string name="other_scanners">Ferramentas de varredura</string>
     <string name="other_scanners_desc">Radar ultrassônico e detector de dispositivos BLE/Wi-Fi</string>
     <string name="us_radar_desc">Detecta dispositivos próximos, como sensores de movimento, radares e emissores de interferência</string>
     <string name="us_ble_detector_desc">Procura dispositivos Flipper Zero, emissores de spam BLE e dispositivos de desautenticação Wi-Fi nas proximidades.</string>
@@ -1170,7 +1170,7 @@
     <string name="network_hub_log_target">Alvo do teste: %1$s</string>
     <string name="network_hub_log_flood">INUNDAÇÃO: %1$d pacotes enviados</string>
     <string name="zero_settings">CONFIGURAÇÕES</string>
-    <string name="zero_apps">APPS</string>
+    <string name="zero_apps">APLICATIVOS</string>
     <string name="zero_main_apps">APPS PRINCIPAIS</string>
     <string name="zero_loader">MENU DO CARREGADOR</string>
     <string name="zero_passport">Passaporte</string>
@@ -1198,7 +1198,7 @@
     <string name="zero_bad_usb">USB malicioso</string>
     <string name="zero_ble_spam">Spam BLE</string>
     <string name="zero_hid_remote">Controle HID</string>
-    <string name="zero_apps_short">Apps</string>
+    <string name="zero_apps_short">Aplicativos</string>
     <string name="zero_unlock">Desbloquear</string>
     <string name="zero_lock">Bloquear</string>
     <string name="zero_js_not_implemented">O executor JS não está implementado na versão Android</string>
@@ -1317,7 +1317,7 @@
     <string name="nrf_scanner_all">Todos</string>
     <string name="nrf_scanner_ble">BLE</string>
     <string name="nrf_scanner_classic">Clássico</string>
-    <string name="nrf_scanner_beacon">Beacon</string>
+    <string name="nrf_scanner_beacon">Sinalizador</string>
     <string name="nrf_scanner_fast_pair">Fast Pair</string>
     <string name="nrf_scanner_no_devices">Nenhum dispositivo encontrado</string>
     <string name="nrf_scanner_tap_to_start">Toque em "Iniciar busca" para começar</string>
