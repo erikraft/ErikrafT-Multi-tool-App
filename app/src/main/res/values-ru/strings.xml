@@ -165,7 +165,7 @@
     <string name="got_it">Понятно</string>
 
 
-    <string name="bt_jammer_title">BT Jammer</string>
+    <string name="bt_jammer_title">Подавитель Bluetooth</string>
     <string name="bt_jammer_select_device">ВЫБЕРИТЕ УСТРОЙСТВО</string>
     <string name="bt_jammer_no_devices">Устройства поблизости не найдены</string>
     <string name="bt_jammer_jamming">Глушение…</string>
@@ -366,14 +366,14 @@
     <string name="ir_send_all">Отправить все сигналы глушилки</string>
     <string name="ir_sending">Отправка...</string>
     <string name="ir_smart_search">Интелектуальный поиск</string>
-    <string name="ir_storm">TV Be Gone</string>
+    <string name="ir_storm">Выключение телевизоров</string>
     <string name="ir_storm_done">Завершено!</string>
     <string name="ir_storm_error">Ошибка ИК-шторм: %s</string>
     <string name="ir_storm_loading">Загрузка...</string>
     <string name="ir_storm_ready">Готово к отправке</string>
     <string name="ir_storm_sending">Отправка...</string>
     <string name="ir_storm_stopped">Остановлено</string>
-    <string name="ir_tv_db_not_found">TV database not found or contains no entries</string>
+    <string name="ir_tv_db_not_found">База данных телевизоров не найдена или не содержит записей</string>
     <string name="ir_tv_remotes">ИК пульты (ТВ)</string>
     <string name="ir_tv_short">ТВ</string>
     <string name="ir_universal_remotes">Универсальные пульты</string>
@@ -416,7 +416,7 @@
     <string name="network_hub_admin_panel_desc">Открыть веб-панель роутера</string>
     <string name="lan_scanner_wol_sent">Отправлено</string>
     <string name="lan_scanner_device_actions">Инструменты</string>
-    <string name="lan_scanner_wake_on_lan">WakeOnLan</string>
+    <string name="lan_scanner_wake_on_lan">Пробуждение по сети (Wake-on-LAN)</string>
     <string name="lan_scanner_brand">Бренд: %s</string>
     <string name="nfc_add">Добавить</string>
     <string name="nfc_apply_erase">Приложите метку для стирания данных на ней</string>
@@ -724,7 +724,7 @@
     <string name="zero_125khz">125 kHz RFID</string>
     <string name="zero_about">О приложении</string>
     <string name="zero_apps">ПРИЛОЖЕНИЯ</string>
-    <string name="zero_apps_short">Apps</string>
+    <string name="zero_apps_short">Приложения</string>
     <string name="zero_archive">Архив</string>
     <string name="zero_bad_usb">Вредоносный USB</string>
     <string name="zero_ble_spam">BLE Spam</string>
@@ -757,7 +757,7 @@
     <string name="zero_updater_firmware">Updater доступен только в firmware</string>
     <string name="zero_wifi_deauth">Деаутентификация Wi-Fi</string>
     <string name="bad_usb_title">BAD USB</string>
-    <string name="bad_usb_card_desc">Ducky script · USB HID gadget (root)</string>
+    <string name="bad_usb_card_desc">Скрипт Ducky · USB HID-устройство (root)</string>
     <string name="bad_usb_script_label">Скрипт Ducky</string>
     <string name="bad_usb_run">Выполнить</string>
     <string name="bad_usb_running">Выполняется…</string>
