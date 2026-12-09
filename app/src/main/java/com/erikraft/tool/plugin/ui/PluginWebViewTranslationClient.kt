@@ -108,7 +108,7 @@ internal class PluginWebViewTranslationClient(
                                 applyTranslations(view, batch.documentId, translated)
                             }
                             if (unfinishedIds.isNotEmpty()) {
-                                releaseFailedTranslations(view, batch.documentId, unfinishedIds)
+                                releaseFailedTranslations(view, batch.documentId, unfinishedIds, immediate = true)
                             }
                         }
                     }
@@ -152,12 +152,17 @@ internal class PluginWebViewTranslationClient(
         return TextNodeBatch(documentId, nodes)
     }
 
-    private suspend fun releaseFailedTranslations(view: WebView, documentId: String, ids: List<Int>) {
+    private suspend fun releaseFailedTranslations(
+        view: WebView,
+        documentId: String,
+        ids: List<Int>,
+        immediate: Boolean = false,
+    ) {
         if (ids.isEmpty()) return
-        val payload = JSONObject().put("documentId", documentId).put(
-            "ids",
-            JSONArray().apply { ids.forEach(::put) },
-        )
+        val payload = JSONObject()
+            .put("documentId", documentId)
+            .put("immediate", immediate)
+            .put("ids", JSONArray().apply { ids.forEach(::put) })
         evaluateJavascript(view, RELEASE_FAILED_TRANSLATIONS_PREFIX + payload.toString() + RELEASE_FAILED_TRANSLATIONS_SUFFIX)
     }
 
@@ -258,6 +263,10 @@ internal class PluginWebViewTranslationClient(
                 if (!node) continue;
                 const previous = state.nodes.get(node);
                 if (!previous || previous.id !== id) continue;
+                if (payload.immediate) {
+                  state.nodes.delete(node);
+                  continue;
+                }
                 const source = previous.source;
                 window.setTimeout(function() {
                   const current = state.nodes.get(node);
