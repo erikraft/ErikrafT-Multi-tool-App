@@ -976,7 +976,6 @@ private fun sanitizeAsset(path: String): String {
         .joinToString("/")
 }
 
-@SuppressLint("SetJavaScriptEnabled")
 private class PluginDocumentWebView(context: Context) : WebView(context) {
     private var lastLoadedHtml: String? = null
     private var lastLoadedUrl: String? = null
@@ -993,6 +992,7 @@ private class PluginDocumentWebView(context: Context) : WebView(context) {
     }
 }
 
+@SuppressLint("SetJavaScriptEnabled")
 @Composable
 private fun PluginWebView(node: UiNode.WebView) {
     val context = LocalContext.current
