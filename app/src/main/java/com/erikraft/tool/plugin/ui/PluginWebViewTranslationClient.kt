@@ -137,7 +137,7 @@ internal class PluginWebViewTranslationClient(
                 const raw = node.nodeValue || '';
                 const trimmed = raw.trim();
                 if (trimmed.length < 2 || trimmed.length > $MAX_TEXT_LENGTH) continue;
-                if (!/[A-Za-zÀ-ž\u0400-\u04FF]/.test(trimmed)) continue;
+                if (!/[A-Za-zÀ-žА-Яа-яЁё]/.test(trimmed)) continue;
                 const previous = state.nodes.get(node);
                 if (previous && previous.source === raw) continue;
                 const id = state.next++;
