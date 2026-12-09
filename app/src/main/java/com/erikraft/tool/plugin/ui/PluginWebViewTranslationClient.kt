@@ -3,14 +3,19 @@ package com.erikraft.tool.plugin.ui
 import android.content.Context
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
+import org.json.JSONObject
 import org.json.JSONTokener
+import java.util.Collections
 import java.util.Locale
 import com.erikraft.tool.plugin.store.PluginTranslator
 
@@ -59,29 +64,66 @@ internal class PluginWebViewTranslationClient(
         }
     }
 
+    private data class TextNodeBatch(
+        val documentId: String,
+        val nodes: List<Pair<Int, String>>,
+    )
+
     private fun startTranslation(view: WebView) {
         if (!translationEnabled || targetLanguage == "en" || !view.isAttachedToWindow) return
         translationJob?.cancel()
         translationJob = scope.launch {
             while (translationEnabled && activeView === view && view.isAttachedToWindow) {
-                val pending = evaluateForTextNodes(view).orEmpty()
-                if (pending.isEmpty()) {
+                val batch = evaluateForTextNodes(view)
+                if (batch == null || batch.nodes.isEmpty()) {
                     delay(PASS_DELAY_MS)
                     continue
                 }
-                val results = pending.map { item ->
-                    async {
-                        item.first to runCatching {
-                            PluginTranslator.translate(item.second, targetLanguage)
-                        }.getOrNull()
+                val completed = Collections.synchronizedMap(mutableMapOf<Int, String?>())
+                val results = try {
+                    batch.nodes.map { item ->
+                        async {
+                            val value = try {
+                                PluginTranslator.translate(item.second, targetLanguage)
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (_: Throwable) {
+                                null
+                            }
+                            completed[item.first] = value
+                            item.first to value
+                        }
+                    }.awaitAll()
+                } catch (cancelled: CancellationException) {
+                    withContext(NonCancellable) {
+                        if (activeView === view && view.isAttachedToWindow) {
+                            val settled = synchronized(completed) { completed.toMap() }
+                            val translated = settled.mapNotNull { (id, value) ->
+                                value?.takeIf { it.isNotBlank() }?.let { id to it }
+                            }
+                            val unfinishedIds = batch.nodes.map { it.first }.filter {
+                                settled[it].isNullOrBlank()
+                            }
+                            if (translated.isNotEmpty()) {
+                                applyTranslations(view, batch.documentId, translated)
+                            }
+                            if (unfinishedIds.isNotEmpty()) {
+                                releaseFailedTranslations(view, batch.documentId, unfinishedIds)
+                            }
+                        }
                     }
-                }.awaitAll()
+                    throw cancelled
+                }
                 val translated = results.mapNotNull { (id, value) ->
                     value?.takeIf { it.isNotBlank() }?.let { id to it }
                 }
                 val failedIds = results.filter { it.second.isNullOrBlank() }.map { it.first }
-                if (failedIds.isNotEmpty()) releaseFailedTranslations(view, failedIds)
-                if (translationEnabled && translated.isNotEmpty()) applyTranslations(view, translated)
+                if (failedIds.isNotEmpty()) {
+                    releaseFailedTranslations(view, batch.documentId, failedIds)
+                }
+                if (translationEnabled && translated.isNotEmpty()) {
+                    applyTranslations(view, batch.documentId, translated)
+                }
                 delay(AFTER_BATCH_DELAY_MS)
             }
         }
@@ -93,11 +135,13 @@ internal class PluginWebViewTranslationClient(
         activeView = null
     }
 
-    private suspend fun evaluateForTextNodes(view: WebView): List<Pair<Int, String>>? {
+    private suspend fun evaluateForTextNodes(view: WebView): TextNodeBatch? {
         val raw = evaluateJavascript(view, COLLECT_TEXT_SCRIPT) ?: return null
         val serialized = runCatching { JSONTokener(raw).nextValue() as? String }.getOrNull() ?: return null
-        val array = runCatching { JSONArray(serialized) }.getOrNull() ?: return null
-        return buildList {
+        val root = runCatching { JSONObject(serialized) }.getOrNull() ?: return null
+        val documentId = root.optString("documentId").takeIf { it.isNotBlank() } ?: return null
+        val array = root.optJSONArray("nodes") ?: return null
+        val nodes = buildList {
             for (index in 0 until array.length()) {
                 val pair = array.optJSONArray(index) ?: continue
                 val id = pair.optInt(0, -1)
@@ -105,19 +149,27 @@ internal class PluginWebViewTranslationClient(
                 if (id > 0 && value.length in 2..MAX_TEXT_LENGTH) add(id to value)
             }
         }
+        return TextNodeBatch(documentId, nodes)
     }
 
-    private suspend fun releaseFailedTranslations(view: WebView, ids: List<Int>) {
+    private suspend fun releaseFailedTranslations(view: WebView, documentId: String, ids: List<Int>) {
         if (ids.isEmpty()) return
-        val payload = JSONArray()
-        ids.forEach { id -> payload.put(id) }
+        val payload = JSONObject().put("documentId", documentId).put(
+            "ids",
+            JSONArray().apply { ids.forEach(::put) },
+        )
         evaluateJavascript(view, RELEASE_FAILED_TRANSLATIONS_PREFIX + payload.toString() + RELEASE_FAILED_TRANSLATIONS_SUFFIX)
     }
 
-    private suspend fun applyTranslations(view: WebView, translations: List<Pair<Int, String>>) {
+    private suspend fun applyTranslations(
+        view: WebView,
+        documentId: String,
+        translations: List<Pair<Int, String>>,
+    ) {
         val pairs = JSONArray()
         translations.forEach { (id, value) -> pairs.put(JSONArray().put(id).put(value)) }
-        val script = APPLY_TRANSLATIONS_PREFIX + pairs.toString() + APPLY_TRANSLATIONS_SUFFIX
+        val payload = JSONObject().put("documentId", documentId).put("pairs", pairs)
+        val script = APPLY_TRANSLATIONS_PREFIX + payload.toString() + APPLY_TRANSLATIONS_SUFFIX
         evaluateJavascript(view, script)
     }
 
@@ -157,6 +209,9 @@ internal class PluginWebViewTranslationClient(
               if (!body) return "[]";
               const state = window.__erikraftTranslationState ||
                 (window.__erikraftTranslationState = { next: 1, nodes: new WeakMap(), byId: new Map() });
+              if (!state.documentId) {
+                state.documentId = Math.random().toString(36).slice(2) + Date.now().toString(36);
+              }
               const found = [];
               const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
               let node;
@@ -169,19 +224,15 @@ internal class PluginWebViewTranslationClient(
                 // Skip unrendered text before recording it, so it can be translated if shown later.
                 let rendered = true;
                 for (let element = parent; element; element = element.parentElement) {
-                  if (element.hidden) {
-                    rendered = false;
-                    break;
-                  }
-                  const style = window.getComputedStyle(element);
-                  if (style.display === 'none' || style.visibility === 'hidden' ||
-                      style.visibility === 'collapse') {
+                  if (element.hidden || window.getComputedStyle(element).display === 'none') {
                     rendered = false;
                     break;
                   }
                 }
-                // aria-hidden is not excluded by itself: visible content may still be rendered.
                 if (!rendered) continue;
+                const visibility = window.getComputedStyle(parent).visibility;
+                if (visibility === 'hidden' || visibility === 'collapse') continue;
+                // aria-hidden is not excluded by itself: visible content may still be rendered.
                 const raw = node.nodeValue || '';
                 const trimmed = raw.trim();
                 if (trimmed.length < 2 || trimmed.length > $MAX_TEXT_LENGTH) continue;
@@ -193,15 +244,15 @@ internal class PluginWebViewTranslationClient(
                 state.byId.set(id, node);
                 found.push([id, trimmed]);
               }
-              return JSON.stringify(found);
+              return JSON.stringify({ documentId: state.documentId, nodes: found });
             })();
         """.trimIndent()
 
         private const val RELEASE_FAILED_TRANSLATIONS_PREFIX = """
-            (function(ids) {
+            (function(payload) {
               const state = window.__erikraftTranslationState;
-              if (!state) return;
-              for (const id of ids) {
+              if (!state || state.documentId !== payload.documentId) return;
+              for (const id of payload.ids) {
                 const node = state.byId.get(id);
                 state.byId.delete(id);
                 if (!node) continue;
@@ -221,10 +272,10 @@ internal class PluginWebViewTranslationClient(
         private const val RELEASE_FAILED_TRANSLATIONS_SUFFIX = ");"
 
         private const val APPLY_TRANSLATIONS_PREFIX = """
-            (function(pairs) {
+            (function(payload) {
               const state = window.__erikraftTranslationState;
-              if (!state) return;
-              for (const pair of pairs) {
+              if (!state || state.documentId !== payload.documentId) return;
+              for (const pair of payload.pairs) {
                 const id = pair[0];
                 const node = state.byId.get(id);
                 if (!node) {

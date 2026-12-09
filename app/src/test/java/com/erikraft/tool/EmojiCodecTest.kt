@@ -28,6 +28,28 @@ class EmojiCodecTest {
     }
 
     @Test
+    fun framedPayloadIsFoundAfterAnEmojiPresentationPrefix() {
+        val encoded = EmojiCodec.encode("😀", "secret")
+        assertEquals("secret", EmojiCodec.decode("❤️ $encoded"))
+    }
+
+    @Test
+    fun explicitlySelectedLegacyPayloadPreservesBasicSelectorBytes() {
+        val prefix = "❤️😀"
+        val legacyPayload = buildString {
+            appendCodePoint(EmojiCodec.toVariationSelector(15)!!)
+            appendCodePoint(EmojiCodec.toVariationSelector('A'.code)!!)
+        }
+        assertEquals("\u000FA", EmojiCodec.decode(prefix + legacyPayload, prefix.length))
+    }
+
+    @Test
+    fun decoderAcceptsBasicSelectorByteAtTheStartOfAnUnframedPayload() {
+        val selector = String(Character.toChars(EmojiCodec.toVariationSelector(15)!!))
+        assertEquals("\u000F", EmojiCodec.decode(selector))
+    }
+
+    @Test
     fun decoderStopsAtFirstNonVariationSelectorAfterPayload() {
         val encoded = EmojiCodec.encode("😀", "hello")
         assertEquals("hello", EmojiCodec.decode(encoded + " texto adicional"))

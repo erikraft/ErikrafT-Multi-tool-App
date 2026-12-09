@@ -26,6 +26,7 @@ import java.io.ByteArrayOutputStream
  */
 
 object EmojiCodec {
+    private const val PAYLOAD_START_MARKER = '\u2063'
     private const val VARIATION_SELECTOR_START = 0xFE00
     private const val VARIATION_SELECTOR_END = 0xFE0F
     private const val VARIATION_SELECTOR_SUPPLEMENT_START = 0xE0100
@@ -33,7 +34,7 @@ object EmojiCodec {
 
     fun encode(emoji: String, text: String): String {
         require(emoji.isNotBlank()) { "An emoji or prefix is required." }
-        val encoded = StringBuilder(emoji)
+        val encoded = StringBuilder(emoji).append(PAYLOAD_START_MARKER)
         text.toByteArray(Charsets.UTF_8).forEach { byte ->
             encoded.appendCodePoint(toVariationSelector(byte.toInt() and 0xFF)!!)
         }
@@ -41,15 +42,45 @@ object EmojiCodec {
     }
 
     fun decode(text: String): String {
+        val markerIndex = text.indexOf(PAYLOAD_START_MARKER)
+        return if (markerIndex >= 0) {
+            decodePayload(text, markerIndex + PAYLOAD_START_MARKER.length, skipPresentationSelectors = false)
+        } else {
+            decodePayload(text, 0, skipPresentationSelectors = true)
+        }
+    }
+
+    /**
+     * Decodes a legacy, unframed payload beginning at [payloadStartIndex].
+     * Use this overload when a prefix could end with a variation selector that is also a valid payload byte.
+     */
+    fun decode(text: String, payloadStartIndex: Int): String {
+        require(payloadStartIndex in 0..text.length) { "Payload start is outside the input." }
+        return decodePayload(text, payloadStartIndex, skipPresentationSelectors = false)
+    }
+
+    private fun decodePayload(
+        text: String,
+        startIndex: Int,
+        skipPresentationSelectors: Boolean,
+    ): String {
         val bytes = ByteArrayOutputStream()
         var decodingStarted = false
-        var offset = 0
+        var offset = startIndex
 
         while (offset < text.length) {
             val codePoint = text.codePointAt(offset)
             val decodedByte = fromVariationSelector(codePoint)
             if (decodedByte == null) {
                 if (decodingStarted) break
+            } else if (
+                !decodingStarted &&
+                skipPresentationSelectors &&
+                (codePoint == 0xFE0E || codePoint == 0xFE0F) &&
+                offset > 0 &&
+                Character.getType(text.codePointBefore(offset)) == Character.OTHER_SYMBOL.toInt()
+            ) {
+                // A presentation selector attached to a symbol is part of the prefix, not the payload.
             } else {
                 decodingStarted = true
                 bytes.write(decodedByte)

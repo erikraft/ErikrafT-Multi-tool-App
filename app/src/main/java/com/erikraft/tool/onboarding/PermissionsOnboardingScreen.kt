@@ -333,9 +333,11 @@ private fun PermissionCard(
 }
 
 private fun isComponentEnabled(context: Context, settingName: String, className: String): Boolean {
-    val expected = ComponentName(context.packageName, className).flattenToString()
+    val expected = ComponentName(context.packageName, className)
     val enabled = Settings.Secure.getString(context.contentResolver, settingName).orEmpty()
-    return enabled.split(':').any { it.equals(expected, ignoreCase = true) }
+    return enabled.split(':').any { entry ->
+        ComponentName.unflattenFromString(entry.trim()) == expected
+    }
 }
 
 private fun openAppSettings(context: Context) {

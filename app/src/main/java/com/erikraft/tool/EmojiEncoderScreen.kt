@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -32,6 +33,13 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 
 private enum class EmojiEncoderMode { ENCODE, DECODE }
+
+private const val MAX_SAVED_INPUT_LENGTH = 16_384
+
+private val emojiInputSaver = Saver<String, String>(
+    save = { it.take(MAX_SAVED_INPUT_LENGTH) },
+    restore = { it.take(MAX_SAVED_INPUT_LENGTH) },
+)
 
 private val ENCODER_EMOJIS = listOf(
     "😀", "😂", "🥰", "😎", "🤔", "👍", "👎", "👏", "😅", "🤝", "🎉",
@@ -45,7 +53,7 @@ fun EmojiEncoderScreen(navController: NavController) {
     val context = LocalContext.current
     val accent = MaterialTheme.colorScheme.primary
     var mode by rememberSaveable { mutableStateOf(EmojiEncoderMode.ENCODE) }
-    var input by rememberSaveable { mutableStateOf("") }
+    var input by rememberSaveable(stateSaver = emojiInputSaver) { mutableStateOf("") }
     var selectedPrefix by rememberSaveable { mutableStateOf(ENCODER_EMOJIS.first()) }
 
     val output = remember(mode, input, selectedPrefix) {
@@ -93,7 +101,9 @@ fun EmojiEncoderScreen(navController: NavController) {
                         }
                         OutlinedTextField(
                             value = input,
-                            onValueChange = { input = it },
+                            onValueChange = { value ->
+                                if (value.length <= MAX_SAVED_INPUT_LENGTH) input = value
+                            },
                             modifier = Modifier.fillMaxWidth(),
                             minLines = 3,
                             label = {

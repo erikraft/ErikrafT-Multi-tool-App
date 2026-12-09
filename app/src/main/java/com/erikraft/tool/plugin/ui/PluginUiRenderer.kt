@@ -977,6 +977,22 @@ private fun sanitizeAsset(path: String): String {
 }
 
 @SuppressLint("SetJavaScriptEnabled")
+private class PluginDocumentWebView(context: Context) : WebView(context) {
+    private var lastLoadedHtml: String? = null
+    private var lastLoadedUrl: String? = null
+
+    fun loadDocument(html: String, url: String) {
+        if (lastLoadedHtml == html && lastLoadedUrl == url) return
+        lastLoadedHtml = html
+        lastLoadedUrl = url
+
+        when {
+            html.isNotBlank() -> loadDataWithBaseURL(null, html, "text/html", "utf-8", null)
+            url.isNotBlank() -> loadUrl(url)
+        }
+    }
+}
+
 @Composable
 private fun PluginWebView(node: UiNode.WebView) {
     val context = LocalContext.current
@@ -988,7 +1004,7 @@ private fun PluginWebView(node: UiNode.WebView) {
     AndroidView(
         modifier = mod.clip(RoundedCornerShape(12.dp)),
         factory = { ctx ->
-            WebView(ctx).apply {
+            PluginDocumentWebView(ctx).apply {
                 layoutParams = ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT,
@@ -996,20 +1012,12 @@ private fun PluginWebView(node: UiNode.WebView) {
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
                 webViewClient = PluginWebViewTranslationClient(ctx, translationScope, translationEnabled)
-                if (node.html.isNotBlank()) {
-                    loadDataWithBaseURL(null, node.html, "text/html", "utf-8", null)
-                } else if (node.url.isNotBlank()) {
-                    loadUrl(node.url)
-                }
+                loadDocument(node.html, node.url)
             }
         },
         update = { web ->
             (web.webViewClient as? PluginWebViewTranslationClient)?.setTranslationEnabled(translationEnabled)
-            if (node.html.isNotBlank()) {
-                web.loadDataWithBaseURL(null, node.html, "text/html", "utf-8", null)
-            } else if (node.url.isNotBlank() && web.url != node.url) {
-                web.loadUrl(node.url)
-            }
+            web.loadDocument(node.html, node.url)
         },
         onRelease = { web ->
             (web.webViewClient as? PluginWebViewTranslationClient)?.close()
