@@ -21,6 +21,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
@@ -80,7 +81,7 @@ fun SettingsScreen(spamViewModel: SpamViewModel, dolphyViewModel: DolphyViewMode
                     horizontalArrangement = Arrangement.Start
                 ) {
                     IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar", tint = MaterialTheme.colorScheme.onBackground)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), tint = MaterialTheme.colorScheme.onBackground)
                     }
                     Spacer(Modifier.width(8.dp))
                     Text(
@@ -94,7 +95,7 @@ fun SettingsScreen(spamViewModel: SpamViewModel, dolphyViewModel: DolphyViewMode
 
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(M3SegmentedListItemSpacing)) {
-                    M3SegmentedListSectionHeader(title = "PASSPORT")
+                    M3SegmentedListSectionHeader(title = stringResource(R.string.passport_title).uppercase())
 
 
                     MaterialCard(
@@ -102,7 +103,7 @@ fun SettingsScreen(spamViewModel: SpamViewModel, dolphyViewModel: DolphyViewMode
                         accentColor = accentColor,
                         contentPadding = 12.dp
                     ) {
-                        DolphyScreen(dolphyViewModel, navController)
+                        DolphyScreen(dolphyViewModel, navController, showCatalog = false)
                     }
                 }
             }
@@ -722,12 +723,8 @@ fun SettingsScreen(spamViewModel: SpamViewModel, dolphyViewModel: DolphyViewMode
             }
 
             item {
-                MaterialCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    accentColor = accentColor,
-                    shape = RoundedCornerShape(28.dp),
-                    contentPadding = 0.dp
-                ) {
+                Column(verticalArrangement = Arrangement.spacedBy(M3SegmentedListItemSpacing)) {
+                    M3SegmentedListSectionHeader(title = stringResource(R.string.settings_tools_section).uppercase())
                     var musicTrackDialogVisible by remember { mutableStateOf(false) }
                     val selectedMusicTrackLabel = stringResource(
                         if (musicThemeTrack == MusicThemeTrack.CLASSIC) {
@@ -736,30 +733,109 @@ fun SettingsScreen(spamViewModel: SpamViewModel, dolphyViewModel: DolphyViewMode
                             R.string.settings_music_theme_track_main
                         }
                     )
-                    OutlinedButton(
-                        onClick = { musicTrackDialogVisible = true },
-                        modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 12.dp)
+                    MaterialCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        accentColor = accentColor,
+                        shape = RoundedCornerShape(24.dp),
+                        contentPadding = 0.dp
                     ) {
-                        Text(stringResource(R.string.settings_music_theme_track) + ": " + selectedMusicTrackLabel)
-                    }
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp).fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Default.MusicNote, null, tint = accentColor, modifier = Modifier.size(24.dp))
-                        Spacer(Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(stringResource(R.string.settings_music_theme), style = MaterialTheme.typography.bodyLarge)
-                            Text(
-                                stringResource(R.string.settings_music_theme_summary),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            SettingsIconRow(
+                                icon = Icons.Default.MusicNote,
+                                title = stringResource(R.string.settings_music_theme),
+                                summary = stringResource(R.string.settings_music_theme_summary),
+                                accentColor = accentColor,
+                            ) {
+                                DolphySwitch(
+                                    checked = musicThemeEnabled,
+                                    onCheckedChange = { spamViewModel.setMusicThemeEnabled(it) }
+                                )
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { musicTrackDialogVisible = true }
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = stringResource(
+                                        R.string.settings_music_theme_track_value,
+                                        stringResource(R.string.settings_music_theme_track),
+                                        selectedMusicTrackLabel,
+                                    ),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.weight(1f),
+                                    maxLines = 2,
+                                )
+                                Icon(
+                                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                    contentDescription = stringResource(R.string.settings_music_theme_track),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                            SettingsIconRow(
+                                icon = Icons.Default.Forum,
+                                title = stringResource(R.string.settings_background_chat),
+                                summary = stringResource(R.string.settings_background_chat_summary),
+                                accentColor = accentColor,
+                            ) {
+                                DolphySwitch(checked = backgroundChatEnabled, onCheckedChange = { enabled ->
+                                    val prefs = context.getSharedPreferences("dolphy_chat_prefs", Context.MODE_PRIVATE)
+                                    val bluetoothPermissions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                        listOf(android.Manifest.permission.BLUETOOTH_SCAN, android.Manifest.permission.BLUETOOTH_CONNECT, android.Manifest.permission.BLUETOOTH_ADVERTISE).all { context.checkSelfPermission(it) == android.content.pm.PackageManager.PERMISSION_GRANTED }
+                                    } else context.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                                    val notificationPermission = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                                        context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                                    val permissions = bluetoothPermissions && notificationPermission
+                                    if (enabled && !permissions) {
+                                        backgroundChatEnabled = false
+                                        prefs.edit().putBoolean("background_chat_enabled", false).apply()
+                                        android.widget.Toast.makeText(context, context.getString(R.string.settings_background_chat_permission), android.widget.Toast.LENGTH_LONG).show()
+                                    } else {
+                                        backgroundChatEnabled = enabled
+                                        prefs.edit().putBoolean("background_chat_enabled", enabled).apply()
+                                        val service = Intent(context, com.erikraft.tool.chat.ChatBackgroundService::class.java)
+                                        if (enabled) runCatching {
+                                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(service) else context.startService(service)
+                                        }.onFailure {
+                                            backgroundChatEnabled = false
+                                            prefs.edit().putBoolean("background_chat_enabled", false).apply()
+                                        } else context.stopService(service)
+                                    }
+                                })
+                            }
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                            SettingsIconRow(
+                                icon = Icons.Default.Visibility,
+                                title = stringResource(R.string.settings_accessibility_inspector),
+                                summary = stringResource(R.string.settings_accessibility_inspector_summary),
+                                accentColor = accentColor,
+                                onClick = { navController.navigate("accessibility_inspector") },
+                            ) {
+                                Icon(
+                                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                            SettingsIconRow(
+                                icon = Icons.Default.Backup,
+                                title = stringResource(R.string.backup_restore_title),
+                                summary = stringResource(R.string.backup_restore_summary),
+                                accentColor = accentColor,
+                                onClick = { navController.navigate("backup_restore") },
+                            ) {
+                                Icon(
+                                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
-                        DolphySwitch(
-                            checked = musicThemeEnabled,
-                            onCheckedChange = { spamViewModel.setMusicThemeEnabled(it) }
-                        )
                     }
                     if (musicTrackDialogVisible) {
                         AlertDialog(
@@ -801,83 +877,11 @@ fun SettingsScreen(spamViewModel: SpamViewModel, dolphyViewModel: DolphyViewMode
                 }
             }
 
-            item {
-                MaterialCard(Modifier.fillMaxWidth(), accentColor = accentColor, shape = RoundedCornerShape(28.dp), contentPadding = 0.dp) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Forum, null, tint = accentColor, modifier = Modifier.size(24.dp))
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("Mensagens em segundo plano", style = MaterialTheme.typography.bodyLarge)
-                            Text("Mantém o ErikrafT Chat recebendo mensagens enquanto o app não está aberto. Requer permissões Bluetooth.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        DolphySwitch(checked = backgroundChatEnabled, onCheckedChange = { enabled ->
-                            val prefs = context.getSharedPreferences("dolphy_chat_prefs", Context.MODE_PRIVATE)
-                            val bluetoothPermissions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                                listOf(android.Manifest.permission.BLUETOOTH_SCAN, android.Manifest.permission.BLUETOOTH_CONNECT, android.Manifest.permission.BLUETOOTH_ADVERTISE).all { context.checkSelfPermission(it) == android.content.pm.PackageManager.PERMISSION_GRANTED }
-                            } else context.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
-                            val notificationPermission = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-                                context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
-                            val permissions = bluetoothPermissions && notificationPermission
-                            if (enabled && !permissions) {
-                                backgroundChatEnabled = false
-                                prefs.edit().putBoolean("background_chat_enabled", false).apply()
-                                android.widget.Toast.makeText(context, "Abra o ErikrafT Chat e conceda as permissões Bluetooth e de notificações antes de ativar.", android.widget.Toast.LENGTH_LONG).show()
-                            } else {
-                                backgroundChatEnabled = enabled
-                                prefs.edit().putBoolean("background_chat_enabled", enabled).apply()
-                                val service = Intent(context, com.erikraft.tool.chat.ChatBackgroundService::class.java)
-                                if (enabled) runCatching {
-                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(service) else context.startService(service)
-                                }.onFailure {
-                                    backgroundChatEnabled = false
-                                    prefs.edit().putBoolean("background_chat_enabled", false).apply()
-                                } else context.stopService(service)
-                            }
-                        })
-                    }
-                }
-            }
-            item {
-                MaterialCard(Modifier.fillMaxWidth(), accentColor = accentColor, shape = RoundedCornerShape(28.dp), contentPadding = 0.dp) {
-                    SettingsItem(onClick = { navController.navigate("accessibility_inspector") }) {
-                        Icon(Icons.Default.Visibility, null, tint = accentColor, modifier = Modifier.size(24.dp))
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("Analisador de interfaces", style = MaterialTheme.typography.bodyLarge)
-                            Text("Inspecione textos, componentes e IDs expostos pela Acessibilidade dos apps abertos.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
-            item {
-                MaterialCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    accentColor = accentColor,
-                    shape = RoundedCornerShape(28.dp),
-                    contentPadding = 0.dp
-                ) {
-                    SettingsItem(onClick = { navController.navigate("backup_restore") }) {
-                        Icon(Icons.Default.Backup, null, tint = accentColor, modifier = Modifier.size(24.dp))
-                        Spacer(Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(stringResource(R.string.backup_restore_title), style = MaterialTheme.typography.bodyLarge)
-                            Text(
-                                stringResource(R.string.backup_restore_summary),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
-
 
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(M3SegmentedListItemSpacing)) {
                     Text(
-                        text = "ABOUT",
+                        text = stringResource(R.string.settings_about).uppercase(),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = FontWeight.Bold,
@@ -957,5 +961,36 @@ fun SettingsScreen(spamViewModel: SpamViewModel, dolphyViewModel: DolphyViewMode
             }
         }
         }
+    }
+}
+
+@Composable
+private fun SettingsIconRow(
+    icon: ImageVector,
+    title: String,
+    summary: String,
+    accentColor: Color,
+    onClick: (() -> Unit)? = null,
+    trailing: @Composable () -> Unit,
+) {
+    val base = Modifier.fillMaxWidth()
+    Row(
+        modifier = (if (onClick != null) base.clickable(onClick = onClick) else base)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = accentColor, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                summary,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 3,
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        trailing()
     }
 }

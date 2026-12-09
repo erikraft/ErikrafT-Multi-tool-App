@@ -545,4 +545,128 @@
     <string name="script_studio_loaded">Script carregado no editor.</string>
     <string name="script_studio_too_large">O script ultrapassa o limite de 100.000 caracteres.</string>
     <string name="script_studio_character_limit">%1$d / 100.000 caracteres</string>
+
+    <!-- Localização: Configurações, Passport e Tomada Inteligente -->
+    <string name="settings_tools_section">Ferramentas</string>
+    <string name="settings_about">Sobre</string>
+    <string name="settings_music_theme_track_value">%1$s: %2$s</string>
+    <string name="settings_background_chat">Mensagens em segundo plano</string>
+    <string name="settings_background_chat_summary">Mantém o ErikrafT Chat recebendo mensagens enquanto o app está fechado. Requer permissões Bluetooth e de notificações.</string>
+    <string name="settings_background_chat_permission">Abra o ErikrafT Chat e conceda as permissões Bluetooth e de notificações antes de ativar.</string>
+    <string name="settings_accessibility_inspector">Analisador de interfaces</string>
+    <string name="settings_accessibility_inspector_summary">Inspecione textos, componentes e IDs expostos pela Acessibilidade dos apps abertos.</string>
+
+    <string name="passport_catalog_section_infrared">Infravermelho</string>
+    <string name="passport_catalog_section_bluetooth">Bluetooth</string>
+    <string name="passport_catalog_section_other">Outras ferramentas e plugins</string>
+    <string name="passport_catalog_count">%1$d ferramentas</string>
+    <string name="passport_catalog_expand">Expandir</string>
+    <string name="passport_catalog_collapse">Recolher</string>
+    <string name="passport_ble_packets">Pacotes BLE</string>
+    <string name="passport_nrf_devices">Dispositivos NRF</string>
+    <string name="passport_wifi_brute">Sucessos de brute force Wi-Fi</string>
+    <string name="tool_bluetooth">Bluetooth</string>
+    <string name="tool_sstv">SSTV</string>
+    <string name="tool_terminal">Terminal / Shell</string>
+    <string name="tool_downloads">Downloads</string>
+    <string name="tool_pdf">Ferramentas PDF</string>
+    <string name="tool_qr">Ferramentas QR</string>
+
+    <string name="smart_plug_title">Tomada Inteligente</string>
+    <string name="smart_plug_on">LIGADA</string>
+    <string name="smart_plug_off">DESLIGADA</string>
+    <string name="smart_plug_state_unknown">Estado desconhecido — configure a tomada e atualize.</string>
+    <string name="smart_plug_relay_on">Relé ligado · consumo ativo</string>
+    <string name="smart_plug_relay_off">Relé desligado · em espera</string>
+    <string name="smart_plug_last_schedule">Última alteração por agendamento</string>
+    <string name="smart_plug_last_manual">Última alteração manual</string>
+    <string name="smart_plug_toggle_description">Alternar tomada</string>
+    <string name="smart_plug_turn_on">Ligar tomada</string>
+    <string name="smart_plug_turn_off">Desligar tomada</string>
+    <string name="smart_plug_refresh">Atualizar</string>
+    <string name="smart_plug_schedules">Agendamentos</string>
+    <string name="smart_plug_active_count">%1$d/%2$d ativos</string>
+    <string name="smart_plug_schedules_summary">Cada agendamento liga ou desliga a tomada no horário escolhido e envia uma notificação.</string>
+    <string name="smart_plug_next">Próximo: %1$s · %2$s · %3$s</string>
+    <string name="smart_plug_turn_on_verb">ligar</string>
+    <string name="smart_plug_turn_off_verb">desligar</string>
+    <string name="smart_plug_add_schedule">Adicionar agendamento</string>
+    <string name="smart_plug_no_schedules">Nenhum agendamento configurado.</string>
+    <string name="smart_plug_connection">Conexão da tomada</string>
+    <string name="smart_plug_configured">configurada</string>
+    <string name="smart_plug_not_configured">não configurada</string>
+    <string name="smart_plug_connection_summary">Controle local via protocolo Tuya (TCP 6668). A local key fica só neste aparelho.</string>
+    <string name="smart_plug_hide_fields">Ocultar campos</string>
+    <string name="smart_plug_show_fields">Configurar device ID, IP e local key</string>
+    <string name="smart_plug_device_id">Device ID</string>
+    <string name="smart_plug_ip_local">IP local (ex.: 192.168.1.50)</string>
+    <string name="smart_plug_local_key">Local key (16 caracteres)</string>
+    <string name="smart_plug_port">Porta</string>
+    <string name="smart_plug_dp">DP</string>
+    <string name="smart_plug_save_connection">Salvar conexão</string>
+    <string name="smart_plug_schedule_on_at">Ligar às %1$s</string>
+    <string name="smart_plug_schedule_off_at">Desligar às %1$s</string>
+    <string name="smart_plug_connection_saved">Conexão salva.</string>
+    <string name="smart_plug_busy">Aguarde a operação atual terminar.</string>
+    <string name="smart_plug_status_no_power">Estado lido; DP %1$s não informou energia.</string>
+    <string name="smart_plug_invalid_ip">Informe um IPv4 válido, por exemplo 192.168.1.50.</string>
+    <string name="smart_plug_unsupported_version">Versão de protocolo não suportada.</string>
+    <string name="smart_plug_runtime_missing">Runtime Python indisponível neste APK.</string>
+    <string name="smart_plug_no_response">A tomada não respondeu.</string>
+    <string name="smart_plug_new_schedule">Novo agendamento</string>
+    <string name="smart_plug_edit_schedule">Editar agendamento</string>
+    <string name="smart_plug_weekdays">Dias da semana</string>
+    <string name="smart_plug_select_day">Selecione pelo menos um dia.</string>
+    <string name="smart_plug_save">Salvar</string>
+    <string name="smart_plug_edit">Editar</string>
+    <string name="smart_plug_delete">Excluir</string>
+
+    <string name="catalog_ble_spam_title">BLE Spam</string>
+    <string name="catalog_bluetooth_jammer_title">Bluetooth Jammer</string>
+    <string name="catalog_bluetooth_jammer_desc">Ataque de flood L2CAP.</string>
+    <string name="catalog_smart_plug_desc">Liga e desliga uma tomada simulada com agendamentos semanais, indicador neon e notificações.</string>
+    <string name="catalog_zipbomb_desc">Gera arquivos ZIP de expansão controlada (100 MB a 1 YB) em Downloads/Documents.</string>
+    <string name="catalog_vuln_title">Vulnerabilidades</string>
+    <string name="catalog_vuln_desc">Android Beam, Quick Share e sondagem de compatibilidade de hardware com log em tempo real.</string>
+    <string name="catalog_omg_title">Cabo O.MG</string>
+    <string name="catalog_omg_desc">Gerencia um cabo O.MG na rede: detecta, lê slots de payload e configuração, apaga dados sensíveis ou dispara a autodestruição.</string>
+    <string name="catalog_beam_title">Android Beam</string>
+    <string name="catalog_beam_desc">CVE-2019-2114: arma um NDEF Beam em aparelhos Android 9 ou anterior com NFC.</string>
+    <string name="catalog_quickshare_title">Quick Share</string>
+    <string name="catalog_quickshare_desc">CVE-2024-10668 / CVE-2024-38272: sonda canais Nearby/Quick Share e registra cada alvo.</string>
+
+    <string name="back">Voltar</string>
+
+    <!-- Analisador de interfaces -->
+    <string name="accessibility_inspector_title">Analisador de interfaces</string>
+    <string name="accessibility_inspector_summary">Inspeciona a árvore de acessibilidade da tela aberta: textos, descrições, classes, IDs e limites dos componentes. Não lê o código-fonte interno nem dados protegidos dos apps.</string>
+    <string name="accessibility_inspector_manage">Gerenciar Acessibilidade</string>
+    <string name="accessibility_inspector_enable">Habilitar Acessibilidade</string>
+    <string name="accessibility_inspector_connected">Serviço conectado</string>
+    <string name="accessibility_inspector_service_hint">Ative o serviço do ErikrafT Multi-tool nas configurações de Acessibilidade.</string>
+    <string name="accessibility_inspector_empty">Abra outro aplicativo após habilitar o serviço para capturar os componentes.</string>
+    <string name="accessibility_inspector_captured">%1$d componentes capturados</string>
+    <string name="accessibility_inspector_app">App: %1$s</string>
+    <string name="accessibility_inspector_class">Classe: %1$s</string>
+    <string name="accessibility_inspector_id">ID: %1$s</string>
+    <string name="accessibility_inspector_description">Descrição: %1$s</string>
+    <string name="accessibility_inspector_bounds">Limites: %1$s • clicável: %2$s • foco: %3$s</string>
+
+    <!-- Mensagens de operação da Tomada Inteligente -->
+    <string name="smart_plug_configure">Configure a tomada.</string>
+    <string name="smart_plug_connecting">Ligando…</string>
+    <string name="smart_plug_disconnecting">Desligando…</string>
+    <string name="smart_plug_command_failed">Falha no comando.</string>
+    <string name="smart_plug_reading">Lendo estado…</string>
+    <string name="smart_plug_power_on">Tomada ligada.</string>
+    <string name="smart_plug_power_off">Tomada desligada.</string>
+    <string name="smart_plug_schedule_applied">Agendamento aplicado.</string>
+    <string name="smart_plug_command_applied">Comando aplicado.</string>
+
+    <string name="link_manual_hint">O Android não conseguiu abrir o link HFP automaticamente. Conecte %1$s nas configurações de Bluetooth.</string>
+    <string name="link_open_settings">Abrir configurações de Bluetooth</string>
+
+    <string name="archive_grant_legacy_storage">Conceder permissão de armazenamento</string>
+    <string name="archive_legacy_storage_status">Acesso ao armazenamento</string>
+    <string name="archive_badge_uncertain">Aviso de exclusão não verificado</string>
 </resources>

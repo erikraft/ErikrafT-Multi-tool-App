@@ -1419,4 +1419,112 @@
     <string name="settings_music_theme_track_main">Основная тема</string>
     <string name="settings_music_theme_track_classic">Классическая тема</string>
     <string name="music_theme_missing_asset">Убедитесь, что выбранный MP3-файл находится в app/src/main/assets/.</string>
+
+    <!-- Локализация: настройки, Passport и умная розетка -->
+    <string name="settings_tools_section">Инструменты</string>
+    <string name="settings_about">О приложении</string>
+    <string name="settings_music_theme_track_value">%1$s: %2$s</string>
+    <string name="settings_background_chat">Фоновые сообщения</string>
+    <string name="settings_background_chat_summary">ErikrafT Chat продолжает принимать сообщения, пока приложение закрыто. Нужны разрешения Bluetooth и уведомлений.</string>
+    <string name="settings_background_chat_permission">Откройте ErikrafT Chat и выдайте разрешения Bluetooth и уведомлений перед включением.</string>
+    <string name="settings_accessibility_inspector">Анализатор интерфейса</string>
+    <string name="settings_accessibility_inspector_summary">Просмотр текста, компонентов и ID, доступных через Accessibility в открытых приложениях.</string>
+
+    <string name="passport_catalog_section_infrared">Инфракрасный порт</string>
+    <string name="passport_catalog_section_bluetooth">Bluetooth</string>
+    <string name="passport_catalog_section_other">Другие инструменты и плагины</string>
+    <string name="passport_catalog_count">%1$d инструментов</string>
+    <string name="passport_catalog_expand">Развернуть</string>
+    <string name="passport_catalog_collapse">Свернуть</string>
+    <string name="passport_ble_packets">Пакеты BLE</string>
+    <string name="passport_nrf_devices">Устройства NRF</string>
+    <string name="passport_wifi_brute">Успешные подборы Wi-Fi</string>
+    <string name="tool_bluetooth">Bluetooth</string>
+    <string name="tool_sstv">SSTV</string>
+    <string name="tool_terminal">Терминал / Shell</string>
+    <string name="tool_downloads">Загрузки</string>
+    <string name="tool_pdf">PDF-инструменты</string>
+    <string name="tool_qr">QR-инструменты</string>
+
+    <string name="smart_plug_title">Умная розетка</string>
+    <string name="smart_plug_on">ВКЛ</string>
+    <string name="smart_plug_off">ВЫКЛ</string>
+    <string name="smart_plug_state_unknown">Состояние неизвестно — настройте розетку и обновите.</string>
+    <string name="smart_plug_relay_on">Реле включено · нагрузка активна</string>
+    <string name="smart_plug_relay_off">Реле выключено · ожидание</string>
+    <string name="smart_plug_last_schedule">Последнее изменение по расписанию</string>
+    <string name="smart_plug_last_manual">Последнее изменение вручную</string>
+    <string name="smart_plug_toggle_description">Переключить розетку</string>
+    <string name="smart_plug_turn_on">Включить розетку</string>
+    <string name="smart_plug_turn_off">Выключить розетку</string>
+    <string name="smart_plug_refresh">Обновить</string>
+    <string name="smart_plug_schedules">Расписания</string>
+    <string name="smart_plug_active_count">%1$d/%2$d активно</string>
+    <string name="smart_plug_schedules_summary">Каждое расписание переключает розетку в заданное время и отправляет уведомление.</string>
+    <string name="smart_plug_next">Далее: %1$s · %2$s · %3$s</string>
+    <string name="smart_plug_turn_on_verb">включить</string>
+    <string name="smart_plug_turn_off_verb">выключить</string>
+    <string name="smart_plug_add_schedule">Добавить расписание</string>
+    <string name="smart_plug_no_schedules">Расписания не настроены.</string>
+    <string name="smart_plug_connection">Подключение розетки</string>
+    <string name="smart_plug_configured">настроено</string>
+    <string name="smart_plug_not_configured">не настроено</string>
+    <string name="smart_plug_connection_summary">Локальное управление по протоколу Tuya (TCP 6668). Local key остаётся только на этом устройстве.</string>
+    <string name="smart_plug_hide_fields">Скрыть поля</string>
+    <string name="smart_plug_show_fields">Настроить device ID, IP и local key</string>
+    <string name="smart_plug_device_id">Device ID</string>
+    <string name="smart_plug_ip_local">Локальный IP (например, 192.168.1.50)</string>
+    <string name="smart_plug_local_key">Local key (16 символов)</string>
+    <string name="smart_plug_port">Порт</string>
+    <string name="smart_plug_dp">DP</string>
+    <string name="smart_plug_save_connection">Сохранить подключение</string>
+    <string name="smart_plug_schedule_on_at">Включить в %1$s</string>
+    <string name="smart_plug_schedule_off_at">Выключить в %1$s</string>
+    <string name="smart_plug_connection_saved">Подключение сохранено.</string>
+    <string name="smart_plug_busy">Дождитесь завершения текущей операции.</string>
+    <string name="smart_plug_status_no_power">Состояние прочитано; DP %1$s не сообщил мощность.</string>
+    <string name="smart_plug_invalid_ip">Введите корректный IPv4, например 192.168.1.50.</string>
+    <string name="smart_plug_unsupported_version">Неподдерживаемая версия протокола.</string>
+    <string name="smart_plug_runtime_missing">Среда Python недоступна в этом APK.</string>
+    <string name="smart_plug_no_response">Розетка не ответила.</string>
+    <string name="smart_plug_new_schedule">Новое расписание</string>
+    <string name="smart_plug_edit_schedule">Изменить расписание</string>
+    <string name="smart_plug_weekdays">Дни недели</string>
+    <string name="smart_plug_select_day">Выберите хотя бы один день.</string>
+    <string name="smart_plug_save">Сохранить</string>
+    <string name="smart_plug_edit">Изменить</string>
+    <string name="smart_plug_delete">Удалить</string>
+
+    <!-- Инспектор интерфейса -->
+    <string name="accessibility_inspector_title">Инспектор интерфейса</string>
+    <string name="accessibility_inspector_summary">Просматривает дерево доступности открытого экрана: тексты, описания, классы, ID и границы компонентов. Не читает внутренний исходный код и защищённые данные приложений.</string>
+    <string name="accessibility_inspector_manage">Управление доступностью</string>
+    <string name="accessibility_inspector_enable">Включить доступность</string>
+    <string name="accessibility_inspector_connected">Служба подключена</string>
+    <string name="accessibility_inspector_service_hint">Включите службу ErikrafT Multi-tool в настройках доступности.</string>
+    <string name="accessibility_inspector_empty">Откройте другое приложение после включения службы, чтобы захватить компоненты.</string>
+    <string name="accessibility_inspector_captured">Захвачено компонентов: %1$d</string>
+    <string name="accessibility_inspector_app">Приложение: %1$s</string>
+    <string name="accessibility_inspector_class">Класс: %1$s</string>
+    <string name="accessibility_inspector_id">ID: %1$s</string>
+    <string name="accessibility_inspector_description">Описание: %1$s</string>
+    <string name="accessibility_inspector_bounds">Границы: %1$s • нажимаемый: %2$s • фокус: %3$s</string>
+
+    <!-- Сообщения операций умной розетки -->
+    <string name="smart_plug_configure">Настройте розетку.</string>
+    <string name="smart_plug_connecting">Включение…</string>
+    <string name="smart_plug_disconnecting">Выключение…</string>
+    <string name="smart_plug_command_failed">Не удалось выполнить команду.</string>
+    <string name="smart_plug_reading">Чтение состояния…</string>
+    <string name="smart_plug_power_on">Розетка включена.</string>
+    <string name="smart_plug_power_off">Розетка выключена.</string>
+    <string name="smart_plug_schedule_applied">Расписание применено.</string>
+    <string name="smart_plug_command_applied">Команда применена.</string>
+
+    <string name="link_manual_hint">Android не смог открыть соединение HFP автоматически. Подключите %1$s в настройках Bluetooth.</string>
+    <string name="link_open_settings">Открыть настройки Bluetooth</string>
+
+    <string name="archive_grant_legacy_storage">Предоставить доступ к хранилищу</string>
+    <string name="archive_legacy_storage_status">Доступ к хранилищу</string>
+    <string name="archive_badge_uncertain">Неподтверждённое уведомление об удалении</string>
 </resources>

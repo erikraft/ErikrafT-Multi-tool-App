@@ -800,6 +800,11 @@ fun MainScaffold(
             composable("omg_cable") { OmgCableScreen(screenNavController) }
             composable("other/zipbomb") { ZipBombScreen(screenNavController) }
             composable("zipbomb") { ZipBombScreen(screenNavController) }
+            composable("other/text_lab") { com.erikraft.tool.textlab.TextLabScreen(screenNavController) }
+            composable("other/message_archive") { com.erikraft.tool.whatsapp.WhatsAppArchiveScreen(screenNavController) }
+            composable("other/bluetooth_link_switcher") { com.erikraft.tool.bluetooth.link.BluetoothLinkSwitcherScreen(screenNavController) }
+            composable("other/protocol_advisories") { com.erikraft.tool.vulnerabilities.ProtocolAdvisoriesScreen(screenNavController) }
+            composable("other/osint_console") { com.erikraft.tool.osint.OsintConsoleScreen(screenNavController) }
             composable("other/vulnerabilities") { VulnerabilitiesScreen(screenNavController) }
             composable("vulnerabilities") { VulnerabilitiesScreen(screenNavController) }
             composable("other/android_beam") { VulnerabilitiesScreen(screenNavController) }
@@ -3485,7 +3490,11 @@ fun LevelUpAnimation(
 }
 
 @Composable
-fun DolphyScreen(viewModel: DolphyViewModel, navController: NavController? = null) {
+fun DolphyScreen(
+    viewModel: DolphyViewModel,
+    navController: NavController? = null,
+    showCatalog: Boolean = true,
+) {
     val dolphyState by viewModel.dolphyState.collectAsState()
     var showInfoDialog by remember { mutableStateOf(false) }
     var showRenameDialog by remember { mutableStateOf(false) }
@@ -3499,19 +3508,33 @@ fun DolphyScreen(viewModel: DolphyViewModel, navController: NavController? = nul
             onDismissRequest = { showInfoDialog = false },
             title = { Text(stringResource(R.string.passport_stats)) },
             text = {
-                Text(
-                    "${stringResource(R.string.passport_nfc_read)}: ${dolphyState.nfcReadCount}\n" +
-                        "${stringResource(R.string.passport_nfc_emulate)}: ${dolphyState.nfcEmulateCount}\n" +
-                        "${stringResource(R.string.passport_ir_send)}: ${dolphyState.irSendCount}\n" +
-                        "${stringResource(R.string.passport_bad_hid)}: ${dolphyState.badHidRunCount}\n" +
-                        "BLE Packets: ${dolphyState.blePacketsSent}\n" +
-                        "NRF Devices: ${dolphyState.nrfDevicesFound}\n" +
-                        "WiFi Brute Success: ${dolphyState.wifiBruteSuccessCount}\n\n" +
-                        "${stringResource(R.string.passport_icounter)}: ${dolphyState.icounter}\n" +
-                        "${stringResource(R.string.passport_butthurt)}: ${dolphyState.butthurt}/14\n" +
-                        "${stringResource(R.string.passport_level)}: ${dolphyState.level}" +
-                        if (dolphyState.levelUpPending) "\n${stringResource(R.string.passport_level_up_pending)}" else ""
-                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 480.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        "${stringResource(R.string.passport_nfc_read)}: ${dolphyState.nfcReadCount}\n" +
+                            "${stringResource(R.string.passport_nfc_emulate)}: ${dolphyState.nfcEmulateCount}\n" +
+                            "${stringResource(R.string.passport_ir_send)}: ${dolphyState.irSendCount}\n" +
+                            "${stringResource(R.string.passport_bad_hid)}: ${dolphyState.badHidRunCount}\n" +
+                            "${stringResource(R.string.passport_ble_packets)}: ${dolphyState.blePacketsSent}\n" +
+                            "${stringResource(R.string.passport_nrf_devices)}: ${dolphyState.nrfDevicesFound}\n" +
+                            "${stringResource(R.string.passport_wifi_brute)}: ${dolphyState.wifiBruteSuccessCount}\n\n" +
+                            "${stringResource(R.string.passport_icounter)}: ${dolphyState.icounter}\n" +
+                            "${stringResource(R.string.passport_butthurt)}: ${dolphyState.butthurt}/14\n" +
+                            "${stringResource(R.string.passport_level)}: ${dolphyState.level}" +
+                            if (dolphyState.levelUpPending) "\n${stringResource(R.string.passport_level_up_pending)}" else ""
+                    )
+                    HorizontalDivider()
+                    PassportFeatureCatalog(
+                        navController = navController,
+                        compact = true,
+                        onNavigate = { showInfoDialog = false },
+                    )
+                }
             },
             confirmButton = {
                 AccentButton(onClick = { showInfoDialog = false }) {
@@ -3739,7 +3762,9 @@ fun DolphyScreen(viewModel: DolphyViewModel, navController: NavController? = nul
                         color = accentColor,
                         trackColor = accentColor.copy(alpha = 0.15f)
                     )
-                    PassportFeatureCatalog(navController)
+                    if (showCatalog) {
+                        PassportFeatureCatalog(navController)
+                    }
                 }
             }
         }
