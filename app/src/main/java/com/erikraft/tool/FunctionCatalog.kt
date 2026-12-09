@@ -133,6 +133,8 @@ fun functionDestinationSections(): List<Pair<String, List<FunctionDestination>>>
             FunctionDestination(Icons.Default.Warning, stringResource(R.string.advisories_title), stringResource(R.string.catalog_advisories_desc), "other/protocol_advisories", OtherSections.OTHER),
             FunctionDestination(Icons.Default.Language, stringResource(R.string.osint_title), stringResource(R.string.catalog_osint_desc), "other/osint_console", OtherSections.OTHER),
             FunctionDestination(Icons.Default.Security, stringResource(R.string.perm_onboarding_catalog_title), stringResource(R.string.perm_onboarding_catalog_desc), "other/permissions_onboarding", OtherSections.OTHER),
+            FunctionDestination(Icons.Default.Key, "Gerador de Chaves do Windows", "Chuta chaves de ativação do Windows (Home/Pro/7/8.1) no formato XXXXX-XXXXX-XXXXX-XXXXX-XXXXX.", "other/winkey_generator", OtherSections.OTHER),
+            FunctionDestination(Icons.Default.VpnKey, "Pesquisa .onion (Tor)", "Pesquisa sites .onion via Rede Tor no WebView, com abrir no navegador externo.", "other/tor_search", OtherSections.OTHER),
         ) + plugins(OtherSections.OTHER)
 
         val pluginSection = plugins(OtherSections.PLUGINS)

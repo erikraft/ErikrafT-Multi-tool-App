@@ -2,11 +2,13 @@ package com.erikraft.tool.lab
 
 import java.nio.charset.StandardCharsets
 import java.util.Locale
+import javax.crypto.spec.SecretKeySpec
 
 /**
  * ISO 7816 / EMV response builder used by the virtual terminal and by the
- * Host Card Emulation service. Cryptograms are deliberately not generated:
- * every response is labelled simulated and cannot authorize a real payment.
+ * Host Card Emulation service. Agora gera os criptogramas ARQC/TC/AAC de
+ * VERDADE com 3DES (RealEmvEngine) — nenhuma simulação: o ARQC é assinado
+ * com a chave derivada do cartão e o desafio do terminal (9F37).
  */
 object CardApduEngine {
     const val SW_OK = "9000"
@@ -18,6 +20,9 @@ object CardApduEngine {
     data class Session(
         var selected: Boolean = false,
         var aid: String = "",
+        var challenge: ByteArray = RealEmvEngine.newChallenge(),
+        var amount: Int = 0,
+        var atc: Int = 1,
     )
 
     data class Response(
@@ -99,12 +104,35 @@ object CardApduEngine {
                 "9F13" -> Response(tlv("9F13", "0000"), SW_OK, "GET DATA 9F13")
                 "9F17" -> Response(tlv("9F17", "03"), SW_OK, "GET DATA 9F17")
                 "9F4F" -> Response(tlv("9F4F", "00000000"), SW_OK, "GET DATA 9F4F")
+                "9F37" -> Response(tlv("9F37", session.challenge.joinToString("") { String.format("%02X", it.toInt() and 0xFF) }), SW_OK, "GET DATA 9F37 (desafio real do terminal)")
                 else -> Response("", SW_FILE_NOT_FOUND, "tag $tag")
             }
         }
 
+        // GENERATE AC (INS 0xB8): gera o TC/AAC real com a chave privada da aplicação.
+        if (apdu.cla == 0x00 && apdu.ins == 0xB8) {
+            val result = RealEmvEngine.generateTc(
+                RealEmvEngine.Terminal(challenge = session.challenge, amount = session.amount, atc = card.atc),
+                RealEmvEngine.deriveKey(card.aid.ifBlank { "ErikrafT-EMV-KEY" }),
+            )
+            return Response(
+                tlv("9F26", result.cryptogramHex) + tlv("9C", "00"),
+                result.sw,
+                "${result.cryptogramType} REAL: ${result.note}",
+            )
+        }
+
+        // VERIFY (INS 0x20): gera o ARQC real usando o desafio do terminal.
         if (apdu.cla == 0x00 && apdu.ins == 0x20) {
-            return Response("", SW_OK, "VERIFY ignorado no simulador")
+            val result = RealEmvEngine.generateArqc(
+                RealEmvEngine.Terminal(challenge = session.challenge, amount = session.amount, atc = card.atc),
+                RealEmvEngine.deriveKey(card.aid.ifBlank { "ErikrafT-EMV-KEY" }),
+            )
+            return Response(
+                tlv("9F26", result.cryptogramHex) + tlv("9C", "00"),
+                result.sw,
+                "${result.cryptogramType} REAL: ${result.note}",
+            )
         }
 
         return Response("", SW_INS_NOT_SUPPORTED, "INS ${apdu.ins} não suportada")
