@@ -128,6 +128,7 @@ fun functionDestinationSections(): List<Pair<String, List<FunctionDestination>>>
             FunctionDestination(Icons.Default.Nfc, stringResource(R.string.catalog_beam_title), stringResource(R.string.catalog_beam_desc), "other/android_beam", OtherSections.OTHER),
             FunctionDestination(Icons.Default.Share, stringResource(R.string.catalog_quickshare_title), stringResource(R.string.catalog_quickshare_desc), "other/quickshare", OtherSections.OTHER),
             FunctionDestination(Icons.Default.Code, stringResource(R.string.textlab_title), stringResource(R.string.catalog_textlab_desc), "other/text_lab", OtherSections.OTHER),
+            FunctionDestination(Icons.Default.EmojiEmotions, stringResource(R.string.emoji_encoder_title), stringResource(R.string.emoji_encoder_desc), "other/emoji_encoder", OtherSections.OTHER),
             FunctionDestination(Icons.Default.Notifications, stringResource(R.string.archive_title), stringResource(R.string.catalog_archive_desc), "other/message_archive", OtherSections.OTHER),
             FunctionDestination(Icons.Default.Warning, stringResource(R.string.advisories_title), stringResource(R.string.catalog_advisories_desc), "other/protocol_advisories", OtherSections.OTHER),
             FunctionDestination(Icons.Default.Language, stringResource(R.string.osint_title), stringResource(R.string.catalog_osint_desc), "other/osint_console", OtherSections.OTHER),
