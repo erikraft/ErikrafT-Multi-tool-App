@@ -669,4 +669,17 @@
     <string name="archive_grant_legacy_storage">Conceder permissão de armazenamento</string>
     <string name="archive_legacy_storage_status">Acesso ao armazenamento</string>
     <string name="archive_badge_uncertain">Aviso de exclusão não verificado</string>
+    <string name="emoji_encoder_title">Codificador e decodificador de emoji</string>
+    <string name="emoji_encoder_desc">Oculte e recupere texto em emojis usando seletores de variação Unicode.</string>
+    <string name="emoji_encoder_intro">Codifique texto em um emoji ou uma letra usando seletores de variação Unicode invisíveis. Depois, cole uma mensagem codificada para decodificá-la. A conversão acontece no próprio dispositivo.</string>
+    <string name="emoji_encoder_mode_encode">Codificar</string>
+    <string name="emoji_encoder_mode_decode">Decodificar</string>
+    <string name="emoji_encoder_input_encode_hint">Texto para codificar</string>
+    <string name="emoji_encoder_input_decode_hint">Cole uma mensagem com emoji para decodificar</string>
+    <string name="emoji_encoder_pick_emoji">Escolha um emoji</string>
+    <string name="emoji_encoder_pick_letter">Ou escolha uma letra</string>
+    <string name="emoji_encoder_output">Resultado</string>
+    <string name="emoji_encoder_copy">Copiar resultado</string>
+    <string name="emoji_encoder_clear">Limpar entrada</string>
+    <string name="emoji_encoder_copied">Copiado para a área de transferência</string>
 </resources>
