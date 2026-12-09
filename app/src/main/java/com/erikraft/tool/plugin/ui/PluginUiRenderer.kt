@@ -4,6 +4,7 @@ import com.erikraft.tool.DolphyButton
 import com.erikraft.tool.DolphyIconButton
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.graphics.BitmapFactory
 import android.graphics.Color as AndroidColor
 import android.util.Base64

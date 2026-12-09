@@ -44,7 +44,7 @@ object EmojiCodec {
     fun decode(text: String): String {
         val markerIndex = text.indexOf(PAYLOAD_START_MARKER)
         return if (markerIndex >= 0) {
-            decodePayload(text, markerIndex + PAYLOAD_START_MARKER.length, skipPresentationSelectors = false)
+            decodePayload(text, markerIndex + 1, skipPresentationSelectors = false)
         } else {
             decodePayload(text, 0, skipPresentationSelectors = true)
         }
