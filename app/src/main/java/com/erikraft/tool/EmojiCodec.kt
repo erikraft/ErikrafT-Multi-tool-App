@@ -35,7 +35,7 @@ object EmojiCodec {
         require(emoji.isNotBlank()) { "An emoji or prefix is required." }
         val encoded = StringBuilder(emoji)
         text.toByteArray(Charsets.UTF_8).forEach { byte ->
-            encoded.appendCodePoint(toVariationSelector(byte.toInt() and 0xFF))
+            encoded.appendCodePoint(toVariationSelector(byte.toInt() and 0xFF)!!)
         }
         return encoded.toString()
     }
