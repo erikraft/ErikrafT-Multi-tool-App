@@ -1523,4 +1523,8 @@
 
     <string name="link_manual_hint">Android не смог открыть соединение HFP автоматически. Подключите %1$s в настройках Bluetooth.</string>
     <string name="link_open_settings">Открыть настройки Bluetooth</string>
+
+    <string name="archive_grant_legacy_storage">Предоставить доступ к хранилищу</string>
+    <string name="archive_legacy_storage_status">Доступ к хранилищу</string>
+    <string name="archive_badge_uncertain">Неподтверждённое уведомление об удалении</string>
 </resources>

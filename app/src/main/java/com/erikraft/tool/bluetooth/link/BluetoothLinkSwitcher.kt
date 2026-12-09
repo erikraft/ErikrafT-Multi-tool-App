@@ -113,13 +113,13 @@ private class BluetoothLinkController(context: Context) {
     @SuppressLint("MissingPermission")
     fun nameOf(device: BluetoothDevice): String? = device.name
 
+    /** Connected addresses per profile: HFP first, A2DP second. */
     @SuppressLint("MissingPermission")
-    fun connectedAddresses(): Set<String> = runCatching {
-        buildSet {
-            headset?.connectedDevices?.forEach { add(it.address) }
-            a2dp?.connectedDevices?.forEach { add(it.address) }
-        }
-    }.getOrDefault(emptySet())
+    fun connectedByProfile(): Pair<Set<String>, Set<String>> = runCatching {
+        val hfp = headset?.connectedDevices?.map { it.address }?.toSet().orEmpty()
+        val a2dp = a2dp?.connectedDevices?.map { it.address }?.toSet().orEmpty()
+        hfp to a2dp
+    }.getOrDefault(emptySet<String>() to emptySet())
 
     @SuppressLint("MissingPermission")
     fun connect(device: BluetoothDevice): LinkOutcome {
@@ -178,7 +178,8 @@ fun BluetoothLinkSwitcherScreen(navController: NavController) {
     val scope = rememberCoroutineScope()
     var permissionGranted by remember { mutableStateOf(hasConnectPermission(context)) }
     var devices by remember { mutableStateOf(emptyList<BluetoothDevice>()) }
-    var connected by remember { mutableStateOf(emptySet<String>()) }
+    var hfpConnected by remember { mutableStateOf(emptySet<String>()) }
+    var a2dpConnected by remember { mutableStateOf(emptySet<String>()) }
     var busyAddress by remember { mutableStateOf<String?>(null) }
     var manualHfpDevice by remember { mutableStateOf<String?>(null) }
     val log = remember { mutableStateListOf<String>() }
@@ -196,7 +197,9 @@ fun BluetoothLinkSwitcherScreen(navController: NavController) {
         }
         permissionGranted = true
         devices = controller.bondedDevices()
-        connected = controller.connectedAddresses()
+        val (hfp, a2dp) = controller.connectedByProfile()
+        hfpConnected = hfp
+        a2dpConnected = a2dp
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -250,7 +253,7 @@ fun BluetoothLinkSwitcherScreen(navController: NavController) {
                             }
                         }
                         Text(
-                            stringResource(R.string.link_active, connected.size),
+                            stringResource(R.string.link_active, (hfpConnected + a2dpConnected).size),
                             style = MaterialTheme.typography.labelMedium,
                             color = accent,
                         )
@@ -295,7 +298,10 @@ fun BluetoothLinkSwitcherScreen(navController: NavController) {
                 }
             } else {
                 items(devices, key = { it.address }) { device ->
-                    val isConnected = device.address in connected
+                    val connectedToHfp = device.address in hfpConnected
+                    val connectedToA2dp = device.address in a2dpConnected
+                    val isConnected = connectedToHfp || connectedToA2dp
+                    val fullyConnected = connectedToHfp && connectedToA2dp
                     MaterialCard(modifier = Modifier.fillMaxWidth(), accentColor = accent) {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -328,11 +334,13 @@ fun BluetoothLinkSwitcherScreen(navController: NavController) {
                                             log("${controller.nameOf(device) ?: device.address}: ${outcome.summary}")
                                             manualHfpDevice = if (outcome.manualHfp) controller.nameOf(device) ?: device.address else null
                                             delay(1500)
-                                            connected = controller.connectedAddresses()
+                                            val (hfp, a2dp) = controller.connectedByProfile()
+                                            hfpConnected = hfp
+                                            a2dpConnected = a2dp
                                             busyAddress = null
                                         }
                                     },
-                                    enabled = busyAddress == null && !isConnected,
+                                    enabled = busyAddress == null && !fullyConnected,
                                     modifier = Modifier.weight(1f),
                                 ) {
                                     Text(stringResource(R.string.link_connect))
@@ -344,7 +352,9 @@ fun BluetoothLinkSwitcherScreen(navController: NavController) {
                                             val result = controller.disconnect(device)
                                             log("${controller.nameOf(device) ?: device.address}: $result")
                                             delay(1200)
-                                            connected = controller.connectedAddresses()
+                                            val (hfp, a2dp) = controller.connectedByProfile()
+                                            hfpConnected = hfp
+                                            a2dpConnected = a2dp
                                             busyAddress = null
                                         }
                                     },

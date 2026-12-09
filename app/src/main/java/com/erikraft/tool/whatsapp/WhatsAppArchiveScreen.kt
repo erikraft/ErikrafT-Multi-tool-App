@@ -65,8 +65,10 @@ fun WhatsAppArchiveScreen(navController: NavController) {
     val accent = MaterialTheme.colorScheme.primary
     var listenerEnabled by remember { mutableStateOf(isNotificationListenerEnabled(context)) }
     var allFiles by remember { mutableStateOf(hasAllFilesAccess()) }
+    var legacyStorage by remember { mutableStateOf(hasLegacyStoragePermission(context)) }
     val watcherRunning by WhatsAppMediaWatcherService.running.collectAsState()
     var refreshTick by remember { mutableIntStateOf(0) }
+    val storageReady = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) allFiles else legacyStorage
 
     WhatsAppArchive.init(context)
 
@@ -76,6 +78,7 @@ fun WhatsAppArchiveScreen(navController: NavController) {
             if (event == Lifecycle.Event.ON_RESUME) {
                 listenerEnabled = isNotificationListenerEnabled(context)
                 allFiles = hasAllFilesAccess()
+                legacyStorage = hasLegacyStoragePermission(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -85,6 +88,10 @@ fun WhatsAppArchiveScreen(navController: NavController) {
     val notificationPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { }
+
+    val legacyStoragePermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted -> legacyStorage = granted }
 
     fun startWatcher() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -124,16 +131,20 @@ fun WhatsAppArchiveScreen(navController: NavController) {
                             active = listenerEnabled,
                             accent = accent,
                         )
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                            StatusLine(
-                                label = stringResource(R.string.archive_storage_status),
-                                value = stringResource(
-                                    if (allFiles) R.string.archive_status_on else R.string.archive_status_off,
-                                ),
-                                active = allFiles,
-                                accent = accent,
-                            )
-                        }
+                        StatusLine(
+                            label = stringResource(
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                                    R.string.archive_storage_status
+                                } else {
+                                    R.string.archive_legacy_storage_status
+                                },
+                            ),
+                            value = stringResource(
+                                if (storageReady) R.string.archive_status_on else R.string.archive_status_off,
+                            ),
+                            active = storageReady,
+                            accent = accent,
+                        )
                         StatusLine(
                             label = stringResource(R.string.archive_watcher_status),
                             value = if (watcherRunning) {
@@ -161,12 +172,21 @@ fun WhatsAppArchiveScreen(navController: NavController) {
                                 Spacer(Modifier.width(8.dp))
                                 Text(stringResource(R.string.archive_grant_storage))
                             }
+                        } else if (!legacyStorage) {
+                            OutlinedButton(
+                                onClick = { legacyStoragePermission.launch(Manifest.permission.READ_EXTERNAL_STORAGE) },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Icon(Icons.Default.Folder, null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(R.string.archive_grant_legacy_storage))
+                            }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
                                 onClick = { startWatcher() },
                                 modifier = Modifier.weight(1f),
-                                enabled = allFiles && !watcherRunning,
+                                enabled = storageReady && !watcherRunning,
                             ) {
                                 Text(stringResource(R.string.archive_start_watcher))
                             }
@@ -184,6 +204,7 @@ fun WhatsAppArchiveScreen(navController: NavController) {
                             onClick = {
                                 listenerEnabled = isNotificationListenerEnabled(context)
                                 allFiles = hasAllFilesAccess()
+                                legacyStorage = hasLegacyStoragePermission(context)
                                 refreshTick++
                             },
                             modifier = Modifier.fillMaxWidth(),
@@ -270,6 +291,7 @@ private fun ArchivedMessageCard(message: ArchivedMessage, accent: androidx.compo
                     )
                 }
                 val badge = when {
+                    message.uncertain -> stringResource(R.string.archive_badge_uncertain)
                     message.deleted -> stringResource(R.string.archive_badge_deleted)
                     message.removed -> stringResource(R.string.archive_badge_removed)
                     message.kind == "media" -> stringResource(R.string.archive_badge_media)
@@ -307,3 +329,7 @@ private fun ArchivedMessageCard(message: ArchivedMessage, accent: androidx.compo
         }
     }
 }
+
+private fun hasLegacyStoragePermission(context: Context): Boolean =
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ||
+        ContextCompat.checkSelfPermission(context, Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED

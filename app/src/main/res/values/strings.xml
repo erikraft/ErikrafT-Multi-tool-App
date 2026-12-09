@@ -2113,4 +2113,8 @@
 
     <string name="link_manual_hint">Android could not open the HFP link automatically. Connect %1$s in Bluetooth settings.</string>
     <string name="link_open_settings">Open Bluetooth settings</string>
+
+    <string name="archive_grant_legacy_storage">Grant storage permission</string>
+    <string name="archive_legacy_storage_status">Storage access</string>
+    <string name="archive_badge_uncertain">Unverified deletion notice</string>
 </resources>

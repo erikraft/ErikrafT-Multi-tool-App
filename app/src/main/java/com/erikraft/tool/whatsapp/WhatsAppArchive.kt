@@ -157,11 +157,11 @@ object WhatsAppArchive {
     fun markRemoved(context: Context, packageName: String, sender: String, notificationKey: String?) {
         init(context)
         val current = _messages.value
-        val target = when {
-            notificationKey != null -> current.firstOrNull { it.packageName == packageName && it.notificationKey == notificationKey }
-            else -> null
-        } ?: current.firstOrNull { it.packageName == packageName && it.sender == sender }
-            ?: return
+        val target = if (notificationKey != null) {
+            current.firstOrNull { it.packageName == packageName && it.notificationKey == notificationKey }
+        } else {
+            current.firstOrNull { it.packageName == packageName && it.sender == sender }
+        } ?: return
         _messages.value = current.map { if (it.id == target.id) it.copy(removed = true) else it }
         persist(context)
     }
@@ -300,6 +300,8 @@ class WhatsAppNotificationListener : android.service.notification.NotificationLi
  */
 class WhatsAppMediaWatcherService : Service() {
     private val observers = ConcurrentHashMap<String, FileObserver>()
+    private val watchLock = Any()
+    private var acceptingWatches = false
     private val reconcileHandler = Handler(Looper.getMainLooper())
     private val reconcile = object : Runnable {
         override fun run() {
@@ -324,6 +326,7 @@ class WhatsAppMediaWatcherService : Service() {
     override fun onCreate() {
         super.onCreate()
         _running.value = true
+        synchronized(watchLock) { acceptingWatches = true }
         startForegroundWithNotification()
         startObservers()
         reconcileHandler.postDelayed(reconcile, RECONCILE_MS)
@@ -338,8 +341,11 @@ class WhatsAppMediaWatcherService : Service() {
 
     override fun onDestroy() {
         reconcileHandler.removeCallbacks(reconcile)
-        observers.values.forEach { runCatching { it.stopWatching() } }
-        observers.clear()
+        synchronized(watchLock) {
+            acceptingWatches = false
+            observers.values.forEach { runCatching { it.stopWatching() } }
+            observers.clear()
+        }
         _running.value = false
         super.onDestroy()
     }
@@ -384,35 +390,58 @@ class WhatsAppMediaWatcherService : Service() {
             val mediaRoot = File(waDir, "Media")
             if (!mediaRoot.isDirectory) return@forEach
             watchDirectory(mediaRoot)
-            mediaMarkers.forEach { marker ->
-                val dir = File(mediaRoot, marker)
-                if (!dir.isDirectory) return@forEach
-                watchDirectory(dir)
+            // Register every existing top-level category before any child directory, so
+            // descendants cannot consume watch slots the categories need.
+            val categories = mediaMarkers.map { File(mediaRoot, it) }.filter { it.isDirectory }
+            categories.forEach { watchDirectory(it) }
+            categories.forEach { dir ->
                 dir.listFiles { file -> file.isDirectory }?.forEach { watchDirectory(it) }
             }
         }
     }
 
     private fun watchDirectory(dir: File) {
-        if (observers.size >= MAX_WATCHERS) return
         val path = dir.absolutePath
-        if (observers.containsKey(path)) return
-        val observer = object : FileObserver(path, CLOSE_WRITE or MOVED_TO or CREATE) {
-            override fun onEvent(event: Int, name: String?) {
-                if (name.isNullOrBlank()) return
-                val child = File(dir, name)
-                if (event and CREATE != 0 && child.isDirectory) {
-                    watchDirectory(child)
-                    return
-                }
-                if (event and (CLOSE_WRITE or MOVED_TO) != 0 && child.isFile) {
-                    maybeArchive(child)
+        synchronized(watchLock) {
+            if (!acceptingWatches) return
+            val existing = observers[path]
+            if (existing != null) {
+                if (dir.isDirectory) return
+                runCatching { existing.stopWatching() }
+                observers.remove(path)
+            }
+            if (!dir.isDirectory) return
+            if (observers.size >= MAX_WATCHERS) return
+            val observer = object : FileObserver(
+                path,
+                CLOSE_WRITE or MOVED_TO or CREATE or DELETE or MOVED_FROM,
+            ) {
+                override fun onEvent(event: Int, name: String?) {
+                    if (name.isNullOrBlank()) return
+                    val child = File(dir, name)
+                    if (event and (CREATE or MOVED_TO) != 0 && child.isDirectory) {
+                        watchDirectory(child)
+                        return
+                    }
+                    if (event and (CLOSE_WRITE or MOVED_TO) != 0 && child.isFile) {
+                        maybeArchive(child)
+                        return
+                    }
+                    if (event and (DELETE or MOVED_FROM) != 0) {
+                        retireWatch(child.absolutePath)
+                    }
                 }
             }
+            runCatching {
+                observer.startWatching()
+                observers[path] = observer
+            }
         }
-        runCatching {
-            observer.startWatching()
-            observers[path] = observer
+    }
+
+    private fun retireWatch(path: String) {
+        synchronized(watchLock) {
+            observers.remove(path)?.let { runCatching { it.stopWatching() } }
         }
     }
 
@@ -433,13 +462,26 @@ class WhatsAppMediaWatcherService : Service() {
         val pkg = whatsAppPackages().firstOrNull { source.absolutePath.contains("/$it/") } ?: "com.whatsapp"
         val folder = File(applicationContext.filesDir, "wa_media/$marker")
         if (!folder.exists() && !folder.mkdirs()) return
-        val target = File(folder, "${System.currentTimeMillis()}_${source.name}")
+        // uniqueDestination never returns an existing path, so a failed copy only ever
+        // deletes a file this capture created.
+        val target = uniqueDestination(folder, source.name)
         runCatching {
             source.copyTo(target, overwrite = false)
             WhatsAppArchive.recordMedia(applicationContext, pkg, target)
         }.onFailure {
             target.delete()
         }
+    }
+
+    private fun uniqueDestination(folder: File, name: String): File {
+        val stamp = System.currentTimeMillis()
+        var candidate = File(folder, "${stamp}_$name")
+        var suffix = 1
+        while (candidate.exists()) {
+            candidate = File(folder, "${stamp}_${suffix}_$name")
+            suffix++
+        }
+        return candidate
     }
 
     companion object {

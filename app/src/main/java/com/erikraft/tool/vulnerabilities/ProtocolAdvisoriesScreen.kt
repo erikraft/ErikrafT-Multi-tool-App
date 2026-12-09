@@ -1,11 +1,14 @@
 package com.erikraft.tool.vulnerabilities
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
 import android.content.Context
+import android.content.pm.PackageManager
 import android.net.wifi.WifiManager
 import android.os.Build
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
@@ -120,16 +123,27 @@ private fun describeBluetooth(context: Context): String = runCatching {
     val manager = context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
     val adapter = manager.adapter ?: return "no adapter"
     val state = if (adapter.isEnabled) "enabled" else "disabled"
-    "$state · ${bondedDeviceCount(adapter)} bonded"
+    val bonded = bondedDeviceCount(context, adapter)
+    if (bonded == null) "$state · bonded: unavailable" else "$state · $bonded bonded"
 }.getOrDefault("unavailable")
 
+/**
+ * Bonded-device count, or null when BLUETOOTH_CONNECT is not granted on API 31+ or the
+ * query throws. 0 is reserved for a successful query that finds no bonded devices.
+ */
 @SuppressLint("MissingPermission")
-private fun bondedDeviceCount(adapter: BluetoothAdapter): Int =
-    try {
+private fun bondedDeviceCount(context: Context, adapter: BluetoothAdapter): Int? {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+        ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
+    ) {
+        return null
+    }
+    return try {
         adapter.bondedDevices?.size ?: 0
     } catch (error: SecurityException) {
-        0
+        null
     }
+}
 
 @Composable
 fun ProtocolAdvisoriesScreen(navController: NavController) {

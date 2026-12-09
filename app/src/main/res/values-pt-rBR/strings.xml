@@ -665,4 +665,8 @@
 
     <string name="link_manual_hint">O Android não conseguiu abrir o link HFP automaticamente. Conecte %1$s nas configurações de Bluetooth.</string>
     <string name="link_open_settings">Abrir configurações de Bluetooth</string>
+
+    <string name="archive_grant_legacy_storage">Conceder permissão de armazenamento</string>
+    <string name="archive_legacy_storage_status">Acesso ao armazenamento</string>
+    <string name="archive_badge_uncertain">Aviso de exclusão não verificado</string>
 </resources>
