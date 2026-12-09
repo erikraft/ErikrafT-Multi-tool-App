@@ -4,12 +4,12 @@ import com.erikraft.tool.DolphyButton
 import com.erikraft.tool.DolphyIconButton
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.graphics.BitmapFactory
 import android.graphics.Color as AndroidColor
 import android.util.Base64
 import android.view.ViewGroup
 import android.webkit.WebView
-import android.webkit.WebViewClient
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
@@ -55,6 +55,7 @@ import com.erikraft.tool.WavyCircularProgressIndicator
 import com.erikraft.tool.getSegmentedShape
 import com.erikraft.tool.plugin.PluginIcons
 import com.erikraft.tool.plugin.model.UiNode
+import com.erikraft.tool.plugin.store.PluginStoreRepository
 import com.erikraft.tool.plugin.store.rememberTranslated
 
 @Composable
@@ -976,34 +977,53 @@ private fun sanitizeAsset(path: String): String {
         .joinToString("/")
 }
 
+private class PluginDocumentWebView(context: Context) : WebView(context) {
+    private var lastLoadedHtml: String? = null
+    private var lastLoadedUrl: String? = null
+
+    fun loadDocument(html: String, url: String) {
+        if (lastLoadedHtml == html && lastLoadedUrl == url) return
+        lastLoadedHtml = html
+        lastLoadedUrl = url
+
+        when {
+            html.isNotBlank() -> loadDataWithBaseURL(null, html, "text/html", "utf-8", null)
+            url.isNotBlank() -> loadUrl(url)
+        }
+    }
+}
+
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 private fun PluginWebView(node: UiNode.WebView) {
+    val context = LocalContext.current
+    // initialize() synchronously restores the persisted preference before the WebView starts.
+    PluginStoreRepository.initialize(context)
+    val translationEnabled by PluginStoreRepository.translateEnabled.collectAsState()
     val mod = if (node.fillMaxSize) Modifier.fillMaxSize() else Modifier.fillMaxWidth().height(node.height.dp)
+    val translationScope = rememberCoroutineScope()
     AndroidView(
         modifier = mod.clip(RoundedCornerShape(12.dp)),
         factory = { ctx ->
-            WebView(ctx).apply {
+            PluginDocumentWebView(ctx).apply {
                 layoutParams = ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT,
                 )
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
-                webViewClient = WebViewClient()
-                if (node.html.isNotBlank()) {
-                    loadDataWithBaseURL(null, node.html, "text/html", "utf-8", null)
-                } else if (node.url.isNotBlank()) {
-                    loadUrl(node.url)
-                }
+                webViewClient = PluginWebViewTranslationClient(ctx, translationScope, translationEnabled)
+                loadDocument(node.html, node.url)
             }
         },
         update = { web ->
-            if (node.html.isNotBlank()) {
-                web.loadDataWithBaseURL(null, node.html, "text/html", "utf-8", null)
-            } else if (node.url.isNotBlank() && web.url != node.url) {
-                web.loadUrl(node.url)
-            }
+            (web.webViewClient as? PluginWebViewTranslationClient)?.setTranslationEnabled(translationEnabled)
+            web.loadDocument(node.html, node.url)
+        },
+        onRelease = { web ->
+            (web.webViewClient as? PluginWebViewTranslationClient)?.close()
+            web.stopLoading()
+            web.destroy()
         },
     )
 }

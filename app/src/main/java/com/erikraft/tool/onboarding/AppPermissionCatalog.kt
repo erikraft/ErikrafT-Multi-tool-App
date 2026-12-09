@@ -11,6 +11,15 @@ internal enum class PermissionAccess {
 
     /** Special access opened through a dedicated Settings screen. */
     SPECIAL,
+
+    /** Normal/install-time permissions granted by Android without a runtime prompt. */
+    AUTOMATIC,
+
+    /** Permissions enforced by Android when binding protected services. */
+    SYSTEM,
+
+    /** Permission controlled by the separate Shizuku service. */
+    SHIZUKU,
 }
 
 /**
@@ -164,10 +173,80 @@ internal object AppPermissionCatalog {
             optional = true,
         ),
         PermissionGroup(
+            id = "legacy_bluetooth",
+            titleRes = R.string.perm_onboarding_legacy_bluetooth_title,
+            rationaleRes = R.string.perm_onboarding_legacy_bluetooth_why,
+            access = PermissionAccess.AUTOMATIC,
+            permissions = listOf(Manifest.permission.BLUETOOTH, Manifest.permission.BLUETOOTH_ADMIN),
+            maxSdk = 30,
+            optional = true,
+        ),
+        PermissionGroup(
+            id = "automatic",
+            titleRes = R.string.perm_onboarding_auto_title,
+            rationaleRes = R.string.perm_onboarding_auto_body,
+            access = PermissionAccess.AUTOMATIC,
+            permissions = listOf(
+                Manifest.permission.ACCESS_WIFI_STATE, Manifest.permission.CHANGE_WIFI_STATE,
+                Manifest.permission.CHANGE_WIFI_MULTICAST_STATE, Manifest.permission.ACCESS_NETWORK_STATE,
+                Manifest.permission.INTERNET, Manifest.permission.WAKE_LOCK, Manifest.permission.VIBRATE,
+                Manifest.permission.MODIFY_AUDIO_SETTINGS, Manifest.permission.NFC,
+                Manifest.permission.FOREGROUND_SERVICE, Manifest.permission.FOREGROUND_SERVICE_DATA_SYNC,
+                Manifest.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE, Manifest.permission.TRANSMIT_IR,
+                Manifest.permission.RECEIVE_BOOT_COMPLETED,
+            ),
+            optional = true,
+        ),
+        PermissionGroup(
+            id = "all_files",
+            titleRes = R.string.perm_onboarding_all_files_title,
+            rationaleRes = R.string.perm_onboarding_all_files_why,
+            access = PermissionAccess.SPECIAL,
+            permissions = listOf(Manifest.permission.MANAGE_EXTERNAL_STORAGE),
+            settingsAction = android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+            minSdk = 30,
+            optional = true,
+        ),
+        PermissionGroup(
+            id = "notification_access",
+            titleRes = R.string.perm_onboarding_notification_access_title,
+            rationaleRes = R.string.perm_onboarding_notification_access_why,
+            access = PermissionAccess.SPECIAL,
+            permissions = listOf(Manifest.permission.BIND_NOTIFICATION_LISTENER_SERVICE),
+            settingsAction = android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS,
+            optional = true,
+        ),
+        PermissionGroup(
+            id = "accessibility_service",
+            titleRes = R.string.perm_onboarding_accessibility_title,
+            rationaleRes = R.string.perm_onboarding_accessibility_why,
+            access = PermissionAccess.SPECIAL,
+            permissions = listOf(Manifest.permission.BIND_ACCESSIBILITY_SERVICE),
+            settingsAction = android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS,
+            optional = true,
+        ),
+        PermissionGroup(
+            id = "shizuku",
+            titleRes = R.string.perm_onboarding_shizuku_title,
+            rationaleRes = R.string.perm_onboarding_shizuku_why,
+            access = PermissionAccess.SHIZUKU,
+            permissions = listOf("rikka.shizuku.permission.API_V23", "moe.shizuku.privileged.api.permission.BIND_SHIZUKU_SERVICE"),
+            optional = true,
+        ),
+        PermissionGroup(
+            id = "system_services",
+            titleRes = R.string.perm_onboarding_system_services_title,
+            rationaleRes = R.string.perm_onboarding_system_services_why,
+            access = PermissionAccess.SYSTEM,
+            permissions = listOf(Manifest.permission.BIND_NFC_SERVICE, Manifest.permission.BIND_QUICK_SETTINGS_TILE),
+            optional = true,
+        ),
+        PermissionGroup(
             id = "write_settings",
             titleRes = R.string.perm_onboarding_system_title,
             rationaleRes = R.string.perm_onboarding_system_why,
             access = PermissionAccess.SPECIAL,
+            permissions = listOf(Manifest.permission.WRITE_SETTINGS),
             settingsAction = android.provider.Settings.ACTION_MANAGE_WRITE_SETTINGS,
             optional = true,
         ),
@@ -176,6 +255,7 @@ internal object AppPermissionCatalog {
             titleRes = R.string.perm_onboarding_alarms_title,
             rationaleRes = R.string.perm_onboarding_alarms_why,
             access = PermissionAccess.SPECIAL,
+            permissions = listOf(Manifest.permission.SCHEDULE_EXACT_ALARM),
             settingsAction = android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
             minSdk = API_S,
             optional = true,
