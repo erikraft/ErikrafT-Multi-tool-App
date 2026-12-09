@@ -2098,10 +2098,13 @@
 
     <!-- OSINT console -->
     <string name="osint_title">OSINT Console</string>
-    <string name="osint_hosted_note">Hosted builds · WebGL layers stay intact</string>
+    <string name="osint_hosted_note">Hosted pages load directly from their official sites.</string>
     <string name="osint_open_external">Open externally</string>
     <string name="osint_source_osiris">OSIRIS</string>
     <string name="osint_source_gods_eye">God\'s Eye View</string>
+    <string name="osint_source_dork_search">Dork Search</string>
+    <string name="osint_source_google_dorks">Google Dorks</string>
+    <string name="osint_source_jailbreaks">Jailbreaks</string>
 
     <string name="catalog_textlab_desc">Generate ZWJ chains, combining marks, bidi overrides and NUL separators to stress a message renderer locally.</string>
     <string name="catalog_archive_desc">Archive WhatsApp notification text and copy new media before a delete removes it.</string>

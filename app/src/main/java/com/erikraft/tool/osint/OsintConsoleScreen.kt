@@ -8,17 +8,17 @@ import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -43,12 +43,16 @@ private data class OsintSource(val labelRes: Int, val url: String)
 private val sources = listOf(
     OsintSource(R.string.osint_source_osiris, "https://osirisai.live/"),
     OsintSource(R.string.osint_source_gods_eye, "https://godseyeview.ai/"),
+    OsintSource(R.string.osint_source_dork_search, "https://google-dorks.com/dork-search/"),
+    OsintSource(R.string.osint_source_google_dorks, "https://google-dorks.com/"),
+    OsintSource(R.string.osint_source_jailbreaks, "https://github.com/togg53192-cmd/jailbreaks"),
 )
 
 /**
- * Native shell around the two browser-first OSINT consoles. Both are WebGL
- * applications with their own servers; embedding the hosted build is the only
- * Android-native integration that keeps their live layers intact.
+ * Native shell around browser-first research sources. The OSINT consoles are
+ * WebGL applications with their own servers; the dork indexes and jailbreak
+ * list are ordinary hosted pages. Embedding the hosted build keeps their live
+ * layers and links intact, and the external-browser action is always available.
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -83,20 +87,21 @@ fun OsintConsoleScreen(navController: NavController) {
                 .fillMaxSize()
                 .padding(top = headerPadding + 8.dp),
         ) {
-            SingleChoiceSegmentedButtonRow(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 sources.forEachIndexed { index, source ->
-                    SegmentedButton(
+                    FilterChip(
                         selected = selected == index,
                         onClick = {
                             selected = index
                             failure = null
                             webView?.loadUrl(source.url)
                         },
-                        shape = SegmentedButtonDefaults.itemShape(index, sources.size),
                         label = { Text(stringResource(source.labelRes)) },
                     )
                 }

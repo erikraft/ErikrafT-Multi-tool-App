@@ -89,8 +89,8 @@ fun functionDestinationSections(): List<Pair<String, List<FunctionDestination>>>
             .getSharedPreferences("DolphyPrefs", android.content.Context.MODE_PRIVATE)
             .getInt("app_style_mode", APP_STYLE_MODE_COMPACT) == APP_STYLE_MODE_COMPACT
         val bleSpamCards = if (compactStyle) listOf(
-            FunctionDestination(Icons.Default.Bolt, stringResource(R.string.catalog_ble_spam_title), stringResource(R.string.catalog_ble_desc), "ble_spam_screen", OtherSections.BLUETOOTH),
-            FunctionDestination(Icons.Default.Link, "Bond Spam", stringResource(R.string.catalog_bond_desc), "bond_spam_screen", OtherSections.BLUETOOTH),
+            FunctionDestination(Icons.Default.BluetoothSearching, stringResource(R.string.catalog_ble_spam_title), stringResource(R.string.catalog_ble_desc), "ble_spam_screen", OtherSections.BLUETOOTH),
+            FunctionDestination(Icons.Default.BluetoothConnected, "Bond Spam", stringResource(R.string.catalog_bond_desc), "bond_spam_screen", OtherSections.BLUETOOTH),
         ) else emptyList()
         sections += OtherSections.BLUETOOTH to (bleSpamCards + listOf(
             FunctionDestination(Icons.Default.BluetoothAudio, audioScanTitle, audioScanDesc, "other/audio_scanner", OtherSections.BLUETOOTH),

@@ -2034,9 +2034,12 @@
     <string name="advisories_exposed">EXPOSTO</string>
     <string name="advisories_unknown">DESCONHECIDO</string>
     <string name="osint_title">Console OSINT</string>
-    <string name="osint_hosted_note">Versões hospedadas · as camadas WebGL permanecem intactas</string>
+    <string name="osint_hosted_note">As páginas são carregadas diretamente dos sites oficiais.</string>
     <string name="osint_open_external">Abrir externamente</string>
     <string name="osint_source_osiris">OSIRIS</string>
+    <string name="osint_source_dork_search">Busca Dork</string>
+    <string name="osint_source_google_dorks">Google Dorks</string>
+    <string name="osint_source_jailbreaks">Jailbreaks</string>
     <string name="osint_source_gods_eye">Visão do Olho de Deus</string>
     <string name="catalog_textlab_desc">Gere sequências ZWJ, marcas combinantes, substituições bidirecionais e separadores NUL para testar localmente um renderizador de mensagens.</string>
     <string name="catalog_archive_desc">Arquive o texto das notificações do WhatsApp e copie novas mídias antes que sejam removidas.</string>
