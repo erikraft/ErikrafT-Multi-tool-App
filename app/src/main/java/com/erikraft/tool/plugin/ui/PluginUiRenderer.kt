@@ -9,7 +9,6 @@ import android.graphics.Color as AndroidColor
 import android.util.Base64
 import android.view.ViewGroup
 import android.webkit.WebView
-import android.webkit.WebViewClient
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
@@ -980,6 +979,7 @@ private fun sanitizeAsset(path: String): String {
 @Composable
 private fun PluginWebView(node: UiNode.WebView) {
     val mod = if (node.fillMaxSize) Modifier.fillMaxSize() else Modifier.fillMaxWidth().height(node.height.dp)
+    val translationScope = rememberCoroutineScope()
     AndroidView(
         modifier = mod.clip(RoundedCornerShape(12.dp)),
         factory = { ctx ->
@@ -990,7 +990,7 @@ private fun PluginWebView(node: UiNode.WebView) {
                 )
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
-                webViewClient = WebViewClient()
+                webViewClient = PluginWebViewTranslationClient(ctx, translationScope)
                 if (node.html.isNotBlank()) {
                     loadDataWithBaseURL(null, node.html, "text/html", "utf-8", null)
                 } else if (node.url.isNotBlank()) {
@@ -1004,6 +1004,11 @@ private fun PluginWebView(node: UiNode.WebView) {
             } else if (node.url.isNotBlank() && web.url != node.url) {
                 web.loadUrl(node.url)
             }
+        },
+        onRelease = { web ->
+            (web.webViewClient as? PluginWebViewTranslationClient)?.close()
+            web.stopLoading()
+            web.destroy()
         },
     )
 }
