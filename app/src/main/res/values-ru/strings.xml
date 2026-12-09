@@ -1527,4 +1527,17 @@
     <string name="archive_grant_legacy_storage">Предоставить доступ к хранилищу</string>
     <string name="archive_legacy_storage_status">Доступ к хранилищу</string>
     <string name="archive_badge_uncertain">Неподтверждённое уведомление об удалении</string>
+    <string name="emoji_encoder_title">Кодировщик и декодировщик эмодзи</string>
+    <string name="emoji_encoder_desc">Скрывайте и извлекайте текст внутри эмодзи с помощью вариационных селекторов Unicode.</string>
+    <string name="emoji_encoder_intro">Кодируйте текст в эмодзи или букву с помощью невидимых вариационных селекторов Unicode, а затем вставьте закодированное сообщение, чтобы декодировать его. Преобразование выполняется на устройстве.</string>
+    <string name="emoji_encoder_mode_encode">Кодировать</string>
+    <string name="emoji_encoder_mode_decode">Декодировать</string>
+    <string name="emoji_encoder_input_encode_hint">Текст для кодирования</string>
+    <string name="emoji_encoder_input_decode_hint">Вставьте сообщение с эмодзи для декодирования</string>
+    <string name="emoji_encoder_pick_emoji">Выберите эмодзи</string>
+    <string name="emoji_encoder_pick_letter">Или выберите букву</string>
+    <string name="emoji_encoder_output">Результат</string>
+    <string name="emoji_encoder_copy">Скопировать результат</string>
+    <string name="emoji_encoder_clear">Очистить ввод</string>
+    <string name="emoji_encoder_copied">Скопировано в буфер обмена</string>
 </resources>
