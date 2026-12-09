@@ -801,6 +801,7 @@ fun MainScaffold(
             composable("other/zipbomb") { ZipBombScreen(screenNavController) }
             composable("zipbomb") { ZipBombScreen(screenNavController) }
             composable("other/text_lab") { com.erikraft.tool.textlab.TextLabScreen(screenNavController) }
+            composable("other/emoji_encoder") { EmojiEncoderScreen(screenNavController) }
             composable("other/message_archive") { com.erikraft.tool.whatsapp.WhatsAppArchiveScreen(screenNavController) }
             composable("other/bluetooth_link_switcher") { com.erikraft.tool.bluetooth.link.BluetoothLinkSwitcherScreen(screenNavController) }
             composable("other/protocol_advisories") { com.erikraft.tool.vulnerabilities.ProtocolAdvisoriesScreen(screenNavController) }
