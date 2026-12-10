@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.navigation.NavController
 import com.erikraft.tool.BlurHeaderBox
+import com.erikraft.tool.R
 
 private data class OnionTarget(val label: String, val url: String)
 

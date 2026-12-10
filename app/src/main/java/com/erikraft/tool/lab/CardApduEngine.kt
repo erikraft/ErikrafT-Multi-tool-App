@@ -267,12 +267,20 @@ object CardApduEngine {
 
     private fun parse(hex: String): Apdu? {
         val h = hex.filter { it.isDigit() || it.isLetter() }.uppercase(Locale.US)
-        if (h.length < 5) return null
+        if (h.length < 8) return null
         val cla = h.substring(0, 2).toIntOrNull(16) ?: return null
         val ins = h.substring(2, 4).toIntOrNull(16) ?: return null
         val p1 = h.substring(4, 6).toIntOrNull(16) ?: return null
         val p2 = h.substring(6, 8).toIntOrNull(16) ?: return null
-        val data = if (h.length > 8) h.substring(8) else ""
+        // Case 3/4 APDUs put an Lc byte right after P2; case 1/2 APDUs are 8 chars, or 10
+        // with a trailing Le. Reading from index 8 blindly folds Lc and Le into the data.
+        val data = if (h.length >= 10) {
+            val lc = h.substring(8, 10).toIntOrNull(16) ?: 0
+            val end = 10 + lc * 2
+            if (lc > 0 && end <= h.length) h.substring(10, end) else ""
+        } else {
+            ""
+        }
         return Apdu(cla, ins, p1, p2, data)
     }
 }
