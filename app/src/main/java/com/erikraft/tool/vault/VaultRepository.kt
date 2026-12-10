@@ -6,6 +6,9 @@ import android.provider.OpenableColumns
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 /**
  * File-backed capture vault. Each category lives in its own directory under
@@ -32,27 +35,31 @@ class VaultRepository(private val context: Context) {
 
     /**
      * Writes a capture atomically: the replacement goes to a temporary file, is closed, and only
-     * then replaces the previous capture. A failed write leaves the old file intact.
+     * then replaces the previous capture with a single rename. A failed write or move leaves the
+     * old capture intact.
      */
     fun save(category: CaptureCategory, fileName: String, text: String): FlipperCapture {
         val safeName = FlipperFormat.sanitizeFileName(fileName, category.extension)
         val directory = categoryDir(category)
         val target = File(directory, safeName)
         val temporary = File(directory, ".$safeName.tmp")
-        val backup = File(directory, ".$safeName.bak")
         try {
+            // writeText closes the stream before returning, so the rename below only sees a
+            // complete file.
             temporary.writeText(text)
-            if (target.exists()) {
-                if (!target.renameTo(backup)) {
-                    error("Could not move the previous capture out of the way.")
-                }
-                if (!temporary.renameTo(target)) {
-                    backup.renameTo(target)
-                    error("Could not commit the new capture; the previous file was restored.")
-                }
-                backup.delete()
-            } else if (!temporary.renameTo(target)) {
-                temporary.copyTo(target, overwrite = false)
+            try {
+                Files.move(
+                    temporary.toPath(),
+                    target.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING,
+                    StandardCopyOption.ATOMIC_MOVE,
+                )
+            } catch (error: AtomicMoveNotSupportedException) {
+                Files.move(
+                    temporary.toPath(),
+                    target.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING,
+                )
             }
         } finally {
             temporary.delete()

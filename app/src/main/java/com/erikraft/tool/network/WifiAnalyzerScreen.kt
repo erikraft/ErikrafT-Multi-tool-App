@@ -1,6 +1,7 @@
 package com.erikraft.tool.network
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -70,6 +71,11 @@ fun WifiAnalyzerScreen(navController: NavController) {
     }
 
     fun startScan() {
+        // A COARSE-only grant is not enough for scan results; require FINE explicitly.
+        if (!granted) {
+            requestLocationPermission()
+            return
+        }
         val started = wifiManager?.startScanCompat() == true
         scanning = started
         scanError = if (started) null else "The system did not start a Wi-Fi scan. Try again."
@@ -79,7 +85,8 @@ fun WifiAnalyzerScreen(navController: NavController) {
         object : BroadcastReceiver() {
             override fun onReceive(receiverContext: Context?, intent: Intent?) {
                 if (intent?.action != WifiManager.SCAN_RESULTS_AVAILABLE_ACTION) return
-                results = wifiManager?.readScanResults().orEmpty().sortedByDescending { it.level }
+                results = wifiManager?.readScanResults(context).orEmpty()
+                    .sortedByDescending { it.level }
                 scanning = false
             }
         }
@@ -174,9 +181,19 @@ fun WifiAnalyzerScreen(navController: NavController) {
     }
 }
 
+@SuppressLint("MissingPermission")
 @Suppress("DEPRECATION")
-private fun WifiManager.readScanResults(): List<ScanResult> = scanResults.orEmpty()
+private fun WifiManager.readScanResults(context: Context): List<ScanResult> {
+    // Runtime gate kept next to the suppressed platform call: scan results require FINE.
+    val granted = ContextCompat.checkSelfPermission(
+        context,
+        Manifest.permission.ACCESS_FINE_LOCATION,
+    ) == PackageManager.PERMISSION_GRANTED
+    if (!granted) return emptyList()
+    return scanResults.orEmpty()
+}
 
+@SuppressLint("MissingPermission")
 @Suppress("DEPRECATION")
 private fun WifiManager.startScanCompat(): Boolean = startScan()
 

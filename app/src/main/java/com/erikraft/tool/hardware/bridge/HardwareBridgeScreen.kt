@@ -272,6 +272,7 @@ fun HardwareBridgeScreen(navController: NavController) {
                         Button(
                             onClick = {
                                 frameDecoder.reset()
+                                textDecoder.reset()
                                 session.close()
                                 connected = false
                                 appendLog("Disconnected")
