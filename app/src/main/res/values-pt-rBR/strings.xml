@@ -2075,4 +2075,31 @@
     <string name="pdf_tools_inject_no_source">Escolha um PDF de origem primeiro.</string>
     <string name="pdf_tools_inject">Injetar e salvar</string>
     <string name="pdf_tools_inject_done">PDF com script injetado salvo.</string>
+<!-- Cofre de capturas -->
+    <string name="vault_title">Cofre de Capturas</string>
+    <string name="vault_desc">Capturas no formato Flipper: .ir, .sub, .nfc, .rfid, .ibtn e scripts Bad USB. Importe de arquivo, URL HTTP(S) ou da biblioteca Flipper-IRDB embutida.</string>
+    <string name="vault_catalog_desc">Guarde, inspecione, importe e exporte capturas no formato Flipper (.ir/.sub/.nfc/.rfid/.ibtn/.txt).</string>
+    <string name="vault_import_file">Importar arquivo</string>
+    <string name="vault_import_library">Importar IRDB</string>
+    <string name="vault_import_url">Importar de URL</string>
+    <string name="vault_url_hint">https://…/controle.ir</string>
+    <string name="vault_empty">Nenhuma captura nesta categoria ainda.</string>
+    <string name="vault_count">Capturas: %1$d</string>
+    <string name="vault_copy">Copiar</string>
+    <string name="vault_delete">Excluir</string>
+    <string name="vault_imported">Importado: %1$s</string>
+    <string name="vault_imported_library">%1$d arquivos .ir importados do Flipper-IRDB</string>
+    <!-- Laboratório de Sinais -->
+    <string name="signal_lab_title">Laboratório de Sinais</string>
+    <string name="signal_lab_desc">Sensores do celular ao vivo: EMF/magnetômetro, bússola, luz, proximidade e teste do emissor IR.</string>
+    <string name="signal_emf">Campo magnético (EMF)</string>
+    <string name="signal_emf_hint">Usa o magnetômetro do celular. Valores altos perto de eletrônicos e ímãs são normais.</string>
+    <string name="signal_compass">Bússola</string>
+    <string name="signal_light">Luz</string>
+    <string name="signal_proximity">Proximidade</string>
+    <string name="signal_ir_title">Emissor infravermelho</string>
+    <string name="signal_ir_test">Testar emissor IR</string>
+    <string name="signal_ir_sent">Rajada IR enviada.</string>
+    <string name="signal_ir_unsupported">Este aparelho não tem emissor IR.</string>
+    <string name="signal_waiting">Aguardando dados do sensor…</string>
 </resources>

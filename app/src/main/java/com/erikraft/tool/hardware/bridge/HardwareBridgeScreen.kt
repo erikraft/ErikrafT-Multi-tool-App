@@ -62,6 +62,7 @@ fun HardwareBridgeScreen(navController: NavController) {
     var target by remember { mutableStateOf(HardwareBridgeTarget.ARDUINO) }
     var command by remember { mutableStateOf("GET_STATUS") }
     var status by remember { mutableStateOf<String?>(null) }
+    var frameSequence by remember { mutableStateOf(0) }
 
     fun appendLog(line: String) {
         if (logs.size >= 80) logs.removeAt(0)
@@ -71,6 +72,14 @@ fun HardwareBridgeScreen(navController: NavController) {
     val session = remember(context) {
         UsbSerialSession(context, object : UsbSerialSessionListener {
             override fun onBytesReceived(bytes: ByteArray) {
+                val frame = HardwareBridgeFrames.decode(bytes)
+                if (frame != null) {
+                    val payload = frame.payload.joinToString(" ") { "%02X".format(it.toInt() and 0xFF) }
+                    mainHandler.post {
+                        appendLog("EPH1 RX ${frame.command.name} seq=${frame.sequence} payload=[$payload]")
+                    }
+                    return
+                }
                 val received = bytes.toString(Charsets.UTF_8).replace("\u0000", "").trim()
                 if (received.isNotEmpty()) mainHandler.post { appendLog("RX: $received") }
             }
@@ -159,6 +168,21 @@ fun HardwareBridgeScreen(navController: NavController) {
             .onFailure { status = it.localizedMessage ?: it.javaClass.simpleName }
     }
 
+    fun sendFrame(frameCommand: HardwareBridgeFrames.Command) {
+        if (!session.isConnected()) {
+            status = context.getString(R.string.hardware_bridge_not_connected)
+            return
+        }
+        runCatching {
+            val sequence = frameSequence and 0xFF
+            val frame = HardwareBridgeFrames.encode(sequence, frameCommand)
+            frameSequence = (frameSequence + 1) and 0xFF
+            session.write(frame)
+            appendLog("EPH1 TX ${frameCommand.name} seq=$sequence")
+        }.onSuccess { status = null }
+            .onFailure { status = it.localizedMessage ?: it.javaClass.simpleName }
+    }
+
     BlurHeaderBox(
         title = stringResource(R.string.hardware_bridge_title),
         onBack = { navController.popBackStack() },
@@ -231,6 +255,40 @@ fun HardwareBridgeScreen(navController: NavController) {
                     }
                     status?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                     Text(stringResource(R.string.hardware_bridge_safety), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            MaterialCard(modifier = Modifier.fillMaxWidth(), accentColor = MaterialTheme.colorScheme.primary) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("EPH1 bridge (ESP32/RPi)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(
+                        "Framed commands for the companion board that provides Sub-GHz (CC1101), 1-Wire/iButton and SDR. Requires matching firmware on the device.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = { sendFrame(HardwareBridgeFrames.Command.PING) },
+                            enabled = connected,
+                            modifier = Modifier.weight(1f),
+                        ) { Text("Ping") }
+                        Button(
+                            onClick = { sendFrame(HardwareBridgeFrames.Command.DEVICE_INFO) },
+                            enabled = connected,
+                            modifier = Modifier.weight(1f),
+                        ) { Text("Device info") }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = { sendFrame(HardwareBridgeFrames.Command.CC1101_RX_START) },
+                            enabled = connected,
+                            modifier = Modifier.weight(1f),
+                        ) { Text("CC1101 RX") }
+                        Button(
+                            onClick = { sendFrame(HardwareBridgeFrames.Command.ONEWIRE_READ) },
+                            enabled = connected,
+                            modifier = Modifier.weight(1f),
+                        ) { Text("1-Wire read") }
+                    }
                 }
             }
             MaterialCard(modifier = Modifier.fillMaxWidth(), accentColor = MaterialTheme.colorScheme.primary) {

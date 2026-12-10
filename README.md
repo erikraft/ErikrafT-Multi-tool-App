@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/Open_Graph_Image.jpg" alt="ErikrafT Multi-tool" width="100%">
+</p>
+
 # ErikrafT Multi-tool
 
 **An Android-first toolbox for electronics, wireless protocols, hardware diagnostics, and connected-device research.**
@@ -33,6 +37,16 @@ The following describes the inherited baseline in this repository. Availability 
 | Media | Cast supported local video through compatible Google Cast, DLNA, or browser receivers. |
 | Plugins | Import `.dolphyplugin` or `.erikraftplugin` Python packages and extend the app through the inherited plugin API. |
 | USB implants | Manage an O.MG cable over its local WebSocket API (detect, read payload slots, erase sensitive data, self-destruct) and drive HID/BadUSB payloads. See [docs/HID_DEVICE_COMPATIBILITY.md](docs/HID_DEVICE_COMPATIBILITY.md). |
+
+### Flipper interoperability (Capture Vault, Signal Lab, EPH1)
+
+The fork adds the first pieces of a Flipper-style capture workflow:
+
+- **Capture Vault** — stores Flipper-format captures (`.ir`, `.sub`, `.nfc`, `.rfid`, `.ibtn`, Bad USB `.txt`) in app-private storage, with import from a picked file, an HTTP(S) URL, or the bundled Flipper-IRDB library.
+- **Signal Lab** — live magnetometer/EMF, compass, light and proximity readouts plus an IR-emitter test.
+- **EPH1 hardware bridge** — a framed, CRC-checked protocol for a companion ESP32/RPi that provides Sub-GHz (CC1101), 1-Wire/iButton and SDR. The app-side codec and the USB-Serial transport are in place; the board needs matching firmware.
+
+See [docs/FLIPPER_INTEROP.md](docs/FLIPPER_INTEROP.md) for formats, frame layout, commands and the capability matrix (what a phone can and cannot do without an accessory).
 
 ### Security laboratory (ErikrafT fork)
 

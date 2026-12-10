@@ -116,6 +116,8 @@ import com.erikraft.tool.network.MyCamScreen
 import com.erikraft.tool.network.NetworkDiagnosticHubScreen
 import com.erikraft.tool.ble.contacts.BleContactShareScreen
 import com.erikraft.tool.hardware.bridge.HardwareBridgeScreen
+import com.erikraft.tool.sensors.SignalLabScreen
+import com.erikraft.tool.vault.VaultScreen
 import com.erikraft.tool.onboarding.PermissionsOnboardingScreen
 import com.erikraft.tool.smartplug.SmartPlugScreen
 import com.erikraft.tool.usb.OmgCableScreen
@@ -790,6 +792,8 @@ fun MainScaffold(
             composable("other/ethernet_diagnostics") { EthernetDiagnosticsScreen(screenNavController) }
             composable("other/ble_contact_share") { BleContactShareScreen(screenNavController) }
             composable("other/hardware_bridge") { HardwareBridgeScreen(screenNavController) }
+            composable("other/vault") { VaultScreen(screenNavController) }
+            composable("other/signal_lab") { SignalLabScreen(screenNavController) }
             composable("other/pdf_tools") { PdfToolsScreen(screenNavController) }
             composable("other/sstv") { SstvScreen(screenNavController) }
             composable("other/terminal") { TerminalScreen(screenNavController) }

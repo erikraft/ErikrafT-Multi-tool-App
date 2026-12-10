@@ -113,6 +113,8 @@ fun functionDestinationSections(): List<Pair<String, List<FunctionDestination>>>
             FunctionDestination(Icons.Default.Cast, tvCastTitle, tvCastDesc, "other/smarttv_cast", OtherSections.OTHER),
             FunctionDestination(Icons.Default.Router, lanTitle, lanDesc, "other/lan_scanner", OtherSections.OTHER),
             FunctionDestination(Icons.Default.Memory, stringResource(R.string.hardware_bridge_title), stringResource(R.string.hardware_bridge_description), "other/hardware_bridge", OtherSections.OTHER),
+            FunctionDestination(Icons.Default.Archive, stringResource(R.string.vault_title), stringResource(R.string.vault_catalog_desc), "other/vault", OtherSections.OTHER),
+            FunctionDestination(Icons.Default.Speed, stringResource(R.string.signal_lab_title), stringResource(R.string.signal_lab_desc), "other/signal_lab", OtherSections.OTHER),
             FunctionDestination(Icons.Default.PictureAsPdf, stringResource(R.string.pdf_tools_title), stringResource(R.string.catalog_pdf_desc), "other/pdf_tools", OtherSections.OTHER),
             FunctionDestination(Icons.Default.Radio, stringResource(R.string.sstv_title), stringResource(R.string.sstv_desc), "other/sstv", OtherSections.OTHER),
             FunctionDestination(Icons.Default.Code, stringResource(R.string.terminal_title), stringResource(R.string.terminal_desc), "other/terminal", OtherSections.OTHER),
