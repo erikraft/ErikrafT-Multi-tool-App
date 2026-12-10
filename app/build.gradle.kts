@@ -20,8 +20,8 @@ android {
         applicationId = "com.erikraft.tool"
         minSdk = 26
         targetSdk = 36
-        versionCode = 50
-        versionName = "5.0"
+        versionCode = 60
+        versionName = "6.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
