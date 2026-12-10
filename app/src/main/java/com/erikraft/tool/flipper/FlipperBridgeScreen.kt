@@ -1,17 +1,30 @@
 package com.erikraft.tool.flipper
 
 import android.bluetooth.BluetoothDevice
+import android.graphics.Bitmap
 import android.os.Handler
 import android.os.Looper
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -20,10 +33,15 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
@@ -31,6 +49,12 @@ import com.erikraft.tool.BluetoothPermissionGate
 import com.erikraft.tool.BlurHeaderBox
 import com.erikraft.tool.MaterialCard
 import com.erikraft.tool.R
+import com.erikraft.tool.vault.CaptureCategory
+import com.erikraft.tool.vault.VaultRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.UUID
 
 private data class BleDeviceRow(
     val device: BluetoothDevice,
@@ -38,6 +62,16 @@ private data class BleDeviceRow(
     val address: String,
     val rssi: Int,
 )
+
+private val SD_PRESETS = listOf(
+    "/ext/subghz",
+    "/ext/infrared",
+    "/ext/nfc",
+    "/ext/rfid",
+    "/ext/ibutton",
+)
+
+private val CAPTURE_EXTENSIONS = setOf("sub", "ir", "nfc", "rfid", "ibtn")
 
 @Composable
 fun FlipperBridgeScreen(navController: NavController) {
@@ -50,19 +84,30 @@ fun FlipperBridgeScreen(navController: NavController) {
 private fun FlipperBridgeContent(navController: NavController) {
     val context = LocalContext.current
     val handler = remember { Handler(Looper.getMainLooper()) }
+    val scope = rememberCoroutineScope()
+    val vault = remember(context) { VaultRepository(context) }
+
     var devices by remember { mutableStateOf<List<BleDeviceRow>>(emptyList()) }
     var status by remember { mutableStateOf("") }
     var lines by remember { mutableStateOf<List<String>>(emptyList()) }
     var connected by remember { mutableStateOf(false) }
     var scanning by remember { mutableStateOf(false) }
     var payload by remember { mutableStateOf("") }
+    var writeUuid by remember { mutableStateOf("") }
+    var notifyUuid by remember { mutableStateOf("") }
+    var info by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var path by remember { mutableStateOf("/ext/subghz") }
+    var files by remember { mutableStateOf<List<FlipperRpcCodec.StorageFile>>(emptyList()) }
+    var screenFrame by remember { mutableStateOf<FlipperRpcCodec.ScreenFrame?>(null) }
+    var streaming by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
 
     fun log(line: String) {
-        lines = (lines + line).takeLast(80)
+        lines = (lines + line.take(300)).takeLast(100)
     }
 
-    val bridge = remember(context) {
-        FlipperBleBridge(context, object : FlipperBleBridge.Listener {
+    val client = remember(context) {
+        FlipperRpcClient(context, object : FlipperRpcClient.Listener {
             override fun onDevice(device: BluetoothDevice, name: String?, address: String, rssi: Int) {
                 handler.post {
                     devices = (devices.filterNot { it.address == address } +
@@ -71,23 +116,27 @@ private fun FlipperBridgeContent(navController: NavController) {
                 }
             }
 
+            override fun onScanning(scanningNow: Boolean) {
+                handler.post {
+                    scanning = scanningNow
+                    if (!scanningNow && status == "Scanning…") status = ""
+                }
+            }
+
             override fun onState(state: String) {
                 handler.post {
                     status = state
-                    connected = state == "Ready"
+                    connected = state.startsWith("Ready")
                     log("STATE: $state")
                 }
             }
 
-            override fun onData(bytes: ByteArray) {
-                val text = bytes.toString(Charsets.UTF_8).replace("\u0000", "")
-                handler.post {
-                    log(
-                        "RX: " + text.ifBlank {
-                            bytes.joinToString(" ") { "%02X".format(it.toInt() and 0xFF) }
-                        },
-                    )
-                }
+            override fun onScreenFrame(frame: FlipperRpcCodec.ScreenFrame) {
+                handler.post { screenFrame = frame }
+            }
+
+            override fun onLog(line: String) {
+                handler.post { log(line) }
             }
 
             override fun onError(message: String) {
@@ -99,10 +148,110 @@ private fun FlipperBridgeContent(navController: NavController) {
         })
     }
 
-    DisposableEffect(bridge) {
+    DisposableEffect(client) {
         onDispose {
-            runCatching { bridge.stopScan() }
-            runCatching { bridge.close() }
+            runCatching { client.stopScan() }
+            runCatching { client.close() }
+        }
+    }
+
+    fun connect(row: BleDeviceRow) {
+        val parsedWrite = writeUuid.trim().takeIf { it.isNotEmpty() }
+            ?.let { runCatching { UUID.fromString(it) }.getOrNull() }
+        val parsedNotify = notifyUuid.trim().takeIf { it.isNotEmpty() }
+            ?.let { runCatching { UUID.fromString(it) }.getOrNull() }
+        if (writeUuid.isNotBlank() && parsedWrite == null) {
+            status = "Write UUID is not a valid UUID."
+            return
+        }
+        if (notifyUuid.isNotBlank() && parsedNotify == null) {
+            status = "Notify UUID is not a valid UUID."
+            return
+        }
+        client.stopScan()
+        scanning = false
+        val accepted = client.connect(row.device, parsedWrite, parsedNotify)
+        status = if (accepted) "Connecting to ${row.name}…" else "Could not start the connection."
+    }
+
+    fun rpc(action: suspend () -> Unit) {
+        if (!connected) return
+        scope.launch { action() }
+    }
+
+    fun listDirectory(target: String) {
+        rpc {
+            busy = true
+            client.list(target).onSuccess {
+                files = it.sortedWith(compareByDescending<FlipperRpcCodec.StorageFile> { f -> f.directory }
+                    .thenBy { f -> f.name.lowercase() })
+                status = "${it.size} entries in $target"
+            }.onFailure { status = it.localizedMessage ?: it.javaClass.simpleName }
+            busy = false
+        }
+    }
+
+    fun download(file: FlipperRpcCodec.StorageFile, sourcePath: String) {
+        val extension = file.name.substringAfterLast('.', "").lowercase()
+        if (extension !in CAPTURE_EXTENSIONS) {
+            status = "Only Flipper capture files can be stored in the vault."
+            return
+        }
+        val category = CaptureCategory.fromExtension(extension)
+        if (category == null) {
+            status = "Unsupported capture extension: .$extension"
+            return
+        }
+        rpc {
+            busy = true
+            val fullPath = if (sourcePath.endsWith("/")) sourcePath + file.name else "$sourcePath/${file.name}"
+            client.readFile(fullPath).onSuccess { bytes ->
+                val text = bytes.toString(Charsets.UTF_8)
+                withContext(Dispatchers.IO) { vault.save(category, file.name, text) }
+                status = "Saved ${file.name} to the Capture Vault."
+            }.onFailure { status = it.localizedMessage ?: it.javaClass.simpleName }
+            busy = false
+        }
+    }
+
+    fun syncPresets() {
+        rpc {
+            busy = true
+            var saved = 0
+            var attempted = 0
+            for (directory in SD_PRESETS) {
+                val listed = client.list(directory).getOrNull() ?: continue
+                for (file in listed.filter { !it.directory }.take(60)) {
+                    val extension = file.name.substringAfterLast('.', "").lowercase()
+                    val category = CaptureCategory.fromExtension(extension) ?: continue
+                    attempted++
+                    val wrote = withContext(Dispatchers.IO) {
+                        runCatching {
+                            val bytes = client.readFile("$directory/${file.name}").getOrThrow()
+                            vault.save(category, file.name, bytes.toString(Charsets.UTF_8))
+                        }
+                    }
+                    if (wrote.isSuccess) saved++
+                }
+            }
+            status = "SD sync: $saved of $attempted captures saved."
+            busy = false
+        }
+    }
+
+    fun replay(file: FlipperRpcCodec.StorageFile, directory: String) {
+        val app = when (file.name.substringAfterLast('.', "").lowercase()) {
+            "sub" -> "Sub-GHz"
+            "ir" -> "Infrared"
+            "nfc" -> "NFC"
+            "rfid" -> "125 kHz RFID"
+            "ibtn" -> "iButton"
+            else -> return
+        }
+        rpc {
+            client.startApp(app, "$directory/${file.name}").onSuccess {
+                status = "Asked the Flipper to open $app with ${file.name}."
+            }.onFailure { status = it.localizedMessage ?: it.javaClass.simpleName }
         }
     }
 
@@ -111,124 +260,371 @@ private fun FlipperBridgeContent(navController: NavController) {
         onBack = { navController.popBackStack() },
         accentColor = MaterialTheme.colorScheme.primary,
     ) { headerPadding ->
-        Column(
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 16.dp)
-                .padding(top = headerPadding + 12.dp, bottom = 112.dp)
-                .verticalScroll(rememberScrollState()),
+                .padding(horizontal = 16.dp),
+            contentPadding = PaddingValues(top = headerPadding + 12.dp, bottom = 112.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            MaterialCard(modifier = Modifier.fillMaxWidth(), accentColor = MaterialTheme.colorScheme.primary) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.ble_bridge_desc), style = MaterialTheme.typography.bodyMedium)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
-                            onClick = {
-                                devices = emptyList()
-                                bridge.startScan()
-                                scanning = true
-                                status = "Scanning…"
-                            },
-                            modifier = Modifier.weight(1f),
-                        ) { Text(stringResource(R.string.ble_scan)) }
-                        Button(
-                            onClick = {
-                                bridge.stopScan()
-                                scanning = false
-                            },
-                            enabled = scanning,
-                            modifier = Modifier.weight(1f),
-                        ) { Text("Stop") }
-                    }
-                    Text(
-                        stringResource(
-                            if (connected) R.string.ble_connected else R.string.ble_disconnected,
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    if (status.isNotBlank()) {
+            item {
+                MaterialCard(modifier = Modifier.fillMaxWidth(), accentColor = MaterialTheme.colorScheme.primary) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.ble_bridge_desc), style = MaterialTheme.typography.bodyMedium)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = {
+                                    devices = emptyList()
+                                    status = "Scanning…"
+                                    if (!client.startScan()) scanning = false
+                                },
+                                modifier = Modifier.weight(1f),
+                            ) { Text(stringResource(R.string.ble_scan)) }
+                            Button(
+                                onClick = {
+                                    client.stopScan()
+                                    status = ""
+                                },
+                                enabled = scanning,
+                                modifier = Modifier.weight(1f),
+                            ) { Text("Stop") }
+                        }
                         Text(
-                            status,
+                            if (connected) stringResource(R.string.ble_connected)
+                            else stringResource(R.string.ble_disconnected),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        if (status.isNotBlank()) {
+                            Text(
+                                status,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+
+            item {
+                MaterialCard(modifier = Modifier.fillMaxWidth(), containerType = "low") {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Characteristic override (optional)", fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "Blank selects the Flipper Zero UART pair or the first writable + notify pair. Paste UUIDs to pin a specific pair.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        OutlinedTextField(
+                            value = writeUuid,
+                            onValueChange = { writeUuid = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Write characteristic UUID") },
+                            singleLine = true,
+                        )
+                        OutlinedTextField(
+                            value = notifyUuid,
+                            onValueChange = { notifyUuid = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Notify characteristic UUID") },
+                            singleLine = true,
                         )
                     }
                 }
             }
 
             if (devices.isEmpty()) {
-                Text(
-                    stringResource(R.string.ble_no_devices),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            devices.forEach { row ->
-                MaterialCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    containerType = "low",
-                    onClick = {
-                        bridge.connect(row.device)
-                        status = "Connecting to ${row.name}…"
-                    },
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(row.name, fontWeight = FontWeight.SemiBold)
-                        Text(
-                            "${row.address}  ${row.rssi} dBm",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-
-            MaterialCard(modifier = Modifier.fillMaxWidth(), accentColor = MaterialTheme.colorScheme.primary) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = payload,
-                        onValueChange = { payload = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Command / text") },
-                        singleLine = true,
+                item {
+                    Text(
+                        stringResource(R.string.ble_no_devices),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
-                            onClick = {
-                                runCatching { bridge.send((payload + "\r\n").toByteArray()) }
-                                    .onSuccess { log("TX: $payload") }
-                                    .onFailure { status = it.localizedMessage ?: it.javaClass.simpleName }
-                                payload = ""
-                            },
-                            enabled = connected && payload.isNotBlank(),
-                            modifier = Modifier.weight(1f),
-                        ) { Text(stringResource(R.string.ble_send)) }
-                        Button(
-                            onClick = {
-                                bridge.close()
-                                connected = false
-                                status = "Disconnected"
-                            },
-                            enabled = connected,
-                            modifier = Modifier.weight(1f),
-                        ) { Text(stringResource(R.string.ble_disconnect)) }
+                }
+            } else {
+                items(devices, key = { it.address }) { row ->
+                    MaterialCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        containerType = "low",
+                        onClick = { connect(row) },
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(row.name, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                "${row.address}  ${row.rssi} dBm",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             }
 
-            MaterialCard(modifier = Modifier.fillMaxWidth(), accentColor = MaterialTheme.colorScheme.primary) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Log", fontWeight = FontWeight.Bold)
-                    if (lines.isEmpty()) {
+            item {
+                MaterialCard(modifier = Modifier.fillMaxWidth(), accentColor = MaterialTheme.colorScheme.primary) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("RPC", fontWeight = FontWeight.Bold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = {
+                                    rpc {
+                                        client.ping()
+                                            .onSuccess { log("PING ok (${it.size} bytes)") }
+                                            .onFailure { status = it.localizedMessage ?: "Ping failed" }
+                                    }
+                                },
+                                enabled = connected,
+                                modifier = Modifier.weight(1f),
+                            ) { Text("Ping") }
+                            Button(
+                                onClick = {
+                                    rpc {
+                                        client.deviceInfo()
+                                            .onSuccess { info = it; status = "Device info received." }
+                                            .onFailure { status = it.localizedMessage ?: "Device info failed" }
+                                    }
+                                },
+                                enabled = connected,
+                                modifier = Modifier.weight(1f),
+                            ) { Text("Device info") }
+                        }
+                        info.forEach { (key, value) ->
+                            Text("$key: $value", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+
+            item {
+                MaterialCard(modifier = Modifier.fillMaxWidth(), accentColor = MaterialTheme.colorScheme.primary) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Flipper SD → Capture Vault", fontWeight = FontWeight.Bold)
                         Text(
-                            "No traffic yet.",
+                            "List a capture directory, download files into the vault, or ask the Flipper to open a capture in its own app.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        Row(
+                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            SD_PRESETS.forEach { preset ->
+                                FilterChip(
+                                    selected = path == preset,
+                                    onClick = {
+                                        path = preset
+                                        files = emptyList()
+                                    },
+                                    label = { Text(preset.removePrefix("/ext/")) },
+                                )
+                            }
+                        }
+                        OutlinedTextField(
+                            value = path,
+                            onValueChange = { path = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Flipper path") },
+                            singleLine = true,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = { listDirectory(path.trim()) },
+                                enabled = connected && !busy,
+                                modifier = Modifier.weight(1f),
+                            ) { Text("List") }
+                            Button(
+                                onClick = { syncPresets() },
+                                enabled = connected && !busy,
+                                modifier = Modifier.weight(1f),
+                            ) { Text("Sync captures") }
+                        }
+                        files.forEach { file ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        (if (file.directory) "📁 " else "") + file.name,
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                    if (!file.directory) {
+                                        Text(
+                                            "${file.size} bytes",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                                if (!file.directory) {
+                                    Button(
+                                        onClick = { download(file, path.trim()) },
+                                        enabled = !busy,
+                                    ) { Text("Save") }
+                                    Button(
+                                        onClick = { replay(file, path.trim()) },
+                                        enabled = !busy,
+                                    ) { Text("Open") }
+                                }
+                            }
+                        }
                     }
-                    lines.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+                }
+            }
+
+            item {
+                MaterialCard(modifier = Modifier.fillMaxWidth(), accentColor = MaterialTheme.colorScheme.primary) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Remote screen", fontWeight = FontWeight.Bold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = {
+                                    rpc {
+                                        client.startScreenStream().onSuccess {
+                                            streaming = true
+                                            status = "Screen stream started."
+                                        }.onFailure {
+                                            status = it.localizedMessage ?: "Stream failed"
+                                        }
+                                    }
+                                },
+                                enabled = connected && !streaming,
+                                modifier = Modifier.weight(1f),
+                            ) { Text("Start") }
+                            Button(
+                                onClick = {
+                                    client.stopScreenStream()
+                                    streaming = false
+                                    screenFrame = null
+                                    status = "Screen stream stopped."
+                                },
+                                enabled = streaming,
+                                modifier = Modifier.weight(1f),
+                            ) { Text("Stop") }
+                        }
+                        val frame = screenFrame
+                        if (frame != null) {
+                            val bitmap = remember(frame) { frame.toImageBitmap() }
+                            if (bitmap != null) {
+                                Image(
+                                    bitmap = bitmap,
+                                    contentDescription = "Flipper screen",
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(180.dp),
+                                    contentScale = ContentScale.Fit,
+                                )
+                            } else {
+                                Text(
+                                    "Frame is not a 128×64 1-bit buffer.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
+                        } else {
+                            Text(
+                                "Start the stream to mirror the Flipper display. Input events use the RPC virtual display.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Button(onClick = { client.sendInput(3, 2) }, enabled = streaming) {
+                                Icon(Icons.Default.ChevronLeft, contentDescription = "Left")
+                            }
+                            Button(onClick = { client.sendInput(0, 2) }, enabled = streaming) {
+                                Icon(Icons.Default.ArrowUpward, contentDescription = "Up")
+                            }
+                            Button(onClick = { client.sendInput(1, 2) }, enabled = streaming) {
+                                Icon(Icons.Default.ArrowDownward, contentDescription = "Down")
+                            }
+                            Button(onClick = { client.sendInput(2, 2) }, enabled = streaming) {
+                                Icon(Icons.Default.ChevronRight, contentDescription = "Right")
+                            }
+                            Button(onClick = { client.sendInput(4, 2) }, enabled = streaming) {
+                                Text("OK")
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
+                MaterialCard(modifier = Modifier.fillMaxWidth(), accentColor = MaterialTheme.colorScheme.primary) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Raw command", fontWeight = FontWeight.Bold)
+                        OutlinedTextField(
+                            value = payload,
+                            onValueChange = { payload = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Command / text") },
+                            singleLine = true,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = {
+                                    val accepted = client.sendRaw((payload + "\r\n").toByteArray())
+                                    accepted
+                                        .onSuccess {
+                                            log("TX: $payload")
+                                            payload = ""
+                                        }
+                                        .onFailure {
+                                            status = it.localizedMessage ?: it.javaClass.simpleName
+                                        }
+                                },
+                                enabled = connected && payload.isNotBlank(),
+                                modifier = Modifier.weight(1f),
+                            ) { Text(stringResource(R.string.ble_send)) }
+                            Button(
+                                onClick = {
+                                    client.disconnect()
+                                    connected = false
+                                    streaming = false
+                                    status = "Disconnected"
+                                },
+                                enabled = connected,
+                                modifier = Modifier.weight(1f),
+                            ) { Text(stringResource(R.string.ble_disconnect)) }
+                        }
+                    }
+                }
+            }
+
+            item {
+                MaterialCard(modifier = Modifier.fillMaxWidth(), accentColor = MaterialTheme.colorScheme.primary) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Log", fontWeight = FontWeight.Bold)
+                        if (lines.isEmpty()) {
+                            Text(
+                                "No traffic yet.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        lines.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+                    }
                 }
             }
         }
     }
+}
+
+private fun FlipperRpcCodec.ScreenFrame.toImageBitmap(): androidx.compose.ui.graphics.ImageBitmap? {
+    val expectedBytes = 128 * 64 / 8
+    if (data.size < expectedBytes) return null
+    val width = 128
+    val height = 64
+    val pixels = IntArray(width * height)
+    for (y in 0 until height) {
+        for (x in 0 until width) {
+            val byte = data[y * (width / 8) + x / 8].toInt()
+            val on = (byte ushr (7 - (x % 8))) and 1
+            pixels[y * width + x] = if (on != 0) 0xFFFFFFFF.toInt() else 0xFF101010.toInt()
+        }
+    }
+    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    bitmap.setPixels(pixels, 0, width, 0, 0, width, height)
+    return bitmap.asImageBitmap()
 }

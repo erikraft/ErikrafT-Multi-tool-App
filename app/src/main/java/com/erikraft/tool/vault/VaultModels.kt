@@ -57,7 +57,7 @@ object FlipperFormat {
             val title = normalized.lineSequence()
                 .map { it.trim() }
                 .firstOrNull { it.startsWith("REM ", ignoreCase = true) }
-                ?.removePrefix("REM ")
+                ?.substring(4)
                 ?.trim()
                 ?.takeIf { it.isNotEmpty() }
                 ?: fileName.substringBeforeLast('.')
@@ -90,13 +90,31 @@ object FlipperFormat {
         return capture.fields.joinToString("\n") { "${it.key}: ${it.value}" }
     }
 
-    /** Restricts a user/asset name to a safe file name with the category's extension. */
+    /**
+     * Restricts a user/asset name to a safe file name with the category's extension.
+     *
+     * The deterministic suffix is derived from the complete original name, so two names that
+     * become identical after sanitising/truncating stay distinct, while importing the same name
+     * twice keeps producing the same file name (a stable overwrite instead of a growing pile of
+     * duplicates).
+     */
     fun sanitizeFileName(fileName: String, extension: String): String {
-        val base = fileName.substringBeforeLast('.', fileName)
+        val original = fileName.substringBeforeLast('.', fileName).ifBlank { "capture" }
+        val cleaned = original
             .replace(Regex("[^A-Za-z0-9._-]+"), "_")
             .trim('_', '.', ' ')
             .ifBlank { "capture" }
-            .take(80)
-        return if (base.endsWith(".$extension", ignoreCase = true)) base else "$base.$extension"
+        val ext = extension.lowercase()
+        val suffix = "-" + sha256Hex(original).take(8)
+        val budget = (MAX_FILE_NAME - suffix.length - ext.length - 1).coerceAtLeast(1)
+        return "${cleaned.take(budget)}$suffix.$ext"
     }
+
+    private fun sha256Hex(value: String): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(value.toByteArray(Charsets.UTF_8))
+        return digest.joinToString("") { "%02x".format(it.toInt() and 0xFF) }
+    }
+
+    private const val MAX_FILE_NAME = 80
 }

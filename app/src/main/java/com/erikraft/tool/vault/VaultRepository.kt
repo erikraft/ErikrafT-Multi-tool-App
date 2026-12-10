@@ -30,10 +30,45 @@ class VaultRepository(private val context: Context) {
             ?: emptyList()
     }
 
+    /**
+     * Writes a capture atomically: the replacement goes to a temporary file, is closed, and only
+     * then replaces the previous capture. A failed write leaves the old file intact.
+     */
     fun save(category: CaptureCategory, fileName: String, text: String): FlipperCapture {
         val safeName = FlipperFormat.sanitizeFileName(fileName, category.extension)
-        File(categoryDir(category), safeName).writeText(text)
+        val directory = categoryDir(category)
+        val target = File(directory, safeName)
+        val temporary = File(directory, ".$safeName.tmp")
+        val backup = File(directory, ".$safeName.bak")
+        try {
+            temporary.writeText(text)
+            if (target.exists()) {
+                if (!target.renameTo(backup)) {
+                    error("Could not move the previous capture out of the way.")
+                }
+                if (!temporary.renameTo(target)) {
+                    backup.renameTo(target)
+                    error("Could not commit the new capture; the previous file was restored.")
+                }
+                backup.delete()
+            } else if (!temporary.renameTo(target)) {
+                temporary.copyTo(target, overwrite = false)
+            }
+        } finally {
+            temporary.delete()
+        }
         return FlipperFormat.parse(category, safeName, text)
+    }
+
+    fun export(
+        category: CaptureCategory,
+        fileName: String,
+        output: java.io.OutputStream,
+    ): Result<Unit> = runCatching {
+        val file = File(categoryDir(category), fileName)
+        require(file.isFile) { "Capture not found: $fileName" }
+        file.inputStream().use { input -> input.copyTo(output) }
+        output.flush()
     }
 
     fun delete(category: CaptureCategory, fileName: String): Boolean {
@@ -47,7 +82,8 @@ class VaultRepository(private val context: Context) {
             ?.bufferedReader()
             ?.use { it.readText() }
             ?: error("Could not read the selected file.")
-        save(category, name, text)
+        val detected = captureCategoryFor(name) ?: category
+        save(detected, name, text)
     }
 
     fun importUrl(
@@ -68,10 +104,17 @@ class VaultRepository(private val context: Context) {
             val text = connection.inputStream.bufferedReader().use { it.readText() }
             val fallbackName = url.substringBefore('?').substringAfterLast('/')
                 .ifBlank { "import.${category.extension}" }
-            save(category, fileName.ifBlank { fallbackName }, text)
+            val selected = fileName.ifBlank { fallbackName }
+            val detected = captureCategoryFor(selected) ?: category
+            save(detected, selected, text)
         } finally {
             connection.disconnect()
         }
+    }
+
+    private fun captureCategoryFor(fileName: String): CaptureCategory? {
+        val extension = fileName.substringAfterLast('.', "")
+        return CaptureCategory.fromExtension(extension)
     }
 
     /**
@@ -83,20 +126,25 @@ class VaultRepository(private val context: Context) {
         val pending = ArrayDeque<String>()
         pending.add("Flipper-IRDB-main")
         var imported = 0
-        while (pending.isNotEmpty() && imported < MAX_BUNDLED_IMPORTS) {
+        var attempts = 0
+        while (pending.isNotEmpty() && attempts < MAX_BUNDLED_IMPORTS) {
             val path = pending.removeLast()
             val children = runCatching { assets.list(path) }.getOrNull() ?: continue
             for (child in children) {
-                if (imported >= MAX_BUNDLED_IMPORTS) break
+                if (attempts >= MAX_BUNDLED_IMPORTS) break
                 val childPath = "$path/$child"
                 if (child.endsWith(".ir", ignoreCase = true)) {
+                    attempts++
                     val text = runCatching {
                         assets.open(childPath).bufferedReader().use { it.readText() }
                     }.getOrNull() ?: continue
                     val name = childPath.removePrefix("Flipper-IRDB-main/").replace('/', '_')
-                    runCatching { save(CaptureCategory.INFRARED, name, text) }
-                    imported++
-                    onProgress(imported)
+                    // Count only captures that actually reached disk; malformed assets and I/O
+                    // failures are reported by the returned number instead of being hidden.
+                    if (runCatching { save(CaptureCategory.INFRARED, name, text) }.isSuccess) {
+                        imported++
+                        onProgress(imported)
+                    }
                 } else if (runCatching { assets.list(childPath)?.isNotEmpty() == true }.getOrDefault(false)) {
                     pending.add(childPath)
                 }

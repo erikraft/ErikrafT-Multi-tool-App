@@ -2086,6 +2086,8 @@
     <string name="vault_empty">Nenhuma captura nesta categoria ainda.</string>
     <string name="vault_count">Capturas: %1$d</string>
     <string name="vault_copy">Copiar</string>
+    <string name="vault_export">Exportar</string>
+    <string name="vault_exported">%1$s exportado</string>
     <string name="vault_delete">Excluir</string>
     <string name="vault_imported">Importado: %1$s</string>
     <string name="vault_imported_library">%1$d arquivos .ir importados do Flipper-IRDB</string>
@@ -2111,6 +2113,7 @@
     <string name="captive_start">Iniciar servidor</string>
     <string name="captive_stop">Parar servidor</string>
     <string name="captive_running">Servindo em:</string>
+    <string name="captive_no_ipv4">Nenhum endereço IPv4 encontrado. Conecte-se a um Wi-Fi/LAN primeiro.</string>
     <string name="captive_stopped">Servidor parado.</string>
     <string name="captive_error">Falha ao iniciar: %1$s</string>
     <!-- Analisador Wi-Fi -->

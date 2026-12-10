@@ -51,11 +51,29 @@ fun WifiAnalyzerScreen(navController: NavController) {
                 PackageManager.PERMISSION_GRANTED,
         )
     }
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        granted = it
+    val permission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { result ->
+        granted = result[Manifest.permission.ACCESS_FINE_LOCATION] == true
     }
     var results by remember { mutableStateOf<List<ScanResult>>(emptyList()) }
     var scanning by remember { mutableStateOf(false) }
+    var scanError by remember { mutableStateOf<String?>(null) }
+
+    fun requestLocationPermission() {
+        permission.launch(
+            arrayOf(
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION,
+            ),
+        )
+    }
+
+    fun startScan() {
+        val started = wifiManager?.startScanCompat() == true
+        scanning = started
+        scanError = if (started) null else "The system did not start a Wi-Fi scan. Try again."
+    }
 
     val receiver = remember(wifiManager) {
         object : BroadcastReceiver() {
@@ -77,10 +95,9 @@ fun WifiAnalyzerScreen(navController: NavController) {
 
     LaunchedEffect(granted) {
         if (granted) {
-            wifiManager?.startScanCompat()
-            scanning = true
+            startScan()
         } else {
-            permission.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+            requestLocationPermission()
         }
     }
 
@@ -110,10 +127,9 @@ fun WifiAnalyzerScreen(navController: NavController) {
                     Button(
                         onClick = {
                             if (!granted) {
-                                permission.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                                requestLocationPermission()
                             } else {
-                                wifiManager?.startScanCompat()
-                                scanning = true
+                                startScan()
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
@@ -122,6 +138,13 @@ fun WifiAnalyzerScreen(navController: NavController) {
                             stringResource(
                                 if (scanning) R.string.wifi_scanning else R.string.wifi_scan,
                             ),
+                        )
+                    }
+                    scanError?.let {
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
                         )
                     }
                 }
@@ -155,14 +178,15 @@ fun WifiAnalyzerScreen(navController: NavController) {
 private fun WifiManager.readScanResults(): List<ScanResult> = scanResults.orEmpty()
 
 @Suppress("DEPRECATION")
-private fun WifiManager.startScanCompat() {
-    startScan()
-}
+private fun WifiManager.startScanCompat(): Boolean = startScan()
 
 private fun frequencyToChannel(frequency: Int): Int = when {
     frequency == 2484 -> 14
     frequency in 2412..2472 -> (frequency - 2407) / 5
     frequency in 5000..5900 -> (frequency - 5000) / 5
+    // 5935 MHz is channel 2 in the 6 GHz band (5955 MHz is channel 1); handle it before the
+    // general 6 GHz conversion.
+    frequency == 5935 -> 2
     frequency in 5955..7115 -> (frequency - 5950) / 5
     else -> 0
 }

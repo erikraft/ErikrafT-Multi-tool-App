@@ -24,9 +24,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.navigation.NavController
 import com.erikraft.tool.BlurHeaderBox
 import com.erikraft.tool.MaterialCard
@@ -45,8 +48,10 @@ fun SignalLabScreen(navController: NavController) {
         context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
     }
 
-    var emf by remember { mutableStateOf(0f) }
-    var vector by remember { mutableStateOf(floatArrayOf(0f, 0f, 0f)) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    var emf by remember { mutableStateOf<Float?>(null) }
+    var vector by remember { mutableStateOf<FloatArray?>(null) }
     var light by remember { mutableStateOf<Float?>(null) }
     var proximity by remember { mutableStateOf<Float?>(null) }
     var heading by remember { mutableStateOf<Float?>(null) }
@@ -81,17 +86,39 @@ fun SignalLabScreen(navController: NavController) {
         }
     }
 
-    DisposableEffect(sensorManager, listener) {
+    DisposableEffect(sensorManager, listener, lifecycleOwner) {
         val manager = sensorManager
-        listOf(
-            Sensor.TYPE_MAGNETIC_FIELD,
-            Sensor.TYPE_LIGHT,
-            Sensor.TYPE_PROXIMITY,
-            Sensor.TYPE_ROTATION_VECTOR,
-        ).forEach { type ->
-            manager?.getDefaultSensor(type)?.let { manager.registerListener(listener, it, SensorManager.SENSOR_DELAY_NORMAL) }
+        fun register() {
+            listOf(
+                Sensor.TYPE_MAGNETIC_FIELD,
+                Sensor.TYPE_LIGHT,
+                Sensor.TYPE_PROXIMITY,
+                Sensor.TYPE_ROTATION_VECTOR,
+            ).forEach { type ->
+                manager?.getDefaultSensor(type)?.let {
+                    manager.registerListener(listener, it, SensorManager.SENSOR_DELAY_NORMAL)
+                }
+            }
         }
-        onDispose { manager?.unregisterListener(listener) }
+        fun unregister() {
+            manager?.unregisterListener(listener)
+        }
+        // Register only while the screen is resumed; return from another app re-registers.
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> register()
+                Lifecycle.Event.ON_PAUSE -> unregister()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            register()
+        }
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            unregister()
+        }
     }
 
     fun sendIr() {
@@ -125,9 +152,25 @@ fun SignalLabScreen(navController: NavController) {
             MaterialCard(modifier = Modifier.fillMaxWidth(), accentColor = MaterialTheme.colorScheme.primary) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(stringResource(R.string.signal_emf), fontWeight = FontWeight.Bold)
-                    Text(String.format(Locale.US, "%.1f µT", emf), style = MaterialTheme.typography.headlineSmall)
                     Text(
-                        String.format(Locale.US, "X %.1f   Y %.1f   Z %.1f µT", vector[0], vector[1], vector[2]),
+                        emf?.let { String.format(Locale.US, "%.1f µT", it) }
+                            ?: stringResource(R.string.signal_waiting),
+                        style = MaterialTheme.typography.headlineSmall,
+                    )
+                    vector?.let { values ->
+                        Text(
+                            String.format(
+                                Locale.US,
+                                "X %.1f   Y %.1f   Z %.1f µT",
+                                values[0],
+                                values[1],
+                                values[2],
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } ?: Text(
+                        stringResource(R.string.signal_waiting),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

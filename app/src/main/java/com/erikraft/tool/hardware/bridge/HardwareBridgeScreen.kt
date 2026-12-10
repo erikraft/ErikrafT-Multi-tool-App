@@ -10,6 +10,7 @@ import android.hardware.usb.UsbManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -40,6 +42,7 @@ import androidx.navigation.NavController
 import com.erikraft.tool.BlurHeaderBox
 import com.erikraft.tool.MaterialCard
 import com.erikraft.tool.R
+import com.erikraft.tool.flipper.Utf8StreamDecoder
 import com.erikraft.tool.hardware.usb.UsbSerialSession
 import com.erikraft.tool.hardware.usb.UsbSerialSessionListener
 import com.hoho.android.usbserial.driver.UsbSerialProber
@@ -63,6 +66,14 @@ fun HardwareBridgeScreen(navController: NavController) {
     var command by remember { mutableStateOf("GET_STATUS") }
     var status by remember { mutableStateOf<String?>(null) }
     var frameSequence by remember { mutableStateOf(0) }
+    var rxFrequency by remember { mutableStateOf(433_920_000L) }
+    var rxModulation by remember { mutableStateOf(HardwareBridgeFrames.MODULATION_OOK) }
+    val captures = remember { mutableStateListOf<String>() }
+    var oneWireRom by remember { mutableStateOf<String?>(null) }
+    val frameDecoder = remember { HardwareBridgeStreamDecoder() }
+    // USB serial reads are arbitrary chunks; this keeps split UTF-8 sequences intact for the
+    // plain-text fallback path below.
+    val textDecoder = remember { Utf8StreamDecoder() }
 
     fun appendLog(line: String) {
         if (logs.size >= 80) logs.removeAt(0)
@@ -72,18 +83,56 @@ fun HardwareBridgeScreen(navController: NavController) {
     val session = remember(context) {
         UsbSerialSession(context, object : UsbSerialSessionListener {
             override fun onBytesReceived(bytes: ByteArray) {
-                val frame = HardwareBridgeFrames.decode(bytes)
-                if (frame != null) {
-                    val payload = frame.payload.joinToString(" ") { "%02X".format(it.toInt() and 0xFF) }
+                val frames = frameDecoder.append(bytes)
+                if (frames.isNotEmpty()) {
                     mainHandler.post {
-                        appendLog("EPH1 RX ${frame.command.name} seq=${frame.sequence} payload=[$payload]")
+                        frames.forEach { frame ->
+                            when (frame.command) {
+                                HardwareBridgeFrames.Command.CC1101_RX_EVENT -> {
+                                    val capture = HardwareBridgeFrames.parseRawCapture(frame.payload)
+                                    if (capture == null) {
+                                        appendLog("EPH1 RX capture payload was malformed.")
+                                    } else {
+                                        val summary =
+                                            "${capture.frequencyHz} Hz, ${capture.timingsUs.size} edges"
+                                        captures.add(0, summary)
+                                        if (captures.size > 20) captures.removeAt(captures.lastIndex)
+                                        appendLog("EPH1 RX $summary")
+                                    }
+                                }
+                                HardwareBridgeFrames.Command.ONEWIRE_READ -> {
+                                    val rom = frame.payload.joinToString(":") {
+                                        "%02X".format(it.toInt() and 0xFF)
+                                    }
+                                    oneWireRom = rom
+                                    appendLog("EPH1 1-Wire ROM: $rom")
+                                }
+                                HardwareBridgeFrames.Command.DEVICE_INFO -> {
+                                    appendLog(
+                                        "EPH1 info: " +
+                                            frame.payload.toString(Charsets.UTF_8),
+                                    )
+                                }
+                                else -> {
+                                    val payload = frame.payload.joinToString(" ") {
+                                        "%02X".format(it.toInt() and 0xFF)
+                                    }
+                                    appendLog(
+                                        "EPH1 RX ${frame.command.name} seq=${frame.sequence} payload=[$payload]",
+                                    )
+                                }
+                            }
+                        }
                     }
                     return
                 }
-                val received = bytes.toString(Charsets.UTF_8).replace("\u0000", "").trim()
+                if (frameDecoder.hasPendingData) return
+                val received = textDecoder.decode(bytes).replace("\u0000", "").trim()
                 if (received.isNotEmpty()) mainHandler.post { appendLog("RX: $received") }
             }
             override fun onConnectionError(error: Exception) {
+                frameDecoder.reset()
+                textDecoder.reset()
                 mainHandler.post {
                     connected = false
                     status = error.localizedMessage ?: error.javaClass.simpleName
@@ -130,6 +179,8 @@ fun HardwareBridgeScreen(navController: NavController) {
         ContextCompat.registerReceiver(context, permissionReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         onDispose {
             runCatching { context.unregisterReceiver(permissionReceiver) }
+            frameDecoder.reset()
+            textDecoder.reset()
             session.close()
         }
     }
@@ -168,17 +219,23 @@ fun HardwareBridgeScreen(navController: NavController) {
             .onFailure { status = it.localizedMessage ?: it.javaClass.simpleName }
     }
 
-    fun sendFrame(frameCommand: HardwareBridgeFrames.Command) {
+    fun sendFrame(
+        frameCommand: HardwareBridgeFrames.Command,
+        framePayload: ByteArray = ByteArray(0),
+    ) {
         if (!session.isConnected()) {
             status = context.getString(R.string.hardware_bridge_not_connected)
             return
         }
         runCatching {
             val sequence = frameSequence and 0xFF
-            val frame = HardwareBridgeFrames.encode(sequence, frameCommand)
+            val frame = HardwareBridgeFrames.encode(sequence, frameCommand, framePayload)
             frameSequence = (frameSequence + 1) and 0xFF
             session.write(frame)
-            appendLog("EPH1 TX ${frameCommand.name} seq=$sequence")
+            appendLog(
+                "EPH1 TX ${frameCommand.name} seq=$sequence" +
+                    if (framePayload.isEmpty()) "" else " payload=${framePayload.size}B",
+            )
         }.onSuccess { status = null }
             .onFailure { status = it.localizedMessage ?: it.javaClass.simpleName }
     }
@@ -214,6 +271,7 @@ fun HardwareBridgeScreen(navController: NavController) {
                         ) { Text(stringResource(R.string.hardware_bridge_connect)) }
                         Button(
                             onClick = {
+                                frameDecoder.reset()
                                 session.close()
                                 connected = false
                                 appendLog("Disconnected")
@@ -261,7 +319,7 @@ fun HardwareBridgeScreen(navController: NavController) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("EPH1 bridge (ESP32/RPi)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(
-                        "Framed commands for the companion board that provides Sub-GHz (CC1101), 1-Wire/iButton and SDR. Requires matching firmware on the device.",
+                        "Framed commands for the companion board that provides Sub-GHz (CC1101), 1-Wire/iButton and SDR. Requires the matching firmware on the device.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -277,17 +335,86 @@ fun HardwareBridgeScreen(navController: NavController) {
                             modifier = Modifier.weight(1f),
                         ) { Text("Device info") }
                     }
+                    Text("Sub-GHz frequency", style = MaterialTheme.typography.labelLarge)
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        listOf(315_000_000L, 433_920_000L, 868_000_000L, 915_000_000L).forEach { hz ->
+                            FilterChip(
+                                selected = rxFrequency == hz,
+                                onClick = { rxFrequency = hz },
+                                label = { Text("${hz / 1_000_000} MHz") },
+                            )
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = rxModulation == HardwareBridgeFrames.MODULATION_OOK,
+                            onClick = { rxModulation = HardwareBridgeFrames.MODULATION_OOK },
+                            label = { Text("OOK") },
+                        )
+                        FilterChip(
+                            selected = rxModulation == HardwareBridgeFrames.MODULATION_2FSK,
+                            onClick = { rxModulation = HardwareBridgeFrames.MODULATION_2FSK },
+                            label = { Text("2-FSK") },
+                        )
+                        FilterChip(
+                            selected = rxModulation == HardwareBridgeFrames.MODULATION_GFSK,
+                            onClick = { rxModulation = HardwareBridgeFrames.MODULATION_GFSK },
+                            label = { Text("GFSK") },
+                        )
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
-                            onClick = { sendFrame(HardwareBridgeFrames.Command.CC1101_RX_START) },
+                            onClick = {
+                                sendFrame(
+                                    HardwareBridgeFrames.Command.CC1101_RX_START,
+                                    HardwareBridgeFrames.cc1101RxStartPayload(
+                                        rxFrequency,
+                                        rxModulation,
+                                    ),
+                                )
+                            },
                             enabled = connected,
                             modifier = Modifier.weight(1f),
-                        ) { Text("CC1101 RX") }
+                        ) { Text("Start RX") }
+                        Button(
+                            onClick = { sendFrame(HardwareBridgeFrames.Command.CC1101_RX_STOP) },
+                            enabled = connected,
+                            modifier = Modifier.weight(1f),
+                        ) { Text("Stop RX") }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
                             onClick = { sendFrame(HardwareBridgeFrames.Command.ONEWIRE_READ) },
                             enabled = connected,
                             modifier = Modifier.weight(1f),
                         ) { Text("1-Wire read") }
+                        Button(
+                            onClick = {
+                                sendFrame(
+                                    HardwareBridgeFrames.Command.CC1101_TX,
+                                    HardwareBridgeFrames.cc1101TxPayload(
+                                        rxFrequency,
+                                        rxModulation,
+                                        3,
+                                        intArrayOf(500, 1000, 500, 1000),
+                                    ),
+                                )
+                            },
+                            enabled = connected,
+                            modifier = Modifier.weight(1f),
+                        ) { Text("Test TX") }
+                    }
+                    oneWireRom?.let {
+                        Text("iButton ROM: $it", style = MaterialTheme.typography.bodySmall)
+                    }
+                    if (captures.isNotEmpty()) {
+                        Text("Captured bursts", fontWeight = FontWeight.SemiBold)
+                        captures.forEach {
+                            Text(it, style = MaterialTheme.typography.bodySmall)
+                        }
                     }
                 }
             }

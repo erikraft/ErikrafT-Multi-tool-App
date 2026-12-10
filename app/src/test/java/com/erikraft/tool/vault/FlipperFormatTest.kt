@@ -55,10 +55,34 @@ class FlipperFormatTest {
     }
 
     @Test
-    fun sanitizesFileNames() {
-        assertEquals("my_remote.ir", FlipperFormat.sanitizeFileName("my remote?.ir", "ir"))
-        assertEquals("capture.sub", FlipperFormat.sanitizeFileName("", "sub"))
-        assertEquals("already.ibtn", FlipperFormat.sanitizeFileName("already.ibtn", "ibtn"))
+    fun sanitizesFileNamesDeterministically() {
+        val first = FlipperFormat.sanitizeFileName("my remote?.ir", "ir")
+        assertTrue(first.startsWith("my_remote-"))
+        assertTrue(first.endsWith(".ir"))
+        // Same source name produces the same stable file name.
+        assertEquals(first, FlipperFormat.sanitizeFileName("my remote?.ir", "ir"))
+        assertEquals("capture", FlipperFormat.sanitizeFileName("", "sub").substringBeforeLast('-'))
+        assertTrue(FlipperFormat.sanitizeFileName("already.ibtn", "ibtn").endsWith(".ibtn"))
+        assertTrue(first.length <= 80)
+    }
+
+    @Test
+    fun truncationKeepsDistinctNamesDistinct() {
+        val prefix = "x".repeat(200)
+        val a = FlipperFormat.sanitizeFileName(prefix + "a", "sub")
+        val b = FlipperFormat.sanitizeFileName(prefix + "b", "sub")
+        assertTrue(a != b)
+        assertTrue(a.length <= 80)
+        assertTrue(b.length <= 80)
+    }
+
+    @Test
+    fun badUsbRemPrefixIsCaseInsensitiveAndStripsFourCharacters() {
+        val text = "rem Fix the printer\nDELAY 500"
+
+        val capture = FlipperFormat.parse(CaptureCategory.BAD_USB, "payload.txt", text)
+
+        assertEquals("Fix the printer", capture.title)
     }
 
     @Test

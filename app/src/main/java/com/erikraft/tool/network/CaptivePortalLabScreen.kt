@@ -38,6 +38,7 @@ private val portalPages = listOf("free_wifi", "network_audit", "system_update")
 fun CaptivePortalLabScreen(navController: NavController) {
     val context = LocalContext.current
     var page by remember { mutableStateOf(portalPages.first()) }
+    var activePage by remember { mutableStateOf<String?>(null) }
     var server by remember { mutableStateOf<CaptivePortalServer?>(null) }
     var addresses by remember { mutableStateOf<List<String>>(emptyList()) }
     var status by remember { mutableStateOf<String?>(null) }
@@ -57,9 +58,11 @@ fun CaptivePortalLabScreen(navController: NavController) {
             started
         }.onSuccess {
             server = it
+            activePage = page
             addresses = localIpv4Addresses()
             status = context.getString(R.string.captive_running)
         }.onFailure {
+            activePage = null
             status = context.getString(R.string.captive_error, it.localizedMessage ?: it.javaClass.simpleName)
         }
     }
@@ -86,8 +89,9 @@ fun CaptivePortalLabScreen(navController: NavController) {
                     ) {
                         portalPages.forEach { name ->
                             FilterChip(
-                                selected = page == name,
+                                selected = (activePage ?: page) == name,
                                 onClick = { page = name },
+                                enabled = server == null,
                                 label = { Text(name.replace('_', ' ')) },
                             )
                         }
@@ -102,6 +106,7 @@ fun CaptivePortalLabScreen(navController: NavController) {
                             onClick = {
                                 runCatching { server?.stop() }
                                 server = null
+                                activePage = null
                                 status = context.getString(R.string.captive_stopped)
                             },
                             enabled = server != null,
@@ -119,7 +124,10 @@ fun CaptivePortalLabScreen(navController: NavController) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(stringResource(R.string.captive_running), fontWeight = FontWeight.Bold)
                         if (addresses.isEmpty()) {
-                            Text("No IPv4 address found. Join a Wi-Fi/LAN first.", style = MaterialTheme.typography.bodySmall)
+                            Text(
+                                stringResource(R.string.captive_no_ipv4),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
                         }
                         addresses.forEach { address ->
                             Text("http://$address:8080", style = MaterialTheme.typography.bodyMedium)
