@@ -28,6 +28,8 @@ data class NfcCard(
     val appLabel: String = "VISA CREDIT",
     val atc: Int = 1,
     val notes: String = "",
+    /** Recorded ISO 7816 exchanges in `APDU:<command>=<response>` form, replayed by HCE. */
+    val apduTranscript: List<String> = emptyList(),
     val createdAtMillis: Long = System.currentTimeMillis(),
 ) {
     val balanceLabel: String
@@ -64,6 +66,7 @@ data class NfcCard(
         put("appLabel", appLabel)
         put("atc", atc)
         put("notes", notes)
+        put("apduTranscript", JSONArray(apduTranscript))
         put("createdAtMillis", createdAtMillis)
     }
 
@@ -75,6 +78,14 @@ data class NfcCard(
                 for (index in 0 until array.length()) {
                     val block = array.optString(index)
                     if (block.isNotBlank()) blocks += block
+                }
+            }
+            val transcript = ArrayList<String>()
+            val apduArray = json.optJSONArray("apduTranscript")
+            if (apduArray != null) {
+                for (index in 0 until apduArray.length()) {
+                    val line = apduArray.optString(index)
+                    if (line.isNotBlank()) transcript += line
                 }
             }
             return NfcCard(
@@ -97,6 +108,7 @@ data class NfcCard(
                 appLabel = json.optString("appLabel", "VISA CREDIT"),
                 atc = json.optInt("atc", 1),
                 notes = json.optString("notes"),
+                apduTranscript = transcript,
                 createdAtMillis = json.optLong("createdAtMillis", System.currentTimeMillis()),
             )
         }

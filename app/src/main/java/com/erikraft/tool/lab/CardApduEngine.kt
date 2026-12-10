@@ -43,6 +43,7 @@ object CardApduEngine {
     )
 
     fun process(card: NfcCard, apduHex: String, session: Session): Response {
+        recorded(card, apduHex)?.let { return it }
         val apdu = parse(apduHex)
             ?: return Response("", SW_WRONG_LENGTH, "APDU malformado")
 
@@ -194,6 +195,29 @@ object CardApduEngine {
         "90100000",
         "90300000",
     )
+
+    /**
+     * Replays a command captured from the physical card. The virtual terminal and the HCE
+     * service therefore return exactly the bytes the original card returned (SW included),
+     * which is what makes a captured contactless/transit card answer like the original.
+     */
+    private fun recorded(card: NfcCard, apduHex: String): Response? {
+        if (card.apduTranscript.isEmpty()) return null
+        val normalized = apduHex.uppercase(Locale.US).replace(" ", "")
+        if (normalized.isEmpty()) return null
+        val match = card.apduTranscript.firstOrNull { entry ->
+            val command = entry.substringAfter("APDU:", "").substringBefore("=")
+                .uppercase(Locale.US).replace(" ", "")
+            command.isNotBlank() && (
+                normalized == command ||
+                    normalized == command + "00" ||
+                    (command.length >= 10 && normalized.startsWith(command))
+                )
+        } ?: return null
+        val response = match.substringAfter("=", "").uppercase(Locale.US).replace(" ", "")
+        if (response.length < 4 || response.length % 2 != 0) return null
+        return Response(response.dropLast(4), response.takeLast(4), "reproduzido do cartão original")
+    }
 
     private fun transit(card: NfcCard, apdu: Apdu): Response {
         if (apdu.cla != 0x90) {

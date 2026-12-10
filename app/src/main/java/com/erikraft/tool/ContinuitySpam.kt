@@ -160,8 +160,9 @@ class ContinuitySpam(private val type: ContinuityType, private val crashMode: Bo
     override fun getBlinkRunnable(): Runnable? = blinkRunnable
 
     private fun getRandomDelayMs(): Long {
-        val base = Helper.delay.coerceIn(10, 2000)
-        return (base + rand.nextInt((base / 2).coerceAtLeast(1) + 1)).toLong()
+        // The user's interval is authoritative: no hidden jitter, so the slider value is the
+        // real gap between BLE advertisements.
+        return BleSpamRuntime.bleDelay.value.toLong().coerceIn(10, 2000)
     }
 
     private fun toHexByte(b: Int): String = String.format("%02X", b and 0xFF)

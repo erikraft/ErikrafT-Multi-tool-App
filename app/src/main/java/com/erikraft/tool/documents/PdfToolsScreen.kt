@@ -84,6 +84,10 @@ fun PdfToolsScreen(navController: NavController) {
     var obfuscate by remember { mutableStateOf(false) }
     var xorKey by remember { mutableStateOf("erikraft") }
     var engineNote by remember { mutableStateOf<String?>(null) }
+    var injectScript by remember { mutableStateOf("app.alert('Dolphy: JavaScript executado');") }
+    var injectSourceName by remember { mutableStateOf<String?>(null) }
+    var injectSourceBytes by remember { mutableStateOf<ByteArray?>(null) }
+    var pendingInjectedPdf by remember { mutableStateOf<ByteArray?>(null) }
     val reportlabAvailable = engineInfo?.available == true
 
     LaunchedEffect(Unit) {
@@ -176,6 +180,47 @@ fun PdfToolsScreen(navController: NavController) {
                     error = it.localizedMessage ?: it.javaClass.simpleName
                 }
                 busy = false
+            }
+        }
+    }
+
+    val injectOpenLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            busy = true
+            scope.launch {
+                runCatching {
+                    withContext(Dispatchers.IO) {
+                        readBounded(context, uri, MAX_INSPECT_BYTES) to displayName(context, uri)
+                    }
+                }.onSuccess { (bytes, name) ->
+                    injectSourceBytes = bytes
+                    injectSourceName = name
+                    error = null
+                }.onFailure {
+                    error = it.localizedMessage ?: it.javaClass.simpleName
+                }
+                busy = false
+            }
+        }
+    }
+
+    val injectSaveLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri ->
+        val bytes = pendingInjectedPdf
+        pendingInjectedPdf = null
+        if (uri != null && bytes != null) {
+            scope.launch {
+                runCatching {
+                    withContext(Dispatchers.IO) { writeBytes(context, uri, bytes) }
+                }.onSuccess {
+                    status = context.getString(R.string.pdf_tools_inject_done)
+                    error = null
+                }.onFailure {
+                    error = it.localizedMessage ?: it.javaClass.simpleName
+                }
             }
         }
     }
@@ -541,6 +586,68 @@ fun PdfToolsScreen(navController: NavController) {
                             RiskGroup(PdfRisk.MEDIUM, current, R.string.pdf_tools_medium_header)
                             RiskGroup(PdfRisk.BENIGN, current, R.string.pdf_tools_benign_header)
                         }
+                    }
+                }
+            }
+
+            MaterialCard(modifier = Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        stringResource(R.string.pdf_tools_inject_section),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        stringResource(R.string.pdf_tools_inject_help),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Button(
+                        onClick = { injectOpenLauncher.launch(arrayOf("application/pdf")) },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !busy,
+                    ) {
+                        Text(stringResource(R.string.pdf_tools_choose_source))
+                    }
+                    injectSourceName?.let { name ->
+                        Text(
+                            name,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                    OutlinedTextField(
+                        value = injectScript,
+                        onValueChange = { if (it.length <= MAX_SCRIPT_CHARS) injectScript = it },
+                        label = { Text(stringResource(R.string.pdf_tools_inject_script)) },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp),
+                        supportingText = { Text(stringResource(R.string.script_studio_character_limit, injectScript.length)) },
+                    )
+                    Button(
+                        onClick = {
+                            val source = injectSourceBytes
+                            if (source == null) {
+                                error = context.getString(R.string.pdf_tools_inject_no_source)
+                                return@Button
+                            }
+                            busy = true
+                            scope.launch {
+                                runCatching {
+                                    withContext(Dispatchers.IO) { PdfScriptInjector.inject(source, injectScript) }
+                                }.onSuccess { result ->
+                                    pendingInjectedPdf = result.bytes
+                                    error = null
+                                    injectSaveLauncher.launch("injetado-${batchStamp()}.pdf")
+                                }.onFailure {
+                                    error = it.localizedMessage ?: it.javaClass.simpleName
+                                }
+                                busy = false
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !busy && injectScript.isNotBlank(),
+                    ) {
+                        Text(stringResource(R.string.pdf_tools_inject))
                     }
                 }
             }

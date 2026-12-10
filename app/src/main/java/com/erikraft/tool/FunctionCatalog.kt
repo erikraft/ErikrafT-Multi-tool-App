@@ -130,11 +130,13 @@ fun functionDestinationSections(): List<Pair<String, List<FunctionDestination>>>
             FunctionDestination(Icons.Default.Code, stringResource(R.string.textlab_title), stringResource(R.string.catalog_textlab_desc), "other/text_lab", OtherSections.OTHER),
             FunctionDestination(Icons.Default.EmojiEmotions, stringResource(R.string.emoji_encoder_title), stringResource(R.string.emoji_encoder_desc), "other/emoji_encoder", OtherSections.OTHER),
             FunctionDestination(Icons.Default.Notifications, stringResource(R.string.archive_title), stringResource(R.string.catalog_archive_desc), "other/message_archive", OtherSections.OTHER),
+            FunctionDestination(Icons.Default.Folder, stringResource(R.string.whatsapp_media_title), stringResource(R.string.whatsapp_media_catalog_desc), "other/whatsapp_media", OtherSections.OTHER),
             FunctionDestination(Icons.Default.Warning, stringResource(R.string.advisories_title), stringResource(R.string.catalog_advisories_desc), "other/protocol_advisories", OtherSections.OTHER),
             FunctionDestination(Icons.Default.Language, stringResource(R.string.osint_title), stringResource(R.string.catalog_osint_desc), "other/osint_console", OtherSections.OTHER),
             FunctionDestination(Icons.Default.Security, stringResource(R.string.perm_onboarding_catalog_title), stringResource(R.string.perm_onboarding_catalog_desc), "other/permissions_onboarding", OtherSections.OTHER),
             FunctionDestination(Icons.Default.Key, stringResource(R.string.winkey_generator_title), stringResource(R.string.winkey_generator_desc), "other/winkey_generator", OtherSections.OTHER),
             FunctionDestination(Icons.Default.VpnKey, stringResource(R.string.tor_search_title), stringResource(R.string.tor_search_desc), "other/tor_search", OtherSections.OTHER),
+            FunctionDestination(Icons.Default.Language, stringResource(R.string.jailbreaks_title), stringResource(R.string.jailbreaks_catalog_desc), "other/jailbreaks", OtherSections.OTHER),
         ) + plugins(OtherSections.OTHER)
 
         val pluginSection = plugins(OtherSections.PLUGINS)

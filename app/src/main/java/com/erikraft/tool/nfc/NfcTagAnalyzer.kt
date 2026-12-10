@@ -55,7 +55,7 @@ object NfcTagAnalyzer {
 
         val ntag = detectNtag21x(tag)
         val isReadOnly = writable?.not()
-        val emv = detectEmv(tag)
+        val emv = detectEmvFull(tag)
 
         val (type, emvDetected, emvInfo) = if(emv != null) {
             Triple("EMV Contactless", true, emv)
@@ -207,6 +207,182 @@ object NfcTagAnalyzer {
             runCatching { isoDep.close() }
         }
     }
+
+    /**
+     * Full contactless read: PPSE → SELECT AID → GPO → READ RECORD for the first application,
+     * then a best-effort MIFARE Classic dump with the well-known transport keys. Every exchange
+     * is recorded in `APDU:<cmd>=<rsp>` form so [com.erikraft.tool.lab.CardApduEngine] can replay
+     * the real card answers through HCE.
+     */
+    private fun detectEmvFull(tag: Tag): String? {
+        val isoDep = IsoDep.get(tag) ?: return null
+        val transcript = mutableListOf<String>()
+        var atqa = ""
+        var sak = ""
+        runCatching {
+            val nfcA = NfcA.get(tag)
+            if (nfcA != null) {
+                nfcA.connect()
+                atqa = bytesToHex(nfcA.atqa)
+                sak = bytesToHex(byteArrayOf(nfcA.sak.toByte()))
+                nfcA.close()
+            }
+        }
+        fun send(command: ByteArray): ByteArray {
+            val response = runCatching { isoDep.transceive(command) }.getOrElse { ByteArray(0) }
+            if (response.isNotEmpty()) transcript += "APDU:${bytesToHex(command)}=${bytesToHex(response)}"
+            return response
+        }
+        fun ok(response: ByteArray): Boolean =
+            response.size >= 2 && (response[response.size - 2].toInt() and 0xFF) == 0x90 &&
+                (response[response.size - 1].toInt() and 0xFF) == 0x00
+        fun body(response: ByteArray): ByteArray =
+            if (response.size >= 2) response.copyOf(response.size - 2) else ByteArray(0)
+
+        return try {
+            isoDep.connect()
+            isoDep.timeout = 6_000
+            val ppseResponse = send(hexToBytes("00A404000E325041592E5359532E444446303100"))
+            if (!ok(ppseResponse)) {
+                isoDep.close()
+                return null
+            }
+            val ppseBody = body(ppseResponse)
+            val aids = extractTlvValues(ppseBody, 0x4F)
+                .map { bytesToHex(it) }
+                .distinct()
+                .take(4)
+            val labels = extractTlvValues(ppseBody, 0x50).mapNotNull { decodePrintable(it) }.distinct()
+            val paymentSystem = detectPaymentSystem(aids, labels)
+
+            val panCandidates = mutableListOf<String>()
+            val expiries = mutableListOf<String>()
+            val holders = mutableListOf<String>()
+            val appLabels = mutableListOf<String>()
+            var usedAid = aids.firstOrNull().orEmpty()
+            val recordBodies = mutableListOf<ByteArray>()
+
+            aids.forEach { aid ->
+                if (usedAid.isNotEmpty() && aid != usedAid) return@forEach
+                val selectCommand = hexToBytes("00A40400" + String.format(Locale.US, "%02X", aid.length / 2) + aid + "00")
+                val selectResponse = send(selectCommand)
+                if (!ok(selectResponse)) return@forEach
+                usedAid = aid
+                val fci = body(selectResponse)
+                appLabels += extractTlvValues(fci, 0x50).mapNotNull { decodePrintable(it) }
+                extractTlvValues(fci, 0x84).firstOrNull()?.let { panCandidates += bytesToHex(it) }
+
+                val gpoResponse = send(hexToBytes("80A8000002830000"))
+                if (!ok(gpoResponse)) return@forEach
+                recordBodies += body(gpoResponse)
+
+                for (sfi in 1..4) {
+                    for (record in 1..5) {
+                        val p2 = ((sfi shl 3) or 0x04).toByte()
+                        val command = byteArrayOf(0x00, 0xB2.toByte(), record.toByte(), p2, 0x00)
+                        val response = send(command)
+                        if (!ok(response)) break
+                        recordBodies += body(response)
+                    }
+                }
+            }
+
+            recordBodies.forEach { data ->
+                extractTlvValues(data, 0x5A).forEach { panCandidates += bcdDigits(it) }
+                extractTlvValues(data, 0x57).forEach { track ->
+                    val digits = bcdDigits(track)
+                    val separator = digits.indexOf('D')
+                    if (separator > 0) panCandidates += digits.substring(0, separator)
+                    if (separator > 0 && digits.length >= separator + 5) {
+                        expiries += digits.substring(separator + 1, separator + 5)
+                    }
+                }
+                extractTlvValues(data, 0x5F24).forEach { expiries += bcdDigits(it) }
+                extractTlvValues(data, 0x5F20).forEach { holders += decodePrintable(it).orEmpty() }
+                extractTlvValues(data, 0x50).forEach { decodePrintable(it)?.let(appLabels::add) }
+            }
+
+            val pan = panCandidates.firstOrNull { it.length in 13..19 && it.all(Char::isDigit) }.orEmpty()
+            val expiry = expiries.firstOrNull { it.length >= 4 }?.take(4).orEmpty()
+            val holder = holders.firstOrNull { it.isNotBlank() }.orEmpty()
+
+            val mifareDump = dumpMifareClassic(tag)
+            mifareDump.blocks.forEach { transcript += it.second }
+
+            buildString {
+                appendLine("EMV Contactless")
+                appendLine("BANDEIRA: ${paymentSystem ?: labels.firstOrNull() ?: "Desconhecida"}")
+                appendLine("AID: ${usedAid.ifBlank { aids.firstOrNull().orEmpty() }}")
+                if (pan.isNotBlank()) appendLine("PAN: $pan")
+                if (expiry.isNotBlank()) appendLine("VALIDADE: $expiry")
+                if (holder.isNotBlank()) appendLine("TITULAR: $holder")
+                if (atqa.isNotBlank()) appendLine("ATQA: $atqa")
+                if (sak.isNotBlank()) appendLine("SAK: $sak")
+                mifareDump.blocks.forEach { (hex, _) -> appendLine("BLOCK: $hex") }
+                if (appLabels.isNotEmpty()) appendLine("Aplicativos: ${appLabels.distinct().joinToString(", ")}")
+                appendLine("Intercâmbios APDU gravados: ${transcript.count { it.startsWith("APDU:") }}")
+                transcript.filter { it.startsWith("APDU:") }.forEach { appendLine(it) }
+                append("PPSE: 2PAY.SYS.DDF01")
+            }
+        } catch (_: Exception) {
+            null
+        } finally {
+            runCatching { isoDep.close() }
+        }
+    }
+
+    private data class MifareDump(val blocks: List<Pair<String, String>>)
+
+    private fun dumpMifareClassic(tag: Tag): MifareDump {
+        val classic = runCatching { android.nfc.tech.MifareClassic.get(tag) }.getOrNull() ?: return MifareDump(emptyList())
+        val found = mutableListOf<Pair<String, String>>()
+        return try {
+            classic.connect()
+            classic.timeout = 2_000
+            val defaultKeys = listOf(
+                android.nfc.tech.MifareClassic.KEY_DEFAULT,
+                android.nfc.tech.MifareClassic.KEY_MIFARE_APPLICATION_DIRECTORY,
+                android.nfc.tech.MifareClassic.KEY_NFC_FORUM,
+            )
+            for (sector in 0 until classic.sectorCount) {
+                val authenticated = defaultKeys.any { key ->
+                    runCatching { classic.authenticateSectorWithKeyA(sector, key) }.getOrDefault(false) ||
+                        runCatching { classic.authenticateSectorWithKeyB(sector, key) }.getOrDefault(false)
+                }
+                if (!authenticated) continue
+                val first = classic.sectorToBlock(sector)
+                val count = classic.getBlockCountInSector(sector)
+                for (index in 0 until count) {
+                    val block = first + index
+                    runCatching { classic.readBlock(block) }.getOrNull()?.let { data ->
+                        found += bytesToHex(data) to "BLOCK:$block=${bytesToHex(data)}"
+                    }
+                }
+            }
+            MifareDump(found)
+        } catch (_: Exception) {
+            MifareDump(found)
+        } finally {
+            runCatching { classic.close() }
+        }
+    }
+
+    private fun bytesToHex(bytes: ByteArray): String =
+        bytes.joinToString("") { String.format(Locale.US, "%02X", it.toInt() and 0xFF) }
+
+    private fun hexToBytes(hex: String): ByteArray =
+        ByteArray(hex.length / 2) { index ->
+            hex.substring(index * 2, index * 2 + 2).toInt(16).toByte()
+        }
+
+    private fun bcdDigits(bytes: ByteArray): String = buildString {
+        bytes.forEach { byte ->
+            val high = (byte.toInt() shr 4) and 0x0F
+            val low = byte.toInt() and 0x0F
+            append(if (high <= 9) high.toString() else "F")
+            append(if (low <= 9) low.toString() else "F")
+        }
+    }.trimEnd('F')
 
     private fun detectPaymentSystem(aids: List<String>, appLabels: List<String>): String? {
         val aidUpper = aids.map { it.uppercase(Locale.US) }
