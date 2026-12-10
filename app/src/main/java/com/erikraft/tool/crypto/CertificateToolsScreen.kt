@@ -15,10 +15,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +52,7 @@ private data class ExportFile(
     val bytes: ByteArray,
 )
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CertificateToolsScreen(navController: NavController) {
     val context = LocalContext.current
@@ -75,6 +81,23 @@ fun CertificateToolsScreen(navController: NavController) {
     var envelopeStatus by remember { mutableStateOf<String?>(null) }
     var envelopeError by remember { mutableStateOf<String?>(null) }
     var envelopeBusy by remember { mutableStateOf(false) }
+
+    // Explicit validity window (Material3 date pickers) — overrides the day counter when set.
+    var notBeforeMillis by remember { mutableStateOf<Long?>(null) }
+    var notAfterMillis by remember { mutableStateOf<Long?>(null) }
+    var showStartPicker by remember { mutableStateOf(false) }
+    var showEndPicker by remember { mutableStateOf(false) }
+
+    // Certificate stealing: pull an X.509 out of any file (PEM text, DER, ZIP/APK, PKCS#7).
+    var stealStatus by remember { mutableStateOf<String?>(null) }
+
+    // Certificate modifier: re-issue a PKCS#12 identity with new subject/validity.
+    var modifyPassword by remember { mutableStateOf("") }
+    var modifySourceName by remember { mutableStateOf<String?>(null) }
+    var modifySourceBytes by remember { mutableStateOf<ByteArray?>(null) }
+    var modifyStatus by remember { mutableStateOf<String?>(null) }
+    var modifyError by remember { mutableStateOf<String?>(null) }
+    var modifyBusy by remember { mutableStateOf(false) }
 
     val treeLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocumentTree()
@@ -158,6 +181,66 @@ fun CertificateToolsScreen(navController: NavController) {
         }
     }
 
+    val stealPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        envelopeBusy = true
+        envelopeError = null
+        stealStatus = null
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val (name, bytes) = readDocument(context, uri, MAX_ENVELOPE_BYTES)
+                    name to CertificateStealer.scan(name, bytes)
+                }
+            }
+            result.onSuccess { (name, found) ->
+                if (found.isEmpty()) {
+                    envelopeError = "Nenhum certificado X.509 encontrado em $name."
+                } else {
+                    val first = found.first()
+                    certPem = first.pem
+                    certLabel = "$name → ${first.subject}"
+                    stealStatus = buildString {
+                        appendLine("${found.size} certificado(s) encontrado(s) em $name:")
+                        found.take(6).forEach { item ->
+                            appendLine("• ${item.subject} (até ${item.notAfter}) — ${item.source}")
+                        }
+                    }
+                }
+            }.onFailure {
+                envelopeError = it.localizedMessage ?: it.javaClass.simpleName
+            }
+            envelopeBusy = false
+        }
+    }
+
+    val modifyPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        modifyBusy = true
+        modifyError = null
+        modifyStatus = null
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val (name, bytes) = readDocument(context, uri, MAX_ENVELOPE_BYTES)
+                    name to bytes
+                }
+            }
+            result.onSuccess { (name, bytes) ->
+                modifySourceName = name
+                modifySourceBytes = bytes
+                modifyStatus = "Identidade PKCS#12 carregada: $name (${formatFileSize(bytes.size.toLong())})"
+            }.onFailure {
+                modifyError = it.localizedMessage ?: it.javaClass.simpleName
+            }
+            modifyBusy = false
+        }
+    }
+
     fun saveDocument(name: String, mime: String, bytes: ByteArray) {
         pendingFiles = listOf(ExportFile(name, mime, bytes))
         treeLauncher.launch(null)
@@ -209,6 +292,8 @@ fun CertificateToolsScreen(navController: NavController) {
             organizationalUnit = organizationalUnit.trim(),
             country = country.trim().uppercase(Locale.US),
             validityDays = validityDays.toIntOrNull() ?: 0,
+            notBeforeMillis = notBeforeMillis,
+            notAfterMillis = notAfterMillis?.let { if (it > 0) it + 86_399_999L else it },
         )
         val validation = request.validationErrors()
         if (validation.isNotEmpty()) {
@@ -245,6 +330,64 @@ fun CertificateToolsScreen(navController: NavController) {
                 error = it.localizedMessage ?: it.javaClass.simpleName
             }
             busy = false
+        }
+    }
+
+    fun modifyCertificate() {
+        if (modifyBusy) return
+        val source = modifySourceBytes
+        if (source == null) {
+            modifyError = "Escolha a identidade PKCS#12 (.p12/.pfx) primeiro."
+            return
+        }
+        val request = CertificateRequest(
+            commonName = commonName.trim().ifBlank { "modified.local" },
+            organization = organization.trim(),
+            organizationalUnit = organizationalUnit.trim(),
+            country = country.trim().uppercase(Locale.US).ifBlank { "BR" },
+            validityDays = validityDays.toIntOrNull() ?: 365,
+            notBeforeMillis = notBeforeMillis,
+            notAfterMillis = notAfterMillis?.let { if (it > 0) it + 86_399_999L else it },
+        )
+        val validation = request.validationErrors()
+        if (validation.isNotEmpty()) {
+            modifyError = validation.joinToString("\n")
+            return
+        }
+        modifyBusy = true
+        modifyError = null
+        modifyStatus = null
+        scope.launch {
+            runCatching {
+                withContext(Dispatchers.Default) {
+                    val loaded = CertificateModifier.loadPkcs12(source, modifyPassword.toCharArray())
+                    val reissued = CertificateModifier.reissue(loaded, request)
+                    val exported = IdentityExporter.export(
+                        identity = reissued,
+                        request = request,
+                        password = if (modifyPassword.isEmpty()) null else modifyPassword.toCharArray(),
+                    )
+                    Triple(loaded, reissued, exported)
+                }
+            }.onSuccess { (loaded, reissued, exported) ->
+                pendingFiles = listOf(
+                    ExportFile("modified-certificate.crt", "application/x-x509-ca-cert", exported.certificatePem),
+                    ExportFile("modified-private.key", "application/octet-stream", exported.privateKeyPem),
+                    ExportFile("modified-identity.p12", "application/x-pkcs12", exported.pkcs12),
+                    ExportFile("MODIFICADO.txt", "text/plain", exported.readme.toByteArray(Charsets.UTF_8)),
+                )
+                fingerprint = sha256(reissued.certificateDer)
+                expiresAt = reissued.certificate.notAfter.toString()
+                modifyStatus = buildString {
+                    appendLine("Certificado reemitido de ${loaded.alias}.")
+                    appendLine(CertificateModifier.describe(reissued.certificate))
+                    append("A mesma chave privada foi preservada.")
+                }
+                treeLauncher.launch(null)
+            }.onFailure {
+                modifyError = it.localizedMessage ?: it.javaClass.simpleName
+            }
+            modifyBusy = false
         }
     }
 
@@ -300,7 +443,41 @@ fun CertificateToolsScreen(navController: NavController) {
                         label = { Text(stringResource(R.string.cert_tools_validity)) },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
+                        enabled = notAfterMillis == null || notBeforeMillis == null,
                     )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = { showStartPicker = true },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(
+                                notBeforeMillis?.let { "Início: ${formatPickerDate(it)}" }
+                                    ?: "Escolher início",
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = { showEndPicker = true },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(
+                                notAfterMillis?.let { "Fim: ${formatPickerDate(it)}" }
+                                    ?: "Escolher fim",
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                        }
+                    }
+                    if (notBeforeMillis != null || notAfterMillis != null) {
+                        OutlinedButton(
+                            onClick = {
+                                notBeforeMillis = null
+                                notAfterMillis = null
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text("Usar apenas o número de dias")
+                        }
+                    }
                     OutlinedTextField(
                         value = password,
                         onValueChange = { password = it.take(128) },
@@ -443,6 +620,88 @@ fun CertificateToolsScreen(navController: NavController) {
             }
 
             MaterialCard(modifier = Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        "Roubar certificado de outro arquivo",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        "Extrai certificados X.509 de qualquer arquivo escolhido: blocos PEM no meio de texto, " +
+                            "DER em qualquer posição, PKCS#7 e APK/ZIP (META-INF/*.RSA, *.DSA, *.EC, *.P7B).",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedButton(
+                        onClick = { stealPicker.launch(arrayOf("*/*")) },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !envelopeBusy,
+                    ) {
+                        Text("Procurar certificado em qualquer arquivo")
+                    }
+                    certPem?.let { pem ->
+                        Text(
+                            "Certificado ativo: ${CertificateEnvelope.describePem(pem) ?: certLabel ?: "ok"}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    stealStatus?.let {
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+
+            MaterialCard(modifier = Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        "Modificar certificado existente",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        "Carregue uma identidade PKCS#12 (.p12/.pfx), informe a senha e reemita o certificado " +
+                            "com o titular e as datas acima. A chave privada original é preservada e a nova " +
+                            "assinatura é válida para ela.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedButton(
+                        onClick = { modifyPicker.launch(arrayOf("*/*")) },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !modifyBusy,
+                    ) {
+                        Text(modifySourceName?.let { "Identidade: $it" } ?: "Carregar identidade PKCS#12")
+                    }
+                    OutlinedTextField(
+                        value = modifyPassword,
+                        onValueChange = { modifyPassword = it.take(128) },
+                        label = { Text("Senha do PKCS#12") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                    )
+                    Button(
+                        onClick = { modifyCertificate() },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !modifyBusy && modifySourceBytes != null,
+                    ) {
+                        Text(if (modifyBusy) "Reemitindo…" else "Reemitir certificado modificado")
+                    }
+                    modifyStatus?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                    }
+                    modifyError?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            }
+
+            MaterialCard(modifier = Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         stringResource(R.string.cert_tools_files_title),
@@ -485,7 +744,51 @@ fun CertificateToolsScreen(navController: NavController) {
             }
         }
     }
+
+    if (showStartPicker) {
+        val pickerState = rememberDatePickerState(
+            initialSelectedDateMillis = notBeforeMillis ?: System.currentTimeMillis(),
+        )
+        DatePickerDialog(
+            onDismissRequest = { showStartPicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    notBeforeMillis = pickerState.selectedDateMillis
+                    showStartPicker = false
+                }) { Text("OK") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showStartPicker = false }) { Text("Cancelar") }
+            },
+        ) {
+            DatePicker(state = pickerState)
+        }
+    }
+
+    if (showEndPicker) {
+        val pickerState = rememberDatePickerState(
+            initialSelectedDateMillis = notAfterMillis
+                ?: (notBeforeMillis?.plus(365L * 86_400_000L) ?: System.currentTimeMillis()),
+        )
+        DatePickerDialog(
+            onDismissRequest = { showEndPicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    notAfterMillis = pickerState.selectedDateMillis
+                    showEndPicker = false
+                }) { Text("OK") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEndPicker = false }) { Text("Cancelar") }
+            },
+        ) {
+            DatePicker(state = pickerState)
+        }
+    }
 }
+
+private fun formatPickerDate(millis: Long): String =
+    java.text.SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(java.util.Date(millis))
 
 private fun sha256(bytes: ByteArray): String =
     MessageDigest.getInstance("SHA-256").digest(bytes)

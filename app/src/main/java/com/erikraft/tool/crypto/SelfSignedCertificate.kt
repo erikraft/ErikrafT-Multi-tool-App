@@ -35,14 +35,34 @@ internal object SelfSignedCertificate {
     fun generate(request: CertificateRequest): GeneratedIdentity {
         val errors = request.validationErrors()
         require(errors.isEmpty()) { errors.joinToString(" ") }
-
         val keyPair = KeyPairGenerator.getInstance("RSA").apply {
             initialize(request.keySize)
         }.generateKeyPair()
+        return sign(request, keyPair.private, keyPair.public, keyPair.private.encoded)
+    }
 
+    /**
+     * Re-issues a certificate for an already existing key pair. Used by the certificate
+     * modifier: the subject/validity change, but the private key (and therefore the key
+     * material) is preserved so the new certificate still matches the original identity.
+     */
+    fun generateWithKey(request: CertificateRequest, privateKey: PrivateKey, publicKey: PublicKey): GeneratedIdentity {
+        val errors = request.validationErrors()
+        require(errors.isEmpty()) { errors.joinToString(" ") }
+        return sign(request, privateKey, publicKey, privateKey.encoded)
+    }
+
+    private fun sign(
+        request: CertificateRequest,
+        privateKey: PrivateKey,
+        publicKey: PublicKey,
+        privateKeyDer: ByteArray,
+    ): GeneratedIdentity {
         val now = System.currentTimeMillis()
-        val notBefore = Date(now - 60_000L)
-        val notAfter = Date(now + request.validityDays.toLong() * 86_400_000L)
+        val notBefore = java.util.Date(request.notBeforeMillis ?: (now - 60_000L))
+        val notAfter = java.util.Date(
+            request.notAfterMillis ?: (notBefore.time + request.validityDays.toLong() * 86_400_000L),
+        )
         val serial = BigInteger(64, SecureRandom()).abs().add(BigInteger.ONE)
         val signatureAlgorithm = Der.sequence(Der.oid(OID_SHA256_RSA), Der.nullValue())
         val name = buildName(request)
@@ -71,12 +91,12 @@ internal object SelfSignedCertificate {
             name,
             Der.sequence(Der.utcTime(notBefore), Der.utcTime(notAfter)),
             name,
-            keyPair.public.encoded,
+            publicKey.encoded,
             extensions,
         )
 
         val signature = Signature.getInstance("SHA256withRSA").run {
-            initSign(keyPair.private)
+            initSign(privateKey)
             update(tbsCertificate)
             sign()
         }
@@ -91,9 +111,9 @@ internal object SelfSignedCertificate {
         return GeneratedIdentity(
             certificate = certificate,
             certificateDer = certificateDer,
-            privateKey = keyPair.private,
-            publicKey = keyPair.public,
-            privateKeyDer = keyPair.private.encoded,
+            privateKey = privateKey,
+            publicKey = publicKey,
+            privateKeyDer = privateKeyDer,
         )
     }
 

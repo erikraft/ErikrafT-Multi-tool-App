@@ -637,28 +637,50 @@ private fun TerminalDialog(card: NfcCard, onDismiss: () -> Unit) {
 
 private fun NfcScanEntity.toLabCard(): NfcCard {
     val cleanUid = uidHex.replace(" ", "").replace(":", "")
-    val panMatch = Pattern.compile("\\b\\d{13,19}\\b").matcher(emvInfo.orEmpty())
-    val pan = if (panMatch.find()) panMatch.group() else ""
+    val info = emvInfo.orEmpty()
+    fun field(name: String): String =
+        Regex("(?m)^" + Regex.escape(name) + ":\\s*(.+)$").find(info)?.groupValues?.get(1)?.trim().orEmpty()
+    val transcript = Regex("(?m)^APDU:[0-9A-Fa-f]+=[0-9A-Fa-f]+$")
+        .findAll(info)
+        .map { it.value }
+        .toList()
+    val blocks = Regex("(?m)^BLOCK:\\s*([0-9A-Fa-f]+)").findAll(info)
+        .map { it.groupValues[1].uppercase(Locale.US) }
+        .toList()
+    val pan = field("PAN").ifBlank {
+        val panMatch = Pattern.compile("\\b\\d{13,19}\\b").matcher(info)
+        if (panMatch.find()) panMatch.group() else ""
+    }
+    val aid = field("AID").ifBlank { "A0000000031010" }
+    val label = field("BANDEIRA")
     return NfcCard(
         id = System.currentTimeMillis(),
         label = "Leitura ${cleanUid.takeLast(8)}",
         kind = if (emvDetected || pan.isNotBlank()) NfcCardKind.EMV else NfcCardKind.TRANSIT,
         uid = cleanUid,
-        atqa = "0000",
-        sak = "00",
-        sectorBlocks = ndefHex.orEmpty()
-            .replace(" ", "")
-            .chunked(32)
-            .filter { it.isNotEmpty() }
-            .take(8),
+        atqa = field("ATQA").ifBlank { "0000" },
+        sak = field("SAK").ifBlank { "00" },
+        sectorBlocks = blocks.ifEmpty {
+            ndefHex.orEmpty()
+                .replace(" ", "")
+                .chunked(32)
+                .filter { it.isNotEmpty() }
+                .take(8)
+        },
         transitSystem = techListCsv,
+        transitSerial = field("PAN").ifBlank { cleanUid.takeLast(8) },
         pan = pan,
-        holder = "LEITURA NFC",
+        expiry = field("VALIDADE"),
+        holder = field("TITULAR").ifBlank { "LEITURA NFC" },
+        aid = aid,
+        appLabel = label.ifBlank { field("Aplicativos").ifBlank { "NFC" } },
+        apduTranscript = transcript,
         notes = buildString {
             append("Importado de uma leitura NFC em ")
             append(java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(java.util.Date(scannedAtMillis)))
             if (!ndefContent.isNullOrBlank()) append("\nNDEF: ${ndefContent.take(160)}")
-            if (!emvInfo.isNullOrBlank()) append("\nEMV: ${emvInfo.take(160)}")
+            if (info.isNotBlank()) append("\nEMV: ${info.take(240)}")
+            if (transcript.isNotEmpty()) append("\n${transcript.size} APDU reais gravados para emulação.")
         },
     )
 }

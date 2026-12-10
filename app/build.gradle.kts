@@ -15,6 +15,7 @@ plugins {
 android {
     namespace = "com.erikraft.tool"
     compileSdk = 36
+    buildToolsVersion = "36.0.0"
 
     defaultConfig {
         applicationId = "com.erikraft.tool"
