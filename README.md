@@ -45,6 +45,8 @@ The fork adds the first pieces of a Flipper-style capture workflow:
 - **Capture Vault** — stores Flipper-format captures (`.ir`, `.sub`, `.nfc`, `.rfid`, `.ibtn`, Bad USB `.txt`) in app-private storage, with import from a picked file, an HTTP(S) URL, or the bundled Flipper-IRDB library.
 - **Signal Lab** — live magnetometer/EMF, compass, light and proximity readouts plus an IR-emitter test.
 - **EPH1 hardware bridge** — a framed, CRC-checked protocol for a companion ESP32/RPi that provides Sub-GHz (CC1101), 1-Wire/iButton and SDR. The app-side codec and the USB-Serial transport are in place; the board needs matching firmware.
+- **BLE Serial Bridge** — connect to a BLE-UART peripheral (Flipper Zero BLE serial or any writable/notify GATT pair) and exchange raw lines.
+- **Bad USB scripts, Captive Portal Lab and Wi-Fi Analyzer** — browse the bundled DuckyScript payloads, serve the bundled captive-portal pages over HTTP, and scan nearby access points.
 
 See [docs/FLIPPER_INTEROP.md](docs/FLIPPER_INTEROP.md) for formats, frame layout, commands and the capability matrix (what a phone can and cannot do without an accessory).
 

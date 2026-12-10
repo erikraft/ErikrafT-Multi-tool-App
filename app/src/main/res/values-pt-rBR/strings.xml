@@ -2102,4 +2102,32 @@
     <string name="signal_ir_sent">Rajada IR enviada.</string>
     <string name="signal_ir_unsupported">Este aparelho não tem emissor IR.</string>
     <string name="signal_waiting">Aguardando dados do sensor…</string>
+<!-- Scripts Bad USB -->
+    <string name="ducky_title">Scripts Bad USB</string>
+    <string name="ducky_desc">Payloads DuckyScript embutidos. Veja e copie o código; a execução fica com a ferramenta HID e um dispositivo compatível.</string>
+    <!-- Laboratório de captive portal -->
+    <string name="captive_title">Laboratório de Captive Portal</string>
+    <string name="captive_desc">Serve uma das páginas de captive portal embutidas a partir deste celular via HTTP. Aponte outro dispositivo na mesma rede para o endereço mostrado. Isso serve páginas; não sequestra DNS.</string>
+    <string name="captive_start">Iniciar servidor</string>
+    <string name="captive_stop">Parar servidor</string>
+    <string name="captive_running">Servindo em:</string>
+    <string name="captive_stopped">Servidor parado.</string>
+    <string name="captive_error">Falha ao iniciar: %1$s</string>
+    <!-- Analisador Wi-Fi -->
+    <string name="wifi_analyzer_title">Analisador Wi-Fi</string>
+    <string name="wifi_analyzer_desc">Escaneia pontos de acesso próximos com canal, RSSI e segurança. Exige permissão de localização e localização ativa no Android.</string>
+    <string name="wifi_scan">Escanear</string>
+    <string name="wifi_scanning">Escaneando…</string>
+    <string name="wifi_no_results">Nenhum ponto de acesso ainda.</string>
+    <string name="wifi_permission">A permissão de localização é obrigatória para ler os resultados do scan.</string>
+    <!-- Ponte serial BLE -->
+    <string name="ble_bridge_title">Ponte Serial BLE</string>
+    <string name="ble_bridge_desc">Conecta a um dispositivo BLE UART (serial BLE do Flipper Zero ou qualquer par GATT com escrita/notificação) e troca linhas cruas. Permissões e pareamento precisam estar concedidos.</string>
+    <string name="ble_connect">Conectar</string>
+    <string name="ble_disconnect">Desconectar</string>
+    <string name="ble_send">Enviar</string>
+    <string name="ble_no_devices">Nenhum dispositivo BLE encontrado.</string>
+    <string name="ble_connected">Conectado</string>
+    <string name="ble_disconnected">Desconectado</string>
+    <string name="common_close">Fechar</string>
 </resources>

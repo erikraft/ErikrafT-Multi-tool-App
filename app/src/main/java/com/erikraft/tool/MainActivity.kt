@@ -118,6 +118,10 @@ import com.erikraft.tool.ble.contacts.BleContactShareScreen
 import com.erikraft.tool.hardware.bridge.HardwareBridgeScreen
 import com.erikraft.tool.sensors.SignalLabScreen
 import com.erikraft.tool.vault.VaultScreen
+import com.erikraft.tool.badusb.DuckyScriptScreen
+import com.erikraft.tool.flipper.FlipperBridgeScreen
+import com.erikraft.tool.network.CaptivePortalLabScreen
+import com.erikraft.tool.network.WifiAnalyzerScreen
 import com.erikraft.tool.onboarding.PermissionsOnboardingScreen
 import com.erikraft.tool.smartplug.SmartPlugScreen
 import com.erikraft.tool.usb.OmgCableScreen
@@ -794,6 +798,10 @@ fun MainScaffold(
             composable("other/hardware_bridge") { HardwareBridgeScreen(screenNavController) }
             composable("other/vault") { VaultScreen(screenNavController) }
             composable("other/signal_lab") { SignalLabScreen(screenNavController) }
+            composable("other/ducky_scripts") { DuckyScriptScreen(screenNavController) }
+            composable("other/captive_portal") { CaptivePortalLabScreen(screenNavController) }
+            composable("other/wifi_analyzer") { WifiAnalyzerScreen(screenNavController) }
+            composable("other/flipper_bridge") { FlipperBridgeScreen(screenNavController) }
             composable("other/pdf_tools") { PdfToolsScreen(screenNavController) }
             composable("other/sstv") { SstvScreen(screenNavController) }
             composable("other/terminal") { TerminalScreen(screenNavController) }

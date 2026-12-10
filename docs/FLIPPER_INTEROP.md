@@ -42,6 +42,30 @@ Live readout of the phone's own sensors:
 
 No accessory is required. A device without a given sensor simply shows “waiting”.
 
+## Native utilities
+
+### Bad USB scripts
+
+Read-only browser for the DuckyScript payloads bundled under `assets/bad_usb_scripts`. It shows and
+copies the source; execution stays with the HID tool and a compatible device.
+
+### Captive Portal Lab
+
+Serves one of the bundled `assets/captive_portal/*.html` pages over HTTP from the phone (port 8080)
+and lists the local IPv4 addresses to point another device at. It serves pages; it does not hijack
+DNS or intercept traffic.
+
+### Wi-Fi Analyzer
+
+Scans nearby access points (SSID, BSSID, RSSI, channel, capabilities). It requires the declared
+location permission and location services, matching Android's scan-results policy.
+
+### BLE Serial Bridge
+
+Generic BLE-UART client: scan, connect, discover services, pick the first writable and first
+notify/indicate characteristic, and exchange raw lines. This covers the Flipper Zero BLE serial
+profile and generic BLE-UART boards without assuming a vendor-specific RPC schema.
+
 ## EPH1 hardware bridge
 
 Phones cannot transmit Sub-GHz, read 125 kHz RFID, or drive 1-Wire. EPH1 is the framed protocol
@@ -85,7 +109,8 @@ frames in the log.
 These require physical hardware and/or firmware that cannot be validated in CI, so they are
 documented rather than claimed:
 
-- Flipper Zero BLE/RPC bridge and Flipper One companion screen;
+- Flipper Zero protobuf RPC (the BLE serial transport is in, but the vendor RPC schema is not
+  implemented) and the Flipper One companion screen;
 - CC1101 / 1-Wire / EM4100 firmware for the companion board;
 - SDR (RTL-SDR/HackRF) spectrum and IQ replay;
 - MIFARE Classic key recovery and NTAG/Amiibo emulation (Android HCE cannot emulate those);

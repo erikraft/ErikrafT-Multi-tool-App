@@ -2205,4 +2205,32 @@
     <string name="signal_ir_sent">IR burst sent.</string>
     <string name="signal_ir_unsupported">This device has no IR emitter.</string>
     <string name="signal_waiting">Waiting for sensor data…</string>
+<!-- Bad USB scripts -->
+    <string name="ducky_title">Bad USB scripts</string>
+    <string name="ducky_desc">Bundled DuckyScript payloads. View and copy the source; execution is handled by the HID tool with a compatible device.</string>
+    <!-- Captive portal lab -->
+    <string name="captive_title">Captive Portal Lab</string>
+    <string name="captive_desc">Serve one of the bundled captive-portal pages from this phone over HTTP. Point another device on the same network at the shown address. This serves pages; it does not hijack DNS.</string>
+    <string name="captive_start">Start server</string>
+    <string name="captive_stop">Stop server</string>
+    <string name="captive_running">Serving on:</string>
+    <string name="captive_stopped">Server stopped.</string>
+    <string name="captive_error">Could not start: %1$s</string>
+    <!-- Wi-Fi analyzer -->
+    <string name="wifi_analyzer_title">Wi-Fi Analyzer</string>
+    <string name="wifi_analyzer_desc">Scan nearby access points with channel, RSSI and security. Requires location permission and location services on Android.</string>
+    <string name="wifi_scan">Scan</string>
+    <string name="wifi_scanning">Scanning…</string>
+    <string name="wifi_no_results">No access points yet.</string>
+    <string name="wifi_permission">Location permission is required to read scan results.</string>
+    <!-- BLE serial bridge -->
+    <string name="ble_bridge_title">BLE Serial Bridge</string>
+    <string name="ble_bridge_desc">Connect to a BLE UART device (Flipper Zero BLE serial or any writable/notify GATT pair) and exchange raw lines. Permissions and pairing must already be granted.</string>
+    <string name="ble_connect">Connect</string>
+    <string name="ble_disconnect">Disconnect</string>
+    <string name="ble_send">Send</string>
+    <string name="ble_no_devices">No BLE devices found.</string>
+    <string name="ble_connected">Connected</string>
+    <string name="ble_disconnected">Disconnected</string>
+    <string name="common_close">Close</string>
 </resources>
