@@ -182,5 +182,7 @@ fun WindowsKeyScreen(navController: NavController) {
                 }
             }
         }
-    }
+            }
+        }
+    )
 }
