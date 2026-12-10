@@ -35,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,7 +47,6 @@ import com.erikraft.tool.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.Locale
 
 @Composable
 fun WhatsAppMediaBrowserScreen(navController: NavController) {
@@ -59,7 +59,7 @@ fun WhatsAppMediaBrowserScreen(navController: NavController) {
     var status by remember { mutableStateOf<String?>(null) }
     var hasAccess by remember { mutableStateOf(WhatsAppMediaBrowser.hasAccess(context)) }
     var rootPaths by remember { mutableStateOf(WhatsAppMediaBrowser.availableRootPaths()) }
-    val language = Locale.getDefault().language
+    val language = LocalConfiguration.current.locales[0].language
     val totalBytes = remember(items) { items.sumOf { it.sizeBytes } }
 
     suspend fun reload() {
