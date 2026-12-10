@@ -2046,4 +2046,8 @@
     <string name="catalog_advisories_desc">Avaliação dos patches KRACK e BlueBorne com o estado local do Wi-Fi e Bluetooth.</string>
     <string name="catalog_osint_desc">Consoles OSIRIS e Visão do Olho de Deus hospedados dentro de um WebView.</string>
     <string name="catalog_link_desc">Conecte ou encerre links HFP/A2DP de dispositivos Bluetooth pareados.</string>
+    <string name="winkey_generator_title">Gerador de Chaves do Windows</string>
+    <string name="winkey_generator_desc">Chuta chaves de ativação do Windows (Home/Pro/7/8.1) no formato XXXXX-XXXXX-XXXXX-XXXXX-XXXXX.</string>
+    <string name="tor_search_title">Pesquisa .onion (Tor)</string>
+    <string name="tor_search_desc">Pesquisa sites .onion via Rede Tor no WebView, com abrir no navegador externo.</string>
 </resources>

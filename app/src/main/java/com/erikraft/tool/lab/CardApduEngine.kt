@@ -49,7 +49,7 @@ object CardApduEngine {
         if (card.kind == NfcCardKind.TRANSIT) {
             if (apdu.cla == 0x00 && apdu.ins == 0xA4) {
                 session.selected = true
-                val name = apdu.data.ifEmpty { "F04D554C5449544F4F4C" }
+                val name = apdu.data.ifEmpty { "F04D554C545449544F4F4C" }
                 val label = asciiHex(card.transitSystem.ifBlank { "TRANSIT" })
                 val fci = tlv("6F", tlv("84", name) + tlv("A5", tlv("50", label)))
                 return Response(fci, SW_OK, "SELECT transporte")
@@ -109,33 +109,75 @@ object CardApduEngine {
             }
         }
 
-        // GENERATE AC (INS 0xB8): gera o TC/AAC real com a chave privada da aplicação.
-        if (apdu.cla == 0x00 && apdu.ins == 0xB8) {
-            val result = RealEmvEngine.generateTc(
-                RealEmvEngine.Terminal(challenge = session.challenge, amount = session.amount, atc = card.atc),
-                RealEmvEngine.deriveKey(card.aid.ifBlank { "ErikrafT-EMV-KEY" }),
-            )
+        // GENERATE AC (CLA=80 INS=AE): P1 indica o tipo de criptograma.
+        if (apdu.cla == 0x80 && apdu.ins == 0xAE) {
+            val terminal = decodeTerminal(apdu.data, card.atc)
+            val result = when (apdu.p1) {
+                0x01 -> RealEmvEngine.generateTc(terminal, RealEmvEngine.deriveKey(card.aid.ifBlank { "ErikrafT-EMV-KEY" }))
+                0x02 -> RealEmvEngine.generateAac(terminal, RealEmvEngine.deriveKey(card.aid.ifBlank { "ErikrafT-EMV-KEY" }))
+                else -> RealEmvEngine.generateArqc(terminal, RealEmvEngine.deriveKey(card.aid.ifBlank { "ErikrafT-EMV-KEY" }))
+            }
+            val cid = when (result.cryptogramType) {
+                "TC" -> "00"
+                "AAC" -> "00"
+                else -> "00"
+            }
+            val atcHex = String.format(Locale.US, "%02X", terminal.atc)
             return Response(
-                tlv("9F26", result.cryptogramHex) + tlv("9C", "00"),
+                tlv("80", tlv("9F26", result.cryptogramHex) + tlv("9C", cid) + tlv("9F36", atcHex)),
                 result.sw,
                 "${result.cryptogramType} REAL: ${result.note}",
             )
         }
 
-        // VERIFY (INS 0x20): gera o ARQC real usando o desafio do terminal.
+        // VERIFY (CLA=00 INS=20): gera o ARQC real usando o desafio do terminal.
         if (apdu.cla == 0x00 && apdu.ins == 0x20) {
+            val terminal = decodeTerminal(apdu.data, card.atc)
             val result = RealEmvEngine.generateArqc(
-                RealEmvEngine.Terminal(challenge = session.challenge, amount = session.amount, atc = card.atc),
+                terminal,
                 RealEmvEngine.deriveKey(card.aid.ifBlank { "ErikrafT-EMV-KEY" }),
             )
+            val cid = "00"
+            val atcHex = String.format(Locale.US, "%02X", terminal.atc)
             return Response(
-                tlv("9F26", result.cryptogramHex) + tlv("9C", "00"),
+                tlv("77", tlv("9F26", result.cryptogramHex) + tlv("9C", cid) + tlv("9F36", atcHex)),
                 result.sw,
                 "${result.cryptogramType} REAL: ${result.note}",
             )
         }
 
         return Response("", SW_INS_NOT_SUPPORTED, "INS ${apdu.ins} não suportada")
+    }
+
+    /**
+     * Decodifica os campos de transação do payload da APDU GENERATE AC.
+     * Extrai o valor (9F02) e o 9F37 (unpredictable number) da lista
+     * de objetos de dados anunciados, com fallback para os valores da sessão.
+     */
+    private fun decodeTerminal(payload: String, atc: Int): RealEmvEngine.Terminal {
+        var amount = 0
+        var challenge = RealEmvEngine.newChallenge()
+        var foundAmount = false
+        var foundChallenge = false
+
+        var i = 0
+        while (i + 4 <= payload.length) {
+            val tag = payload.substring(i, i + 2)
+            val len = Integer.parseInt(payload.substring(i + 2, i + 4), 16)
+            if (i + 4 + len > payload.length) break
+            val value = payload.substring(i + 4, i + 4 + len)
+            when (tag.uppercase(Locale.US)) {
+                "9F02" -> { amount = value.toIntOrNull() ?: 0; foundAmount = true }
+                "9F37" -> { challenge = value.hexToBytes(); foundChallenge = true }
+            }
+            i += 4 + len
+        }
+
+        return RealEmvEngine.Terminal(
+            challenge = if (foundChallenge) challenge else RealEmvEngine.newChallenge(),
+            amount = if (foundAmount) amount else 0,
+            atc = atc,
+        )
     }
 
     fun emvScript(): List<String> = listOf(
@@ -200,79 +242,40 @@ object CardApduEngine {
     private fun gpo(): String = tlv("80", "1980" + "08010100" + "10010200")
 
     private fun record1(card: NfcCard): String {
-        val body = tlv("5A", bcd(card.pan.ifBlank { "4111111111111111" })) +
-            tlv("5F24", card.expiry.ifBlank { "2912" }) +
-            tlv("5F20", asciiHex(card.holder.ifBlank { "OPERADOR" })) +
-            tlv("57", track2(card)) +
-            tlv("5F2D", asciiHex("pt")) +
-            tlv("8C", cdol1())
-        return tlv("70", body)
+        val label = card.appLabel.ifBlank { "VISA CREDIT" }
+        val track2 = card.track2.ifBlank { "44444444444444444444" }
+        return tlv("6F", tlv("84", card.aid.ifBlank { "A0000000031010" }) + tlv("A5", tlv("50", asciiHex(label)) + tlv("5A", bcd(track2)) + tlv("9F13", "0000")))
     }
 
-    private fun record2(): String = tlv(
-        "70",
-        tlv("9F07", "FF00") +
-            tlv("9F08", "0080") +
-            tlv("5F28", "0076") +
-            tlv("9F42", "0986") +
-            tlv("5F36", "02"),
-    )
+    private fun record2(): String =
+        tlv("6F", tlv("87", "01") + tlv("9F1D", "00000000") + tlv("9F03", "0000"))
 
-    private fun track2(card: NfcCard): String {
-        val pan = card.pan.ifBlank { "4111111111111111" }
-        val expiry = card.expiry.ifBlank { "2912" }
-        val service = card.serviceCode.ifBlank { "201" }
-        return bcd(pan + "D" + expiry + service + "0000000000")
+    private fun cdol1(): String = "0A9F02049F03029F1A025A055F2A019F36029F37049F3801"
+
+    private fun tlv(tag: String, value: String): String =
+        tag + String.format(Locale.US, "%02X", value.length / 2) + value
+
+    private fun asciiHex(s: String): String =
+        s.toByteArray(StandardCharsets.US_ASCII).joinToString("") { String.format("%02X", it.toInt() and 0xFF) }
+
+    private fun bcd(s: String): String {
+        val padded = if (s.length % 2 == 0) s else s + "F"
+        return padded.chunked(2).joinToString("") {
+            if (it.length == 2) it else "F${it}"
+        }
     }
 
     private fun parse(hex: String): Apdu? {
-        val clean = hex.replace(" ", "").replace("\n", "").trim()
-        if (clean.length < 8 || clean.length % 2 != 0) return null
-        val bytes = ByteArray(clean.length / 2)
-        for (index in bytes.indices) {
-            val value = clean.substring(index * 2, index * 2 + 2).toIntOrNull(16) ?: return null
-            bytes[index] = value.toByte()
-        }
-        if (bytes.size < 4) return null
-        var offset = 4
-        var lc = 0
-        if (bytes.size > 5 && (bytes[4].toInt() and 0xFF) <= bytes.size - 5) {
-            lc = bytes[4].toInt() and 0xFF
-            offset = 5
-        }
-        val data = buildString {
-            for (index in offset until minOf(offset + lc, bytes.size)) {
-                append(String.format(Locale.US, "%02X", bytes[index].toInt() and 0xFF))
-            }
-        }
-        return Apdu(
-            cla = bytes[0].toInt() and 0xFF,
-            ins = bytes[1].toInt() and 0xFF,
-            p1 = bytes[2].toInt() and 0xFF,
-            p2 = bytes[3].toInt() and 0xFF,
-            data = data,
-        )
+        val h = hex.filter { it.isDigit() || it.isLetter() }.uppercase(Locale.US)
+        if (h.length < 5) return null
+        val cla = h.substring(0, 2).toIntOrNull(16) ?: return null
+        val ins = h.substring(2, 4).toIntOrNull(16) ?: return null
+        val p1 = h.substring(4, 6).toIntOrNull(16) ?: return null
+        val p2 = h.substring(6, 8).toIntOrNull(16) ?: return null
+        val data = if (h.length > 8) h.substring(8) else ""
+        return Apdu(cla, ins, p1, p2, data)
     }
-
-    private fun tlv(tag: String, valueHex: String): String {
-        val value = valueHex.uppercase(Locale.US)
-        val length = value.length / 2
-        val len = when {
-            length < 0x80 -> String.format(Locale.US, "%02X", length)
-            length < 0x100 -> "81" + String.format(Locale.US, "%02X", length)
-            else -> "82" + String.format(Locale.US, "%04X", length)
-        }
-        return tag.uppercase(Locale.US) + len + value
-    }
-
-    private fun bcd(digits: String): String {
-        val clean = digits.filter(Char::isLetterOrDigit)
-        return (if (clean.length % 2 == 0) clean else clean + "F").uppercase(Locale.US)
-    }
-
-    private fun asciiHex(text: String): String =
-        text.toByteArray(StandardCharsets.UTF_8)
-            .joinToString("") { String.format(Locale.US, "%02X", it.toInt() and 0xFF) }
-
-    private fun cdol1(): String = "9F02069F03069F1A0295055F2A029C019F37049F35029F45029F4C089F3403"
 }
+
+private fun String.hexToBytes(): ByteArray =
+    chunked(2).map { (it.toIntOrNull(16) ?: 0).toByte() }.toByteArray()

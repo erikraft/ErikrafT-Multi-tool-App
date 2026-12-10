@@ -57,23 +57,23 @@ fun WindowsKeyScreen(navController: NavController) {
     val clipboard = LocalClipboardManager.current
     var edition by remember { mutableStateOf(WindowsKeyGenerator.EDITIONS[0].name) }
     var count by remember { mutableStateOf("10") }
-    var candidates by remember { mutableStateListOf<WindowsKeyGenerator.CandidateKey>() }
+    var candidates by remember { mutableStateOf<List<WindowsKeyGenerator.CandidateKey>>(emptyList()) }
+    val normalizedCount = (count.toIntOrNull()?.coerceIn(1, 50) ?: 10).toString()
 
     fun generate() {
-        candidates = WindowsKeyGenerator.generate(edition, count.toIntOrNull()?.coerceIn(1, 50) ?: 10)
+        candidates = WindowsKeyGenerator.generate(edition, normalizedCount.toInt())
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-    ) {
-        BlurHeaderBox(
-            title = "Gerador de Chaves do Windows",
-            subtitle = "Chuta possibilidades de ativação",
-        )
-
-        Spacer(Modifier.height(12.dp))
+    BlurHeaderBox(
+        title = "Gerador de Chaves do Windows",
+        content = { headerPadding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(16.dp)
+                    .padding(top = headerPadding),
+            ) {
+                Spacer(Modifier.height(12.dp))
 
         MaterialCard {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -111,7 +111,7 @@ fun WindowsKeyScreen(navController: NavController) {
                 ) {
                     Icon(Icons.Filled.Refresh, contentDescription = null)
                     Spacer(Modifier.padding(horizontal = 8.dp))
-                    Text("Chutar ${count.toIntOrNull() ?: 10} chaves")
+                    Text("Chutar $normalizedCount chaves")
                 }
             }
         }

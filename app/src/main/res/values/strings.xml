@@ -2149,4 +2149,8 @@
     <string name="emoji_encoder_copy">Copy output</string>
     <string name="emoji_encoder_clear">Clear input</string>
     <string name="emoji_encoder_copied">Copied to clipboard</string>
+    <string name="winkey_generator_title">Windows Key Generator</string>
+    <string name="winkey_generator_desc">Generates Windows activation keys (Home/Pro/7/8.1) in XXXXX-XXXXX-XXXXX-XXXXX-XXXXX format.</string>
+    <string name="tor_search_title">.onion Search (Tor)</string>
+    <string name="tor_search_desc">Searches .onion sites via Tor Network in WebView, with option to open in external browser.</string>
 </resources>

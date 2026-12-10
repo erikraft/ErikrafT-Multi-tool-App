@@ -1,6 +1,7 @@
 package com.erikraft.tool.tor
 
 import android.annotation.SuppressLint
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.webkit.WebChromeClient
@@ -11,6 +12,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -27,6 +29,8 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -36,7 +40,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.navigation.NavController
@@ -108,7 +111,21 @@ fun TorSearchScreen(navController: NavController) {
                         onClick = {
                             selected = index
                             failure = null
-                            webView?.loadUrl(target.url)
+                            try {
+                                val torIntent = Intent(Intent.ACTION_VIEW, Uri.parse(target.url))
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                torIntent.setClassName("org.torproject.torbrowser", "org.torproject.torbrowser.ui.MainActivity")
+                                context.startActivity(torIntent)
+                            } catch (e: ActivityNotFoundException) {
+                                try {
+                                    context.startActivity(
+                                        Intent(Intent.ACTION_VIEW, Uri.parse(target.url))
+                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                    )
+                                } catch (e2: ActivityNotFoundException) {
+                                    failure = "Nenhum navegador disponível. Instale o Tor Browser."
+                                }
+                            }
                         },
                         label = { Text(target.label) },
                     )
@@ -142,7 +159,7 @@ fun TorSearchScreen(navController: NavController) {
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = TorPurple),
                 ) {
-                    Icon(Icons.Filled.Search, contentDescription = null)
+                    Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.tor_search_desc))
                 }
             }
 
@@ -180,10 +197,21 @@ fun TorSearchScreen(navController: NavController) {
                     val url = if (query.isNotBlank() && target.url == "https://onionsearch.com/") {
                         "https://onionsearch.com/?q=${Uri.encode(query)}"
                     } else target.url
-                    context.startActivity(
-                        Intent(Intent.ACTION_VIEW, Uri.parse(url))
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                    )
+                    try {
+                        val torIntent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        torIntent.setClassName("org.torproject.torbrowser", "org.torproject.torbrowser.ui.MainActivity")
+                        context.startActivity(torIntent)
+                    } catch (e: ActivityNotFoundException) {
+                        try {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        } catch (e2: ActivityNotFoundException) {
+                            failure = "Nenhum navegador disponível. Instale o Tor Browser."
+                        }
+                    }
                 }) {
                     Icon(Icons.Filled.OpenInNew, contentDescription = "Abrir no navegador")
                 }
@@ -199,6 +227,7 @@ fun TorSearchScreen(navController: NavController) {
                         webViewClient = object : WebViewClient() {
                             override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
                                 loading = true
+                                failure = null
                             }
 
                             override fun onPageFinished(view: WebView?, url: String?) {
@@ -206,8 +235,10 @@ fun TorSearchScreen(navController: NavController) {
                             }
 
                             override fun onReceivedError(view: WebView?, request: android.webkit.WebResourceRequest?, error: android.webkit.WebResourceError?) {
-                                loading = false
-                                failure = "Falha ao carregar ${error?.description}. Tente abrir no navegador externo com Tor ativo."
+                                if (request?.isForMainFrame == true) {
+                                    loading = false
+                                    failure = "Falha ao carregar ${error?.description}. Tente abrir no navegador externo com Tor ativo."
+                                }
                             }
                         }
                         webChromeClient = object : WebChromeClient() {
@@ -216,7 +247,22 @@ fun TorSearchScreen(navController: NavController) {
                             }
                         }
                         webView = this
-                        loadUrl(targets[selected].url)
+                        // Don't load in unconfigured WebView — hand off to Tor Browser
+                        try {
+                            val torIntent = Intent(Intent.ACTION_VIEW, Uri.parse(targets[selected].url))
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            torIntent.setClassName("org.torproject.torbrowser", "org.torproject.torbrowser.ui.MainActivity")
+                            context.startActivity(torIntent)
+                        } catch (e: ActivityNotFoundException) {
+                            try {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_VIEW, Uri.parse(targets[selected].url))
+                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                )
+                            } catch (e2: ActivityNotFoundException) {
+                                failure = "Nenhum navegador disponível. Instale o Tor Browser."
+                            }
+                        }
                     }
                 },
             )
