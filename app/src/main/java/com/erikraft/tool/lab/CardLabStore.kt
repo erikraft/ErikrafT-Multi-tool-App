@@ -33,6 +33,18 @@ data class NfcCard(
     val balanceLabel: String
         get() = String.format(java.util.Locale.US, "R$ %.2f", balanceCents / 100.0)
 
+    /**
+     * EMV track-2 equivalent (PAN 'D' expiry service-code, then discretionary filler) for
+     * cards captured without a magnetic stripe. Blank when no PAN is stored, so callers
+     * can fall back to a placeholder.
+     */
+    val track2: String
+        get() = if (pan.isBlank()) {
+            ""
+        } else {
+            pan + "D" + expiry.ifBlank { "2912" } + serviceCode.ifBlank { "201" } + "0000000000"
+        }
+
     fun toJson(): JSONObject = JSONObject().apply {
         put("id", id)
         put("label", label)

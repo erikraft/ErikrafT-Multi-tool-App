@@ -1007,6 +1007,11 @@ fun MainScaffold(
                 val qrId = backStackEntry.arguments?.getString("qrId") ?: ""
                 QrDetailScreen(qrId, screenNavController)
             }
+
+            composable("winkey_generator") { com.erikraft.tool.winkey.WindowsKeyScreen(screenNavController) }
+            composable("other/winkey_generator") { com.erikraft.tool.winkey.WindowsKeyScreen(screenNavController) }
+            composable("tor_search") { com.erikraft.tool.tor.TorSearchScreen(screenNavController) }
+            composable("other/tor_search") { com.erikraft.tool.tor.TorSearchScreen(screenNavController) }
             composable("audio_scanner") { AudioScannerScreen(screenNavController) }
             composable("other/audio_scanner") { AudioScannerScreen(screenNavController) }
             composable("other/scooter_hack") {

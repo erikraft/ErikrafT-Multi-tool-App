@@ -2060,4 +2060,8 @@
     <string name="catalog_advisories_desc">Оценка исправлений KRACK и BlueBorne с учётом локального состояния Wi-Fi и Bluetooth.</string>
     <string name="catalog_osint_desc">Размещённые консоли OSIRIS и «Взгляд Бога» внутри WebView.</string>
     <string name="catalog_link_desc">Подключение и отключение каналов HFP/A2DP для сопряжённых Bluetooth-устройств.</string>
+    <string name="winkey_generator_title">Генератор ключей Windows</string>
+    <string name="winkey_generator_desc">Генерация ключей активации Windows (Home/Pro/7/8.1) в формате XXXXX-XXXXX-XXXXX-XXXXX-XXXXX.</string>
+    <string name="tor_search_title">Поиск .onion (Tor)</string>
+    <string name="tor_search_desc">Поиск .onion сайтов через Tor Network в WebView, с открытием во внешнем браузере.</string>
 </resources>
