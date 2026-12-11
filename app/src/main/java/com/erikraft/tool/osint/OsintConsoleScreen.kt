@@ -42,16 +42,15 @@ fun OsintConsoleScreen(navController: NavController) {
             )
         },
         floatingActionButton = {
-            FloatingActionButton(
+            Button(
                 onClick = {
-                    if (selectedCommand != null && input.isNotBlank() && !isProcessing) {
-                        isProcessing = true
-                        scope.launch {
-                            output = OsintEngine.execute(selectedCommand!!, input, context)
-                            isProcessing = false
-                        }
+                    isProcessing = true
+                    scope.launch {
+                        output = OsintEngine.execute(selectedCommand!!, input, context)
+                        isProcessing = false
                     }
-                }
+                },
+                enabled = selectedCommand != null && input.isNotBlank() && !isProcessing
             ) {
                 Text("Executar")
             }
