@@ -6,6 +6,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.edit
@@ -29,6 +30,7 @@ object BleSpamRuntime {
     private const val ACTION_STOP_ALL = "com.erikraft.tool.action.BLE_STOP_ALL"
 
     private var appContext: Context? = null
+    private var wakeLock: PowerManager.WakeLock? = null
     private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
 
     private val spammers = mutableMapOf<Pair<SpamType, Any?>, Spammer>()
@@ -53,7 +55,7 @@ object BleSpamRuntime {
         val decision = PluginBluetoothHooks.action("bluetooth.ble.delay.change", JSONObject().put("delayMs", delay))
         if (decision.cancelled || decision.handled) return
         val effectiveDelay = runCatching { JSONObject(decision.payloadJson).optInt("delayMs", delay) }.getOrDefault(delay)
-        val clamped = effectiveDelay.coerceIn(10, 1000)
+        val clamped = effectiveDelay.coerceIn(10, 2000)
         _bleDelay.value = clamped
         Helper.delay = clamped
         // Keep the tuner floor aligned with the user's choice so it never relaxes below it.
