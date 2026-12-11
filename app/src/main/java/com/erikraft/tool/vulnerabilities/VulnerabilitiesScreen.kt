@@ -4,6 +4,7 @@ import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -50,6 +51,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -261,7 +263,7 @@ fun VulnerabilitiesScreen(navController: NavController) {
                     subtitle = "CVE-2019-2114 · texto por NDEF ou arquivo por push de URI. Exige NFC e Android 9 ou anterior.",
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Nfc, null, tint = NeonMagenta, modifier = Modifier.size(22.dp))
+                        Image(painter = painterResource(R.drawable.ic_android_beam), contentDescription = "Android Beam", modifier = Modifier.size(22.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(
                             if (beam.supported) "Hardware compatível" else "Indisponível neste aparelho",
