@@ -1,201 +1,138 @@
 package com.erikraft.tool.osint
 
-import android.annotation.SuppressLint
-import android.content.Intent
-import android.graphics.Bitmap
-import android.net.Uri
-import android.webkit.WebChromeClient
-import android.webkit.WebView
-import android.webkit.WebViewClient
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import android.content.Context
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import com.erikraft.tool.BlurHeaderBox
-import com.erikraft.tool.R
+import androidx.navigation.compose.rememberNavController
+import kotlinx.coroutines.launch
 
-private data class OsintSource(val labelRes: Int, val url: String)
-
-private val sources = listOf(
-    OsintSource(R.string.osint_source_osiris, "https://osirisai.live/"),
-    OsintSource(R.string.osint_source_gods_eye, "https://godseyeview.ai/"),
-    OsintSource(R.string.osint_source_dork_search, "https://google-dorks.com/dork-search/"),
-    OsintSource(R.string.osint_source_google_dorks, "https://google-dorks.com/"),
-    OsintSource(R.string.osint_source_jailbreaks, "https://github.com/togg53192-cmd/jailbreaks"),
-)
-
-/**
- * Native shell around browser-first research sources. The OSINT consoles are
- * WebGL applications with their own servers; the dork indexes and jailbreak
- * list are ordinary hosted pages. Embedding the hosted build keeps their live
- * layers and links intact, and the external-browser action is always available.
- */
-@SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun OsintConsoleScreen(navController: NavController) {
     val context = LocalContext.current
-    val accent = MaterialTheme.colorScheme.primary
-    var selected by remember { mutableIntStateOf(0) }
-    var loading by remember { mutableStateOf(true) }
-    var progress by remember { mutableIntStateOf(0) }
-    var failure by remember { mutableStateOf<String?>(null) }
-    var webView by remember { mutableStateOf<WebView?>(null) }
+    var input by remember { mutableStateOf("") }
+    var output by remember { mutableStateOf("") }
+    var isProcessing by remember { mutableStateOf(false) }
+    var selectedCommand by remember { mutableStateOf<String?>(null) }
 
-    BackHandler(enabled = webView?.canGoBack() == true) {
-        webView?.goBack()
-    }
+    val commands = remember { OsintEngine.getCommands() }
+    val scope = remember { kotlinx.coroutines.MainScope() }
 
-    DisposableEffect(Unit) {
-        onDispose {
-            webView?.stopLoading()
-            webView?.destroy()
-            webView = null
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("OSINT Investigação") },
+                navigationIcon = {
+                    IconButton(onClick = { navController.popBackStack() }) {
+                        Text("←", fontSize = 24.sp)
+                    }
+                }
+            )
+        },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = {
+                    if (selectedCommand != null && input.isNotBlank()) {
+                        isProcessing = true
+                        scope.launch {
+                            output = OsintEngine.execute(selectedCommand!!, input, context)
+                            isProcessing = false
+                        }
+                    }
+                },
+                enabled = selectedCommand != null && input.isNotBlank() && !isProcessing
+            ) {
+                Text("Executar")
+            }
         }
-    }
-
-    BlurHeaderBox(
-        title = stringResource(R.string.osint_title),
-        onBack = { navController.popBackStack() },
-        accentColor = accent,
-    ) { headerPadding ->
+    ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = headerPadding + 8.dp),
+                .padding(padding)
+                .padding(16.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                sources.forEachIndexed { index, source ->
-                    FilterChip(
-                        selected = selected == index,
-                        onClick = {
-                            selected = index
-                            failure = null
-                            webView?.loadUrl(source.url)
-                        },
-                        label = { Text(stringResource(source.labelRes)) },
+            Text(
+                "Comandos disponíveis:",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+
+            // Grid de comandos
+            val rows = commands.chunked(3)
+            rows.forEach { row ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    row.forEach { cmd ->
+                        val isSelected = selectedCommand == cmd.command
+                        OutlinedButton(
+                            onClick = { selectedCommand = cmd.command },
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+                                    else MaterialTheme.colorScheme.surface
+                            )
+                        ) {
+                            Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                                Text(cmd.command, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text(cmd.label, fontSize = 10.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (selectedCommand != null) {
+                val cmd = OsintEngine.getCommandBySlash(selectedCommand!!)
+                Text(
+                    "Comando selecionado: ${cmd?.label ?: selectedCommand}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+
+                TextField(
+                    value = input,
+                    onValueChange = { input = it },
+                    placeholder = { Text(cmd?.placeholder ?: "Digite...") },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(cmd?.description ?: "") }
+                )
+            }
+
+            if (output.isNotBlank()) {
+                Divider()
+                Text(
+                    "Resultado:",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.surfaceVariant
+                ) {
+                    Text(
+                        text = output,
+                        modifier = Modifier.padding(12.dp),
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 13.sp
                     )
                 }
             }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    stringResource(R.string.osint_hosted_note),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(
-                    onClick = {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(sources[selected].url)))
-                    },
-                ) {
-                    Text(stringResource(R.string.osint_open_external))
-                }
-            }
-            if (loading) {
-                LinearProgressIndicator(
-                    progress = { progress / 100f },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            failure?.let { message ->
-                Text(
-                    message,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                )
-            }
-            AndroidView(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                factory = { viewContext ->
-                    WebView(viewContext).apply {
-                        settings.javaScriptEnabled = true
-                        settings.domStorageEnabled = true
-                        settings.databaseEnabled = true
-                        settings.mediaPlaybackRequiresUserGesture = false
-                        settings.loadsImagesAutomatically = true
-                        webViewClient = object : WebViewClient() {
-                            override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
-                                loading = true
-                                failure = null
-                            }
-
-                            override fun onPageFinished(view: WebView?, url: String?) {
-                                loading = false
-                            }
-
-                            override fun onReceivedError(
-                                view: WebView?,
-                                errorCode: Int,
-                                description: String?,
-                                failingUrl: String?,
-                            ) {
-                                loading = false
-                                failure = "${description ?: "Load error"} ($errorCode)"
-                            }
-
-                            override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean {
-                                val target = url ?: return false
-                                return if (target.startsWith("http://") || target.startsWith("https://")) {
-                                    false
-                                } else {
-                                    runCatching {
-                                        viewContext.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(target)))
-                                    }
-                                    true
-                                }
-                            }
-                        }
-                        webChromeClient = object : WebChromeClient() {
-                            override fun onProgressChanged(view: WebView?, newProgress: Int) {
-                                progress = newProgress
-                            }
-                        }
-                        loadUrl(sources[selected].url)
-                        webView = this
-                    }
-                },
-                update = { view ->
-                    webView = view
-                },
-            )
         }
     }
 }
