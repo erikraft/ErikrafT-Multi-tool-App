@@ -18,6 +18,7 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OsintConsoleScreen(navController: NavController) {
     val context = LocalContext.current
@@ -43,15 +44,14 @@ fun OsintConsoleScreen(navController: NavController) {
         floatingActionButton = {
             FloatingActionButton(
                 onClick = {
-                    if (selectedCommand != null && input.isNotBlank()) {
+                    if (selectedCommand != null && input.isNotBlank() && !isProcessing) {
                         isProcessing = true
                         scope.launch {
                             output = OsintEngine.execute(selectedCommand!!, input, context)
                             isProcessing = false
                         }
                     }
-                },
-                enabled = selectedCommand != null && input.isNotBlank() && !isProcessing
+                }
             ) {
                 Text("Executar")
             }

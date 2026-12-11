@@ -155,7 +155,7 @@ dependencies {
     implementation(libs.ktor.server.content.negotiation)
     implementation("io.ktor:ktor-server-cors:${libs.versions.ktor.get()}")
     implementation(libs.ktor.serialization.kotlinx.json)
-    implementation("io.ktor:ktor-client-android:${libs.versions.ktor.get()}")
+    implementation("io.ktor:ktor-client-okhttp:${libs.versions.ktor.get()}")
     implementation("io.ktor:ktor-client-content-negotiation:${libs.versions.ktor.get()}")
     implementation(libs.zxing.core)
     implementation(libs.shizuku.api)

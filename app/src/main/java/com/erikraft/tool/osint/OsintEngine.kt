@@ -3,7 +3,7 @@ package com.erikraft.tool.osint
 import android.content.Context
 import android.util.Log
 import io.ktor.client.*
-import io.ktor.client.engine.android.*
+import io.ktor.client.engine.okhttp.*
 import io.ktor.client.plugins.*
 import io.ktor.client.plugins.contentnegotiation.*
 import io.ktor.client.request.*
@@ -34,7 +34,7 @@ object OsintEngine {
     private const val BNDES = "https://dados.gov.br/dataset/financiamentos-bndes"
 
     private val httpClient by lazy {
-        HttpClient(Android) {
+        HttpClient(OkHttp) {
             install(ContentNegotiation) {
                 json()
             }
@@ -115,7 +115,7 @@ object OsintEngine {
 
     suspend fun execute(command: String, input: String, context: Context): String {
         return withContext(Dispatchers.IO) {
-            Log.d(TAG, "Executing command: $command with input: $input")
+            Log.d(TAG, "Executing command: $command")
             try {
                 when (command) {
                     // ===== PESSOAL =====
@@ -338,10 +338,10 @@ object OsintEngine {
             val response = httpClient.get("$VIA_CEP/$cep/json")
             val json = response.body<JsonObject>()
 
-            val logradouro = json["logradouro"]?.jsonPrimitive?.contentOrNull ?: "Não encontrado"
-            val bairro = json["bairro"]?.jsonPrimitive?.contentOrNull ?: "Não encontrado"
-            val localidade = json["localidade"]?.jsonPrimitive?.contentOrNull ?: "Não encontrado"
-            val uf = json["uf"]?.jsonPrimitive?.contentOrNull ?: "Não encontrado"
+            val logradouro = json["logradouro"]?.jsonPrimitive?.content ?: "Não encontrado"
+            val bairro = json["bairro"]?.jsonPrimitive?.content ?: "Não encontrado"
+            val localidade = json["localidade"]?.jsonPrimitive?.content ?: "Não encontrado"
+            val uf = json["uf"]?.jsonPrimitive?.content ?: "Não encontrado"
 
             return """
 | **CEP**: $cep
@@ -367,9 +367,9 @@ object OsintEngine {
             val response = httpClient.get("$PIX_BRASIL/$chave")
             val json = response.body<JsonObject>()
 
-            val nome = json["nome"]?.jsonPrimitive?.contentOrNull ?: "Não encontrado"
-            val tipo = json["tipo"]?.jsonPrimitive?.contentOrNull ?: "Não encontrado"
-            val status = json["status"]?.jsonPrimitive?.contentOrNull ?: "Não encontrado"
+            val nome = json["nome"]?.jsonPrimitive?.content ?: "Não encontrado"
+            val tipo = json["tipo"]?.jsonPrimitive?.content ?: "Não encontrado"
+            val status = json["status"]?.jsonPrimitive?.content ?: "Não encontrado"
 
             return """
 | **Chave PIX**: $chave
@@ -401,11 +401,11 @@ object OsintEngine {
             val response = httpClient.get("$PLACA_BRASIL/$placa")
             val json = response.body<JsonObject>()
 
-            val marca = json["marca"]?.jsonPrimitive?.contentOrNull ?: "Não encontrado"
-            val modelo = json["modelo"]?.jsonPrimitive?.contentOrNull ?: "Não encontrado"
-            val ano = json["ano"]?.jsonPrimitive?.contentOrNull ?: "Não encontrado"
-            val cor = json["cor"]?.jsonPrimitive?.contentOrNull ?: "Não encontrado"
-            val situacao = json["situacao"]?.jsonPrimitive?.contentOrNull ?: "Não encontrado"
+            val marca = json["marca"]?.jsonPrimitive?.content ?: "Não encontrado"
+            val modelo = json["modelo"]?.jsonPrimitive?.content ?: "Não encontrado"
+            val ano = json["ano"]?.jsonPrimitive?.content ?: "Não encontrado"
+            val cor = json["cor"]?.jsonPrimitive?.content ?: "Não encontrado"
+            val situacao = json["situacao"]?.jsonPrimitive?.content ?: "Não encontrado"
 
             return """
 | **Placa**: $placa
@@ -494,13 +494,13 @@ object OsintEngine {
             val response = httpClient.get("$BRASILAPI_CNPJ/$cnpj")
             val json = response.body<JsonObject>()
 
-            val razaoSocial = json["razao_social"]?.jsonPrimitive?.contentOrNull ?: "Não encontrado"
-            val situacao = json["situacao"]?.jsonPrimitive?.contentOrNull ?: "Não encontrado"
-            val dataAbertura = json["data_abertura"]?.jsonPrimitive?.contentOrNull ?: "Não encontrado"
-            val porte = json["porte"]?.jsonPrimitive?.contentOrNull ?: "Não encontrado"
-            val endereco = json["endereco"]?.jsonPrimitive?.contentOrNull ?: "Não encontrado"
-            val cidade = json["cidade"]?.jsonPrimitive?.contentOrNull ?: "Não encontrado"
-            val uf = json["uf"]?.jsonPrimitive?.contentOrNull ?: "Não encontrado"
+            val razaoSocial = json["razao_social"]?.jsonPrimitive?.content ?: "Não encontrado"
+            val situacao = json["situacao"]?.jsonPrimitive?.content ?: "Não encontrado"
+            val dataAbertura = json["data_abertura"]?.jsonPrimitive?.content ?: "Não encontrado"
+            val porte = json["porte"]?.jsonPrimitive?.content ?: "Não encontrado"
+            val endereco = json["endereco"]?.jsonPrimitive?.content ?: "Não encontrado"
+            val cidade = json["cidade"]?.jsonPrimitive?.content ?: "Não encontrado"
+            val uf = json["uf"]?.jsonPrimitive?.content ?: "Não encontrado"
 
             return """
 | **CNPJ**: $cnpj
@@ -527,9 +527,9 @@ object OsintEngine {
             val response = httpClient.get("$RECEITA_FEDERAL_CNPJ/$cnpj")
             val json = response.body<JsonObject>()
 
-            val razaoSocial = json["razao_social"]?.jsonPrimitive?.contentOrNull ?: "Não encontrado"
-            val situacao = json["situacao"]?.jsonPrimitive?.contentOrNull ?: "Não encontrado"
-            val dataAbertura = json["data_abertura"]?.jsonPrimitive?.contentOrNull ?: "Não encontrado"
+            val razaoSocial = json["razao_social"]?.jsonPrimitive?.content ?: "Não encontrado"
+            val situacao = json["situacao"]?.jsonPrimitive?.content ?: "Não encontrado"
+            val dataAbertura = json["data_abertura"]?.jsonPrimitive?.content ?: "Não encontrado"
 
             return """
 | **CNPJ**: $cnpj
