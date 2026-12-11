@@ -51,6 +51,7 @@ import com.erikraft.tool.MaterialCard
 import com.erikraft.tool.R
 import com.erikraft.tool.vault.CaptureCategory
 import com.erikraft.tool.vault.VaultRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -98,6 +99,7 @@ private fun FlipperBridgeContent(navController: NavController) {
     var info by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var path by remember { mutableStateOf("/ext/subghz") }
     var files by remember { mutableStateOf<List<FlipperRpcCodec.StorageFile>>(emptyList()) }
+    var filesDirectory by remember { mutableStateOf<String?>(null) }
     var screenFrame by remember { mutableStateOf<FlipperRpcCodec.ScreenFrame?>(null) }
     var streaming by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
@@ -126,7 +128,13 @@ private fun FlipperBridgeContent(navController: NavController) {
             override fun onState(state: String) {
                 handler.post {
                     status = state
-                    connected = state.startsWith("Ready")
+                    val nowConnected = state.startsWith("Ready")
+                    if (!nowConnected) {
+                        // Stream state belongs to the session that just ended.
+                        streaming = false
+                        screenFrame = null
+                    }
+                    connected = nowConnected
                     log("STATE: $state")
                 }
             }
@@ -170,6 +178,11 @@ private fun FlipperBridgeContent(navController: NavController) {
         }
         client.stopScan()
         scanning = false
+        // Never carry a previous session's stream/file state into a replacement connection.
+        streaming = false
+        screenFrame = null
+        files = emptyList()
+        filesDirectory = null
         val accepted = client.connect(row.device, parsedWrite, parsedNotify)
         status = if (accepted) "Connecting to ${row.name}…" else "Could not start the connection."
     }
@@ -182,12 +195,20 @@ private fun FlipperBridgeContent(navController: NavController) {
     fun listDirectory(target: String) {
         rpc {
             busy = true
-            client.list(target).onSuccess {
-                files = it.sortedWith(compareByDescending<FlipperRpcCodec.StorageFile> { f -> f.directory }
-                    .thenBy { f -> f.name.lowercase() })
-                status = "${it.size} entries in $target"
-            }.onFailure { status = it.localizedMessage ?: it.javaClass.simpleName }
-            busy = false
+            try {
+                client.list(target).onSuccess {
+                    files = it.sortedWith(
+                        compareByDescending<FlipperRpcCodec.StorageFile> { f -> f.directory }
+                            .thenBy { f -> f.name.lowercase() },
+                    )
+                    // Keep the directory that produced this listing, even if the path field was
+                    // edited while the request was in flight.
+                    filesDirectory = target
+                    status = "${it.size} entries in $target"
+                }.onFailure { status = it.localizedMessage ?: it.javaClass.simpleName }
+            } finally {
+                busy = false
+            }
         }
     }
 
@@ -204,38 +225,72 @@ private fun FlipperBridgeContent(navController: NavController) {
         }
         rpc {
             busy = true
-            val fullPath = if (sourcePath.endsWith("/")) sourcePath + file.name else "$sourcePath/${file.name}"
-            client.readFile(fullPath).onSuccess { bytes ->
-                val text = bytes.toString(Charsets.UTF_8)
-                withContext(Dispatchers.IO) { vault.save(category, file.name, text) }
-                status = "Saved ${file.name} to the Capture Vault."
-            }.onFailure { status = it.localizedMessage ?: it.javaClass.simpleName }
-            busy = false
+            try {
+                val fullPath = if (sourcePath.endsWith("/")) sourcePath + file.name
+                else "$sourcePath/${file.name}"
+                val read = client.readFile(fullPath)
+                if (read.isFailure) {
+                    status = read.exceptionOrNull()?.localizedMessage
+                        ?: read.exceptionOrNull()?.javaClass?.simpleName
+                        ?: "Could not read ${file.name}."
+                    return@rpc
+                }
+                val text = read.getOrThrow().toString(Charsets.UTF_8)
+                // vault.save() touches the filesystem and can throw; keep that failure inside
+                // this coroutine so the screen reports it and `busy` is always cleared.
+                val saved = withContext(Dispatchers.IO) {
+                    runCatching { vault.save(category, file.name, text) }
+                }
+                saved.onSuccess {
+                    status = "Saved ${file.name} to the Capture Vault."
+                }.onFailure {
+                    status = it.localizedMessage ?: it.javaClass.simpleName
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                status = error.localizedMessage ?: error.javaClass.simpleName
+            } finally {
+                busy = false
+            }
         }
     }
 
     fun syncPresets() {
         rpc {
             busy = true
-            var saved = 0
-            var attempted = 0
-            for (directory in SD_PRESETS) {
-                val listed = client.list(directory).getOrNull() ?: continue
-                for (file in listed.filter { !it.directory }.take(60)) {
-                    val extension = file.name.substringAfterLast('.', "").lowercase()
-                    val category = CaptureCategory.fromExtension(extension) ?: continue
-                    attempted++
-                    val wrote = withContext(Dispatchers.IO) {
-                        runCatching {
-                            val bytes = client.readFile("$directory/${file.name}").getOrThrow()
-                            vault.save(category, file.name, bytes.toString(Charsets.UTF_8))
+            try {
+                var saved = 0
+                var attempted = 0
+                for (directory in SD_PRESETS) {
+                    val listed = client.list(directory).getOrNull() ?: continue
+                    for (file in listed.filter { !it.directory }.take(60)) {
+                        val extension = file.name.substringAfterLast('.', "").lowercase()
+                        val category = CaptureCategory.fromExtension(extension) ?: continue
+                        attempted++
+                        val wrote = withContext(Dispatchers.IO) {
+                            try {
+                                val bytes = client
+                                    .readFile("$directory/${file.name}")
+                                    .getOrThrow()
+                                vault.save(category, file.name, bytes.toString(Charsets.UTF_8))
+                                true
+                            } catch (error: CancellationException) {
+                                // Cancellation must stop the loop, not count as a failed file.
+                                throw error
+                            } catch (error: Exception) {
+                                false
+                            }
                         }
+                        if (wrote) saved++
                     }
-                    if (wrote.isSuccess) saved++
                 }
+                status = "SD sync: $saved of $attempted captures saved."
+            } catch (error: CancellationException) {
+                throw error
+            } finally {
+                busy = false
             }
-            status = "SD sync: $saved of $attempted captures saved."
-            busy = false
         }
     }
 
@@ -412,6 +467,7 @@ private fun FlipperBridgeContent(navController: NavController) {
                                     onClick = {
                                         path = preset
                                         files = emptyList()
+                                        filesDirectory = null
                                     },
                                     label = { Text(preset.removePrefix("/ext/")) },
                                 )
@@ -456,12 +512,13 @@ private fun FlipperBridgeContent(navController: NavController) {
                                     }
                                 }
                                 if (!file.directory) {
+                                    val listingDirectory = filesDirectory ?: path.trim()
                                     Button(
-                                        onClick = { download(file, path.trim()) },
+                                        onClick = { download(file, listingDirectory) },
                                         enabled = !busy,
                                     ) { Text("Save") }
                                     Button(
-                                        onClick = { replay(file, path.trim()) },
+                                        onClick = { replay(file, listingDirectory) },
                                         enabled = !busy,
                                     ) { Text("Open") }
                                 }
@@ -612,18 +669,9 @@ private fun FlipperBridgeContent(navController: NavController) {
 }
 
 private fun FlipperRpcCodec.ScreenFrame.toImageBitmap(): androidx.compose.ui.graphics.ImageBitmap? {
-    val expectedBytes = 128 * 64 / 8
-    if (data.size < expectedBytes) return null
     val width = 128
     val height = 64
-    val pixels = IntArray(width * height)
-    for (y in 0 until height) {
-        for (x in 0 until width) {
-            val byte = data[y * (width / 8) + x / 8].toInt()
-            val on = (byte ushr (7 - (x % 8))) and 1
-            pixels[y * width + x] = if (on != 0) 0xFFFFFFFF.toInt() else 0xFF101010.toInt()
-        }
-    }
+    val pixels = FlipperRpcCodec.decodeScreenPixels(this) ?: return null
     val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
     bitmap.setPixels(pixels, 0, width, 0, 0, width, height)
     return bitmap.asImageBitmap()

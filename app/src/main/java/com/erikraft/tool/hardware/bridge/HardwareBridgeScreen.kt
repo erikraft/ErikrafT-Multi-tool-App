@@ -49,6 +49,7 @@ import com.hoho.android.usbserial.driver.UsbSerialProber
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.Locale
 
 private const val USB_PERMISSION_ACTION = "com.erikraft.tool.action.USB_SERIAL_PERMISSION"
 
@@ -345,7 +346,12 @@ fun HardwareBridgeScreen(navController: NavController) {
                             FilterChip(
                                 selected = rxFrequency == hz,
                                 onClick = { rxFrequency = hz },
-                                label = { Text("${hz / 1_000_000} MHz") },
+                                label = {
+                                    val mhz = String.format(Locale.US, "%.3f", hz / 1_000_000.0)
+                                        .trimEnd('0')
+                                        .trimEnd('.')
+                                    Text("$mhz MHz")
+                                },
                             )
                         }
                     }

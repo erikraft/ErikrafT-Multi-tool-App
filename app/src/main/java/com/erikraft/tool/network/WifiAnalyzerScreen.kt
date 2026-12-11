@@ -78,16 +78,23 @@ fun WifiAnalyzerScreen(navController: NavController) {
         }
         val started = wifiManager?.startScanCompat() == true
         scanning = started
-        scanError = if (started) null else "The system did not start a Wi-Fi scan. Try again."
+        scanError = if (started) null else context.getString(R.string.wifi_scan_failed)
     }
 
     val receiver = remember(wifiManager) {
         object : BroadcastReceiver() {
             override fun onReceive(receiverContext: Context?, intent: Intent?) {
                 if (intent?.action != WifiManager.SCAN_RESULTS_AVAILABLE_ACTION) return
-                results = wifiManager?.readScanResults(context).orEmpty()
-                    .sortedByDescending { it.level }
                 scanning = false
+                val updated = intent.getBooleanExtra(WifiManager.EXTRA_RESULTS_UPDATED, false)
+                if (updated) {
+                    results = wifiManager?.readScanResults(context).orEmpty()
+                        .sortedByDescending { it.level }
+                    scanError = null
+                } else {
+                    // Keep the last successful listing instead of blanking the screen.
+                    scanError = context.getString(R.string.wifi_scan_failed)
+                }
             }
         }
     }

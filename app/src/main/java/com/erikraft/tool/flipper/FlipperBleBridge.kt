@@ -204,9 +204,12 @@ class FlipperBleBridge(
             val characteristics = gatt.services.flatMap { it.characteristics }
             val write = session.preferredWriteUuid?.let { uuid ->
                 characteristics.firstOrNull { it.uuid == uuid }
-            } ?: characteristics.firstOrNull { isWritable(it) }
+            } ?: characteristics.firstOrNull { it.uuid == FLIPPER_WRITE_UUID && isWritable(it) }
+                ?: characteristics.firstOrNull { isWritable(it) }
             val notify = session.preferredNotifyUuid?.let { uuid ->
                 characteristics.firstOrNull { it.uuid == uuid }
+            } ?: characteristics.firstOrNull {
+                it.uuid == FLIPPER_NOTIFY_UUID && it !== write && isNotifiable(it)
             } ?: characteristics.firstOrNull { it !== write && isNotifiable(it) }
 
             if (write == null) {
@@ -511,6 +514,10 @@ class FlipperBleBridge(
 
     companion object {
         private val CLIENT_CONFIG_UUID = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
+        private val FLIPPER_WRITE_UUID =
+            UUID.fromString("19ed82ae-ed21-4c9d-4145-228e62fe000a")
+        private val FLIPPER_NOTIFY_UUID =
+            UUID.fromString("19ed82ae-ed21-4c9d-4145-228e62fe000b")
         const val MAX_SEND_BYTES = 4096
         const val MAX_QUEUED_BYTES = 8192
         private const val DEFAULT_MTU = 23

@@ -112,11 +112,11 @@ object HardwareBridgeFrames {
 
     /**
      * CC1101_RX_START payload: four-byte little-endian frequency in Hz followed by one
-     * modulation byte (OOK/2FSK/GFSK/MSK).
+     * modulation byte (OOK/2FSK/GFSK; MSK needs packet mode and is rejected).
      */
     fun cc1101RxStartPayload(frequencyHz: Long, modulation: Int): ByteArray {
-        require(frequencyHz in 300_000_000L..1_000_000_000L) { "Frequency outside the CC1101 range." }
-        require(modulation in 0..3) { "Unknown modulation." }
+        require(isCc1101Frequency(frequencyHz)) { "Frequency outside the CC1101 bands." }
+        require(modulation in 0..2) { "MSK is not supported in asynchronous serial mode." }
         val payload = ByteArray(5)
         writeLe32(payload, 0, frequencyHz)
         payload[4] = modulation.toByte()
@@ -124,8 +124,9 @@ object HardwareBridgeFrames {
     }
 
     /**
-     * CC1101_TX payload: frequency (LE32), modulation, repeat count, then the raw durations as
-     * little-endian 16-bit microseconds. The board replays level changes in order.
+     * CC1101_TX payload: frequency (LE32), modulation, repeat count, timing count (LE16), then
+     * the raw durations as little-endian 16-bit microseconds. The eight-byte prefix matches the
+     * firmware parser, which needs the explicit count because a duration may legitimately be 0.
      */
     fun cc1101TxPayload(
         frequencyHz: Long,
@@ -133,19 +134,32 @@ object HardwareBridgeFrames {
         repeat: Int,
         timingsUs: IntArray,
     ): ByteArray {
+        require(isCc1101Frequency(frequencyHz)) { "Frequency outside the CC1101 bands." }
+        require(modulation in 0..2) { "MSK is not supported in asynchronous serial mode." }
         require(repeat in 1..10) { "Repeat count must be 1..10." }
         require(timingsUs.size <= MAX_TIMINGS) { "Too many timings for one frame." }
-        val payload = ByteArray(6 + timingsUs.size * 2)
+        val payload = ByteArray(8 + timingsUs.size * 2)
         writeLe32(payload, 0, frequencyHz)
         payload[4] = modulation.toByte()
         payload[5] = repeat.toByte()
+        payload[6] = (timingsUs.size and 0xFF).toByte()
+        payload[7] = ((timingsUs.size ushr 8) and 0xFF).toByte()
         timingsUs.forEachIndexed { index, duration ->
             val value = duration.coerceIn(1, 0xFFFF)
-            payload[6 + index * 2] = (value and 0xFF).toByte()
-            payload[7 + index * 2] = ((value ushr 8) and 0xFF).toByte()
+            payload[8 + index * 2] = (value and 0xFF).toByte()
+            payload[9 + index * 2] = ((value ushr 8) and 0xFF).toByte()
         }
         return payload
     }
+
+    /**
+     * CC1101 bands: 300–348 MHz, 387–464 MHz and 779–928 MHz. The gaps between them are not
+     * tunable and are rejected instead of silently producing an off-band carrier.
+     */
+    fun isCc1101Frequency(frequencyHz: Long): Boolean =
+        frequencyHz in 300_000_000L..348_000_000L ||
+            frequencyHz in 387_000_000L..464_000_000L ||
+            frequencyHz in 779_000_000L..928_000_000L
 
     /** Decodes a CC1101_RX_EVENT into the shared raw-capture model. */
     fun parseRawCapture(payload: ByteArray): RawCapture? {
@@ -176,7 +190,7 @@ object HardwareBridgeFrames {
         }
     }
 
-    private const val MAX_TIMINGS = 509
+    private const val MAX_TIMINGS = (MAX_PAYLOAD - 8) / 2
 }
 
 /**
@@ -218,8 +232,14 @@ class HardwareBridgeStreamDecoder(
             if (data.size - offset < total) break
             val candidate = data.copyOfRange(offset, offset + total)
             val frame = HardwareBridgeFrames.decode(candidate)
-            if (frame != null) frames += frame
-            offset += total
+            if (frame != null) {
+                frames += frame
+                offset += total
+            } else {
+                // Failed validation: only the candidate's first byte is known to be wrong, so
+                // advance by one to find embedded magic in the remaining bytes.
+                offset += 1
+            }
         }
         buffer = if (offset >= data.size) ByteArray(0) else data.copyOfRange(offset, data.size)
         return frames

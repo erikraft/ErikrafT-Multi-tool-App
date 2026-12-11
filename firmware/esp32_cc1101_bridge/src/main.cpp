@@ -63,11 +63,9 @@ enum Eph1Command : uint8_t {
 static const uint8_t MOD_OOK = 0;
 static const uint8_t MOD_2FSK = 1;
 static const uint8_t MOD_GFSK = 2;
-static const uint8_t MOD_MSK = 3;
 
-// 7 header bytes (freq + modulation + count) plus 2 bytes per timing, and the
-// payload must stay <= 1024 bytes.
-static const size_t MAX_TIMINGS = (EPH1_MAX_PAYLOAD - 7) / 2;
+// 8-byte payload prefix (freq LE32, modulation, repeat, count LE16) plus 2 bytes per timing.
+static const size_t MAX_TIMINGS = (EPH1_MAX_PAYLOAD - 8) / 2;
 
 // ---------------------------------------------------------------------------
 // CC1101 register addresses and strobes
@@ -117,8 +115,8 @@ static const uint8_t CC1101_STX = 0x35;
 static const uint8_t CC1101_SIDLE = 0x36;
 static const uint8_t CC1101_SFRX = 0x3A;
 
-static const uint8_t GDO_ASYNC_DATA_OUT = 0x2D; // GDOx serial data output (RX)
-static const uint8_t GDO_ASYNC_DATA_IN = 0x2E;  // GDOx serial data input (TX)
+static const uint8_t GDO_ASYNC_DATA_OUT = 0x0D; // GDOx serial data output (RX)
+static const uint8_t GDO_ASYNC_DATA_IN = 0x2E;  // GDO0 is the TX data input in async mode
 
 // ---------------------------------------------------------------------------
 // Capture state shared with the GDO0 interrupt
@@ -159,6 +157,13 @@ static uint32_t readLe32(const uint8_t *p) {
 
 static uint16_t readLe16(const uint8_t *p) {
   return (uint16_t)p[0] | ((uint16_t)p[1] << 8);
+}
+
+// The CC1101 tunes 300–348, 387–464 and 779–928 MHz; the gaps are not usable.
+static bool isCc1101Frequency(uint32_t frequency) {
+  return (frequency >= 300000000UL && frequency <= 348000000UL) ||
+         (frequency >= 387000000UL && frequency <= 464000000UL) ||
+         (frequency >= 779000000UL && frequency <= 928000000UL);
 }
 
 // ---------------------------------------------------------------------------
@@ -208,16 +213,31 @@ static void cc1101SetFrequency(uint32_t frequencyHz) {
   cc1101WriteReg(CC1101_FREQ0, value & 0xFF);
 }
 
+static void cc1101ApplyPaTable(uint8_t modulation) {
+  if (modulation == MOD_OOK) {
+    // OOK: index 0 is the off level, index 1 the on level; PA_POWER=1 selects index 1.
+    const uint8_t paTable[2] = {0x00, 0xC0};
+    cc1101WriteBurst(CC1101_PATABLE, paTable, sizeof(paTable));
+    cc1101WriteReg(CC1101_FREND0, 0x11);
+  } else {
+    // FSK/GFSK use PATABLE[0] as their ramp level, so keep it at full power.
+    const uint8_t paTable[2] = {0xC0, 0x00};
+    cc1101WriteBurst(CC1101_PATABLE, paTable, sizeof(paTable));
+    cc1101WriteReg(CC1101_FREND0, 0x10);
+  }
+}
+
 static void cc1101SetModulation(uint8_t modulation) {
   uint8_t mdmcfg2 = 0x30; // ASK/OOK by default, no preamble/sync
   switch (modulation) {
     case MOD_OOK:  mdmcfg2 = 0x30; break;
     case MOD_2FSK: mdmcfg2 = 0x00; break;
     case MOD_GFSK: mdmcfg2 = 0x10; break;
-    case MOD_MSK:  mdmcfg2 = 0x70; break;
+    // MOD_MSK requires packet mode; async serial transfer is rejected by the handlers.
     default:       mdmcfg2 = 0x30; break;
   }
   cc1101WriteReg(CC1101_MDMCFG2, mdmcfg2);
+  cc1101ApplyPaTable(modulation);
 }
 
 static void cc1101Init() {
@@ -254,7 +274,6 @@ static void cc1101Init() {
   cc1101WriteReg(CC1101_AGCCTRL1, 0x40);
   cc1101WriteReg(CC1101_AGCCTRL0, 0x91);
   cc1101WriteReg(CC1101_FREND1, 0xB6);
-  cc1101WriteReg(CC1101_FREND0, 0x10);
   cc1101WriteReg(CC1101_FSCAL3, 0xE9);
   cc1101WriteReg(CC1101_FSCAL2, 0x2A);
   cc1101WriteReg(CC1101_FSCAL1, 0x00);
@@ -263,8 +282,7 @@ static void cc1101Init() {
   cc1101WriteReg(CC1101_TEST1, 0x35);
   cc1101WriteReg(CC1101_TEST0, 0x09);
 
-  const uint8_t paTable[2] = {0xC0, 0x00}; // ~10 dBm on the first PATABLE entry
-  cc1101WriteBurst(CC1101_PATABLE, paTable, sizeof(paTable));
+  cc1101ApplyPaTable(MOD_OOK);
 
   cc1101Strobe(CC1101_SIDLE);
 }
@@ -410,9 +428,28 @@ static bool readOneWireRom(uint8_t *rom) {
   return true;
 }
 
+// Reads one write slot the master drives: 1, 0, or -1 when no slot starts (bus idle).
+static int readOneWireWriteBit() {
+  uint32_t start = micros();
+  while (digitalRead(PIN_ONEWIRE) == HIGH && micros() - start < 1000) {
+    // wait for the master's falling edge
+  }
+  if (digitalRead(PIN_ONEWIRE) != LOW) return -1;
+  uint32_t edge = micros();
+  // A write-1 releases the line early, a write-0 holds it for the whole slot.
+  while (micros() - edge < 15) {
+  }
+  int value = digitalRead(PIN_ONEWIRE) == HIGH ? 1 : 0;
+  while (micros() - edge < 65) {
+    // finish the slot before looking for the next one
+  }
+  return value;
+}
+
 // Best-effort DS1990A-style emulation. The master must issue a reset pulse; we
-// answer with a presence pulse and then clock out the stored 64-bit ROM on the
-// read slots the master creates. This intentionally drives the bus open-drain.
+// answer with a presence pulse, accept the 0x33 Read ROM command, and then clock
+// out the stored 64-bit ROM on the read slots the master creates. This
+// intentionally drives the bus open-drain.
 static void emulateOneWireStep() {
   if (!emulateActive) return;
   pinMode(PIN_ONEWIRE, INPUT_PULLUP);
@@ -431,23 +468,36 @@ static void emulateOneWireStep() {
   pinMode(PIN_ONEWIRE, INPUT_PULLUP);
   delayMicroseconds(60);
 
+  // DS1990A only answers Read ROM (0x33); read the command before shifting data.
+  uint8_t command = 0;
+  for (int bit = 0; bit < 8; bit++) {
+    int bitValue = readOneWireWriteBit();
+    if (bitValue < 0) return; // master stopped clocking
+    command |= (uint8_t)(bitValue << bit);
+  }
+  if (command != 0x33) {
+    // Other ROM commands (Match ROM, Search ROM, ...) are not emulated.
+    return;
+  }
+
   for (int bit = 0; bit < 64; bit++) {
     bool value = (emulateRom[bit >> 3] >> (bit & 7)) & 1;
     uint32_t slotStart = micros();
     while (digitalRead(PIN_ONEWIRE) == HIGH && micros() - slotStart < 1000) {
       // wait for the master to start the read slot
     }
-    if (digitalRead(PIN_ONEWIRE) == LOW) {
-      if (!value) {
-        pinMode(PIN_ONEWIRE, OUTPUT);
-        digitalWrite(PIN_ONEWIRE, LOW);
-      }
-      delayMicroseconds(10);
-      while (digitalRead(PIN_ONEWIRE) == LOW && micros() - slotStart < 300) {
-        // hold the slot until the master releases
+    if (digitalRead(PIN_ONEWIRE) != LOW) return; // master stopped clocking
+    uint32_t edge = micros();
+    if (!value) {
+      // A zero bit is held low briefly, timed from the master's falling edge.
+      pinMode(PIN_ONEWIRE, OUTPUT);
+      digitalWrite(PIN_ONEWIRE, LOW);
+      while (micros() - edge < 15) {
       }
       pinMode(PIN_ONEWIRE, INPUT_PULLUP);
-      delayMicroseconds(50);
+    }
+    // Release the line for a one bit and in both cases spend the rest of the slot.
+    while (micros() - edge < 60) {
     }
   }
 }
@@ -476,8 +526,12 @@ static void handleFrame(uint8_t sequence, uint8_t command, const uint8_t *payloa
       }
       uint32_t frequency = readLe32(payload);
       uint8_t modulation = payload[4];
-      if (frequency < 300000000UL || frequency > 1000000000UL) {
+      if (!isCc1101Frequency(frequency)) {
         sendFrame(sequence, CMD_CC1101_RX_START, (const uint8_t *)"bad-frequency", 13);
+        break;
+      }
+      if (modulation > MOD_GFSK) {
+        sendFrame(sequence, CMD_CC1101_RX_START, (const uint8_t *)"bad-modulation", 14);
         break;
       }
       stopCapture();
@@ -506,19 +560,32 @@ static void handleFrame(uint8_t sequence, uint8_t command, const uint8_t *payloa
       uint8_t modulation = payload[4];
       uint8_t repeat = payload[5];
       size_t count = readLe16(payload + 6);
-      if (frequency < 300000000UL || frequency > 1000000000UL) {
+      if (!isCc1101Frequency(frequency)) {
         sendFrame(sequence, CMD_CC1101_TX, (const uint8_t *)"bad-frequency", 13);
         break;
       }
-      if (count == 0 || count > MAX_TIMINGS || length < 6 + count * 2) {
+      if (modulation > MOD_GFSK) {
+        sendFrame(sequence, CMD_CC1101_TX, (const uint8_t *)"bad-modulation", 14);
+        break;
+      }
+      if (count == 0 || count > MAX_TIMINGS || length < 8 + count * 2) {
         sendFrame(sequence, CMD_CC1101_TX, (const uint8_t *)"bad-timings", 11);
         break;
       }
       if (repeat > 10) repeat = 10;
       uint16_t timings[MAX_TIMINGS];
       for (size_t i = 0; i < count; i++) {
-        timings[i] = readLe16(payload + 6 + i * 2);
+        timings[i] = readLe16(payload + 8 + i * 2);
         if (timings[i] == 0) timings[i] = 1;
+      }
+      // TX retunes the radio; stop and flush any capture first so the reported capture keeps the
+      // configuration it was recorded with.
+      if (captureActive) {
+        stopCapture();
+        if (capturePending) {
+          emitCapture(sequence);
+          capturePending = false;
+        }
       }
       transmitRaw(frequency, modulation, repeat, timings, count);
       sendFrame(sequence, CMD_CC1101_TX, nullptr, 0);
@@ -592,8 +659,12 @@ static void pollSerial() {
     if (crc == stored) {
       handleFrame(rxBuffer[offset + 5], rxBuffer[offset + 6],
                   rxBuffer + offset + EPH1_HEADER, payloadLength);
+      // Only a validated frame consumes its declared length.
+      offset += total;
+    } else {
+      // Keep scanning one byte later: the magic may be embedded in a bad candidate.
+      offset += 1;
     }
-    offset += total;
   }
 
   if (offset > 0) {
