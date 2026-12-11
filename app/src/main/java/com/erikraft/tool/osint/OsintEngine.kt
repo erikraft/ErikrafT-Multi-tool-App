@@ -3,6 +3,7 @@ package com.erikraft.tool.osint
 import android.content.Context
 import android.util.Log
 import io.ktor.client.*
+import io.ktor.client.call.*
 import io.ktor.client.engine.okhttp.*
 import io.ktor.client.plugins.*
 import io.ktor.client.plugins.contentnegotiation.*
