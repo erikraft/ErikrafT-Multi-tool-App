@@ -44,6 +44,14 @@ object BleSpamRuntime {
     val kitchenSinkActive: StateFlow<Boolean> = _kitchenSinkActive.asStateFlow()
     private var kitchenSinkJob: Job? = null
 
+    // Turbo mode: send multiple packets in quick succession for better frequency
+    private val _turboMode = MutableStateFlow(false)
+    val turboMode: StateFlow<Boolean> = _turboMode.asStateFlow()
+
+    // Number of packets per burst in turbo mode
+    private val _turboPackets = MutableStateFlow(3)
+    val turboPackets: StateFlow<Int> = _turboPackets.asStateFlow()
+
     fun init(context: Context) {
         if (appContext == null) {
             appContext = context.applicationContext
@@ -55,12 +63,20 @@ object BleSpamRuntime {
         val decision = PluginBluetoothHooks.action("bluetooth.ble.delay.change", JSONObject().put("delayMs", delay))
         if (decision.cancelled || decision.handled) return
         val effectiveDelay = runCatching { JSONObject(decision.payloadJson).optInt("delayMs", delay) }.getOrDefault(delay)
-        val clamped = effectiveDelay.coerceIn(10, 2000)
+        val clamped = effectiveDelay.coerceIn(5, 2000)
         _bleDelay.value = clamped
         Helper.delay = clamped
         // Keep the tuner floor aligned with the user's choice so it never relaxes below it.
         BleSpamTuner.setUserDelay(clamped)
         PluginBleModeRegistry.delayChanged(clamped)
+    }
+
+    fun setTurboMode(enabled: Boolean) {
+        _turboMode.value = enabled
+    }
+
+    fun setTurboPackets(count: Int) {
+        _turboPackets.value = count.coerceIn(1, 10)
     }
 
     fun trackSentPackets(count: Int = 1) {
@@ -171,7 +187,6 @@ object BleSpamRuntime {
                 Pair(SpamType.CONTINUITY, ContinuityMode(ContinuityType.DEVICE, false)),
                 Pair(SpamType.CONTINUITY, ContinuityMode(ContinuityType.NOTYOURDEVICE, false)),
                 Pair(SpamType.CONTINUITY, ContinuityMode(ContinuityType.ACTION, false)),
-                Pair(SpamType.CONTINUITY, ContinuityMode(ContinuityType.ACTION, true)),
                 Pair(SpamType.CONTINUITY, ContinuityMode(ContinuityType.ICLOUD_SPOOF, false)),
                 Pair(SpamType.CONTINUITY, ContinuityMode(ContinuityType.NEARBY_INFO, false))
             )
@@ -200,7 +215,7 @@ object BleSpamRuntime {
                 val item = items.random()
                 val spammer = item.spammerFactory()
                 spammer.start()
-                delay(_bleDelay.value.toLong().coerceAtLeast(20))
+                delay(_bleDelay.value.toLong().coerceAtLeast(5))
                 spammer.stop()
             }
         }
@@ -251,7 +266,8 @@ object BleSpamRuntime {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val text = "Spam: ${activeSections.joinToString(", ")}"
+        val turboText = if (_turboMode.value) "Turbo x${_turboPackets.value}" else ""
+        val text = "Spam: ${activeSections.joinToString(", ")} $turboText"
         val notification = NotificationCompat.Builder(context, NOTIFICATION_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle("BLE Spam")
