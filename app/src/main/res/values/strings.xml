@@ -2178,4 +2178,62 @@
     <string name="pdf_tools_inject_no_source">Choose a source PDF first.</string>
     <string name="pdf_tools_inject">Inject and save</string>
     <string name="pdf_tools_inject_done">PDF with injected script saved.</string>
+<!-- Capture Vault (Flipper formats) -->
+    <string name="vault_title">Capture Vault</string>
+    <string name="vault_desc">Unified Flipper-style captures: .ir, .sub, .nfc, .rfid, .ibtn and Bad USB scripts. Import from a file, an HTTP(S) URL, or the bundled Flipper-IRDB library.</string>
+    <string name="vault_catalog_desc">Store, inspect, import and export Flipper-format captures (.ir/.sub/.nfc/.rfid/.ibtn/.txt).</string>
+    <string name="vault_import_file">Import file</string>
+    <string name="vault_import_library">Import IRDB</string>
+    <string name="vault_import_url">Import from URL</string>
+    <string name="vault_url_hint">https://…/remote.ir</string>
+    <string name="vault_empty">No captures in this category yet.</string>
+    <string name="vault_count">Captures: %1$d</string>
+    <string name="vault_copy">Copy</string>
+    <string name="vault_export">Export</string>
+    <string name="vault_exported">Exported %1$s</string>
+    <string name="vault_delete">Delete</string>
+    <string name="vault_imported">Imported %1$s</string>
+    <string name="vault_imported_library">Imported %1$d IR files from Flipper-IRDB</string>
+    <!-- Signal Lab -->
+    <string name="signal_lab_title">Signal Lab</string>
+    <string name="signal_lab_desc">Live phone sensors: EMF/magnetometer, compass, light, proximity and an IR-emitter test.</string>
+    <string name="signal_emf">Magnetic field (EMF)</string>
+    <string name="signal_emf_hint">Reads the phone magnetometer. High values near electronics and magnets are expected.</string>
+    <string name="signal_compass">Compass heading</string>
+    <string name="signal_light">Light</string>
+    <string name="signal_proximity">Proximity</string>
+    <string name="signal_ir_title">Infrared emitter</string>
+    <string name="signal_ir_test">Test IR blaster</string>
+    <string name="signal_ir_sent">IR burst sent.</string>
+    <string name="signal_ir_unsupported">This device has no IR emitter.</string>
+    <string name="signal_waiting">Waiting for sensor data…</string>
+<!-- Bad USB scripts -->
+    <string name="ducky_title">Bad USB scripts</string>
+    <string name="ducky_desc">Bundled DuckyScript payloads. View and copy the source; execution is handled by the HID tool with a compatible device.</string>
+    <!-- Captive portal lab -->
+    <string name="captive_title">Captive Portal Lab</string>
+    <string name="captive_desc">Serve one of the bundled captive-portal pages from this phone over HTTP. Point another device on the same network at the shown address. This serves pages; it does not hijack DNS.</string>
+    <string name="captive_start">Start server</string>
+    <string name="captive_stop">Stop server</string>
+    <string name="captive_running">Serving on:</string>
+    <string name="captive_no_ipv4">No IPv4 address found. Join a Wi-Fi/LAN first.</string>
+    <string name="captive_stopped">Server stopped.</string>
+    <string name="captive_error">Could not start: %1$s</string>
+    <!-- Wi-Fi analyzer -->
+    <string name="wifi_analyzer_title">Wi-Fi Analyzer</string>
+    <string name="wifi_analyzer_desc">Scan nearby access points with channel, RSSI and security. Requires location permission and location services on Android.</string>
+    <string name="wifi_scan">Scan</string>
+    <string name="wifi_scanning">Scanning…</string>
+    <string name="wifi_no_results">No access points yet.</string>
+    <string name="wifi_permission">Location permission is required to read scan results.</string>
+    <!-- BLE serial bridge -->
+    <string name="ble_bridge_title">BLE Serial Bridge</string>
+    <string name="ble_bridge_desc">Connect to a BLE UART device (Flipper Zero BLE serial or any writable/notify GATT pair) and exchange raw lines. Permissions and pairing must already be granted.</string>
+    <string name="ble_connect">Connect</string>
+    <string name="ble_disconnect">Disconnect</string>
+    <string name="ble_send">Send</string>
+    <string name="ble_no_devices">No BLE devices found.</string>
+    <string name="ble_connected">Connected</string>
+    <string name="ble_disconnected">Disconnected</string>
+    <string name="common_close">Close</string>
 </resources>

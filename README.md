@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/Open_Graph_Image.jpg" alt="ErikrafT Multi-tool" width="100%">
+</p>
+
 # ErikrafT Multi-tool
 
 **An Android-first toolbox for electronics, wireless protocols, hardware diagnostics, and connected-device research.**
@@ -33,6 +37,18 @@ The following describes the inherited baseline in this repository. Availability 
 | Media | Cast supported local video through compatible Google Cast, DLNA, or browser receivers. |
 | Plugins | Import `.dolphyplugin` or `.erikraftplugin` Python packages and extend the app through the inherited plugin API. |
 | USB implants | Manage an O.MG cable over its local WebSocket API (detect, read payload slots, erase sensitive data, self-destruct) and drive HID/BadUSB payloads. See [docs/HID_DEVICE_COMPATIBILITY.md](docs/HID_DEVICE_COMPATIBILITY.md). |
+
+### Flipper interoperability (Capture Vault, Signal Lab, EPH1)
+
+The fork adds the first pieces of a Flipper-style capture workflow:
+
+- **Capture Vault** — stores Flipper-format captures (`.ir`, `.sub`, `.nfc`, `.rfid`, `.ibtn`, Bad USB `.txt`) in app-private storage, with atomic writes, deterministic file names, SAF export, and import from a picked file, an HTTP(S) URL, or the bundled Flipper-IRDB library.
+- **Signal Lab** — live magnetometer/EMF, compass, light and proximity readouts plus an IR-emitter test, with sensor callbacks tied to the screen lifecycle.
+- **EPH1 hardware bridge** — a framed, CRC-checked protocol for a companion ESP32/RPi that provides Sub-GHz (CC1101) and 1-Wire/iButton. Both ends are implemented: the app codec plus the USB-Serial transport, and ESP32 firmware in [`firmware/esp32_cc1101_bridge`](firmware/esp32_cc1101_bridge) that configures a real CC1101 and 1-Wire bus. SDR remains a reserved, planned slot.
+- **BLE Serial Bridge + Flipper RPC** — a session-owned GATT transport with configurable write/notify UUIDs, MTU-aware chunking, CCCD confirmation and notify/indicate selection, plus a hand-written Flipper RPC client for device info, SD-card file import into the vault, screen streaming, input and raw serial.
+- **Bad USB scripts, Captive Portal Lab and Wi-Fi Analyzer** — browse the bundled DuckyScript payloads, serve the bundled captive-portal pages over HTTP, and scan nearby access points.
+
+See [docs/FLIPPER_INTEROP.md](docs/FLIPPER_INTEROP.md) for formats, frame layout, commands, firmware details and the capability matrix (what a phone can and cannot do without an accessory).
 
 ### Security laboratory (ErikrafT fork)
 
@@ -81,6 +97,10 @@ The roadmap expands the application in focused areas:
 - **USB & Electronics Lab:** provide USB inspection, serial terminals, HID compatibility tests, and integrations for external logic analyzers, I²C/SPI, GPIO, and JTAG/SWD tools.
 - **SDR Studio:** add receive-side spectrum analysis, waterfall display, sample recording/playback, and compatible SDR device management.
 - **Automotive, IoT, and Smart Home:** integrate OBD-II adapters, ESP32/ESP8266 development boards, MQTT, Home Assistant, sensor dashboards, and authorized device automation.
+- **Flipper One companion:** use the app as a remote screen for a Linux/Raspberry Pi companion over Wi-Fi/BLE (shell, SDR, packet capture) once the transport and authentication are implemented.
+- **Extra EPH1 modules:** EM4095/RDM6300 for 125 kHz LF, an SDR-capable companion (RTL-SDR/HackRF spectrum, ADS-B, POCSAG, IQ replay) and an nRF52840 BLE sniffer/pcap backend. EPH1 already reserves `SDR_TUNE`; the reference ESP32 firmware covers CC1101 and 1-Wire only.
+- **Deep NFC and IR learn:** MIFARE Classic key recovery, NTAG/Amiibo, FeliCa/DESFire and NDEF editing through PN532/ACR122U, plus IR learning from a real remote. Both need external readers; HCE alone cannot emulate those tags.
+- **Cyberdeck networking and sharing:** SSH client, remote shell/file server, port forwarding, protocol-decoder plugins with a hardware HAL, and capture sharing over QR/BLE/local Wi-Fi.
 - **Platform services:** add a Universal Device Manager, Hardware Compatibility Center, Session Recorder, Automation Studio, safer plugin distribution, and exportable research reports.
 
 The roadmap is intentionally staged. Hardware-dependent features will not be presented as working until the corresponding device backend and compatibility checks exist.
@@ -139,6 +159,8 @@ A native Linux Desktop port of the offline and network tools lives in [`desktop/
 - **com/erikraft/tool/network:** network discovery and diagnostics.
 - **com/erikraft/tool/plugin:** plugin runtime and integration.
 - **com/erikraft/tool/printer, qr, and tvcast:** printing, QR/local pages, and media casting.
+- **com/erikraft/tool/flipper, vault, hardware/bridge, sensors:** Flipper RPC/BLE transport, Flipper-format capture vault, EPH1 bridge codec/UI, and Signal Lab.
+- **firmware/esp32_cc1101_bridge:** ESP32 + CC1101 + 1-Wire EPH1 companion firmware and wiring guide.
 - **desktop:** native Linux Desktop port (Java/Swing) and its `.deb` packaging, independent from the Android build.
 - **docs:** project, architecture, hardware compatibility, and plugin documentation.
 
