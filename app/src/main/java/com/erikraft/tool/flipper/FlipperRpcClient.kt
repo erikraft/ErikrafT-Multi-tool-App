@@ -2,8 +2,11 @@ package com.erikraft.tool.flipper
 
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothDevice
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeout
 import java.io.IOException
 import java.util.UUID
@@ -37,6 +40,10 @@ class FlipperRpcClient(
     )
 
     private val decoder = FlipperFramingDecoder()
+    private val rawTextDecoder = Utf8StreamDecoder()
+    private val modeLock = Any()
+    @Volatile
+    private var receiveMode = ReceiveMode.RPC
     private val pendingLock = Any()
     private val pending = HashMap<Int, Pending>()
     private var nextCommandId = 1
@@ -76,17 +83,56 @@ class FlipperRpcClient(
 
     fun connect(device: BluetoothDevice, writeUuid: UUID? = null, notifyUuid: UUID? = null): Boolean {
         decoder.reset()
+        synchronized(modeLock) {
+            rawTextDecoder.reset()
+            receiveMode = ReceiveMode.RPC
+        }
         return transport.connect(device, writeUuid, notifyUuid)
     }
 
     fun disconnect() {
         decoder.reset()
+        synchronized(modeLock) {
+            rawTextDecoder.reset()
+            receiveMode = ReceiveMode.RPC
+        }
         transport.close()
     }
 
-    fun sendRaw(payload: ByteArray): Result<Unit> = transport.send(payload)
+    /**
+     * Switches the receive path to raw text before sending [payload]. Some Flipper serial commands
+     * answer with plain UTF-8 instead of protobuf frames, so those bytes are decoded incrementally
+     * and logged as `RX` rather than being fed to the framing decoder.
+     */
+    fun sendRaw(payload: ByteArray): Result<Unit> {
+        synchronized(modeLock) {
+            receiveMode = ReceiveMode.RAW_TEXT
+            rawTextDecoder.reset()
+        }
+        decoder.reset()
+        return transport.send(payload)
+    }
+
+    private fun enterRpcMode() {
+        synchronized(modeLock) {
+            if (receiveMode != ReceiveMode.RPC) {
+                receiveMode = ReceiveMode.RPC
+                rawTextDecoder.reset()
+                // Raw mode never fed the framing decoder, and sendRaw() already cleared it.
+                decoder.reset()
+            }
+        }
+    }
 
     private fun handleIncoming(bytes: ByteArray) {
+        if (receiveMode == ReceiveMode.RAW_TEXT) {
+            val text = synchronized(modeLock) {
+                if (receiveMode != ReceiveMode.RAW_TEXT) return
+                rawTextDecoder.decode(bytes)
+            }.replace("\u0000", "").trim()
+            if (text.isNotEmpty()) listener.onLog("RX: $text")
+            return
+        }
         for (message in decoder.append(bytes)) {
             val frame = FlipperRpcCodec.decodeMain(message) ?: continue
             if (frame.contentField == FlipperRpcCodec.CONTENT_GUI_SCREEN_FRAME) {
@@ -114,6 +160,7 @@ class FlipperRpcClient(
         timeoutMs: Long = RPC_TIMEOUT_MS,
         builder: (Int) -> ByteArray,
     ): Result<List<FlipperRpcCodec.RpcFrame>> {
+        enterRpcMode()
         val commandId = synchronized(pendingLock) {
             val id = nextCommandId
             nextCommandId = if (nextCommandId == Int.MAX_VALUE) 1 else nextCommandId + 1
@@ -139,7 +186,12 @@ class FlipperRpcClient(
                 Result.success(frames)
             }
         } catch (error: TimeoutCancellationException) {
+            // Only this request's own timeout maps to a failure; an outer cancellation must stay
+            // a cancellation so callers can stop cleanly.
+            currentCoroutineContext().ensureActive()
             Result.failure(IOException("Flipper RPC timed out."))
+        } catch (error: CancellationException) {
+            throw error
         } catch (error: Exception) {
             Result.failure(error)
         } finally {
@@ -169,11 +221,13 @@ class FlipperRpcClient(
         }
 
     suspend fun readFile(path: String): Result<ByteArray> =
-        request(collectAll = false, timeoutMs = RPC_SLOW_TIMEOUT_MS) {
+        request(collectAll = true, timeoutMs = RPC_SLOW_TIMEOUT_MS) {
             FlipperRpcCodec.storageRead(it, path)
         }.mapCatching { frames ->
-            frames.firstNotNullOfOrNull { FlipperRpcCodec.decodeReadFile(it)?.data }
-                ?: error("The Flipper returned no file data.")
+            val pages = frames.mapNotNull(FlipperRpcCodec::decodeReadFile)
+            if (pages.isEmpty()) error("The Flipper returned no file data.")
+            // StorageReadResponse is paginated by has_next; pages arrive in order.
+            pages.fold(ByteArray(0)) { data, page -> data + (page.data ?: ByteArray(0)) }
         }
 
     suspend fun writeFile(path: String, data: ByteArray): Result<Unit> =
@@ -218,6 +272,7 @@ class FlipperRpcClient(
             .map { Unit }
 
     private fun sendNoWait(builder: (Int) -> ByteArray): Result<Unit> {
+        enterRpcMode()
         val commandId = synchronized(pendingLock) {
             val id = nextCommandId
             nextCommandId = if (nextCommandId == Int.MAX_VALUE) 1 else nextCommandId + 1
@@ -234,4 +289,6 @@ class FlipperRpcClient(
         const val RPC_TIMEOUT_MS = 4_000L
         const val RPC_SLOW_TIMEOUT_MS = 10_000L
     }
+
+    private enum class ReceiveMode { RPC, RAW_TEXT }
 }

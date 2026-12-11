@@ -28,6 +28,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -61,7 +62,9 @@ fun VaultScreen(navController: NavController) {
     var items by remember { mutableStateOf<List<FlipperCapture>>(emptyList()) }
     var status by remember { mutableStateOf<String?>(null) }
     var selected by remember { mutableStateOf<FlipperCapture?>(null) }
-    var pendingExport by remember { mutableStateOf<FlipperCapture?>(null) }
+    // Only the identity survives activity recreation; the capture content is re-read on export.
+    var pendingExportCategory by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingExportName by rememberSaveable { mutableStateOf<String?>(null) }
     var url by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var refreshGeneration by remember { mutableIntStateOf(0) }
@@ -80,23 +83,29 @@ fun VaultScreen(navController: NavController) {
     LaunchedEffect(category) { refresh(category) }
 
     val exportLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("text/plain"),
+        // Binary MIME keeps the capture's own extension (.sub, .ir, ...) instead of forcing .txt.
+        ActivityResultContracts.CreateDocument("application/octet-stream"),
     ) { uri ->
-        val capture = pendingExport
-        pendingExport = null
-        if (uri == null || capture == null) return@rememberLauncherForActivityResult
+        val categoryKey = pendingExportCategory
+        val fileName = pendingExportName
+        pendingExportCategory = null
+        pendingExportName = null
+        val exportCategory = categoryKey?.let(CaptureCategory::fromKey)
+        if (uri == null || exportCategory == null || fileName == null) {
+            return@rememberLauncherForActivityResult
+        }
         scope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     val output = context.contentResolver.openOutputStream(uri)
                         ?: error("Could not open the destination file.")
                     output.use { stream ->
-                        repository.export(capture.category, capture.fileName, stream).getOrThrow()
+                        repository.export(exportCategory, fileName, stream).getOrThrow()
                     }
                 }
             }
             result
-                .onSuccess { status = context.getString(R.string.vault_exported, capture.fileName) }
+                .onSuccess { status = context.getString(R.string.vault_exported, fileName) }
                 .onFailure { status = it.localizedMessage ?: it.javaClass.simpleName }
         }
     }
@@ -290,7 +299,8 @@ fun VaultScreen(navController: NavController) {
                         selected = null
                     }) { Text(stringResource(R.string.vault_copy)) }
                     TextButton(onClick = {
-                        pendingExport = capture
+                        pendingExportCategory = capture.category.key
+                        pendingExportName = capture.fileName
                         selected = null
                         exportLauncher.launch(capture.fileName)
                     }) { Text(stringResource(R.string.vault_export)) }

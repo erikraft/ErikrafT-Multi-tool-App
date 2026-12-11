@@ -93,10 +93,10 @@ object FlipperFormat {
     /**
      * Restricts a user/asset name to a safe file name with the category's extension.
      *
-     * The deterministic suffix is derived from the complete original name, so two names that
-     * become identical after sanitising/truncating stay distinct, while importing the same name
-     * twice keeps producing the same file name (a stable overwrite instead of a growing pile of
-     * duplicates).
+     * The deterministic suffix is derived from the original name without its extension, so two
+     * names that become identical after sanitising/truncating stay distinct, while importing the
+     * same stem twice keeps producing the same file name (a stable overwrite instead of a growing
+     * pile of duplicates).
      */
     fun sanitizeFileName(fileName: String, extension: String): String {
         val original = fileName.substringBeforeLast('.', fileName).ifBlank { "capture" }

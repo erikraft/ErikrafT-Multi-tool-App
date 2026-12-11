@@ -641,7 +641,7 @@
     <string name="catalog_bluetooth_jammer_title">Interferência Bluetooth</string>
     <string name="catalog_bluetooth_jammer_desc">Ataque de flood L2CAP.</string>
     <string name="catalog_smart_plug_desc">Liga e desliga uma tomada simulada com agendamentos semanais, indicador neon e notificações.</string>
-    <string name="catalog_zipbomb_desc">Gera arquivos ZIP de expansão controlada (100 MB a 1 YB) em Downloads/Documents.</string>
+    <string name="catalog_zipbomb_desc">Gera arquivos ZIP de expansão controlada (100 MB a 1 YB) em Downloads/DolphyZipBombs.</string>
     <string name="catalog_vuln_title">Vulnerabilidades</string>
     <string name="catalog_vuln_desc">Android Beam, Quick Share e sondagem de compatibilidade de hardware com log em tempo real.</string>
     <string name="catalog_omg_title">Cabo O.MG</string>
@@ -2123,6 +2123,7 @@
     <string name="wifi_scanning">Escaneando…</string>
     <string name="wifi_no_results">Nenhum ponto de acesso ainda.</string>
     <string name="wifi_permission">A permissão de localização é obrigatória para ler os resultados do scan.</string>
+    <string name="wifi_scan_failed">O sistema não concluiu o scan de Wi-Fi. Tente novamente.</string>
     <!-- Ponte serial BLE -->
     <string name="ble_bridge_title">Ponte Serial BLE</string>
     <string name="ble_bridge_desc">Conecta a um dispositivo BLE UART (serial BLE do Flipper Zero ou qualquer par GATT com escrita/notificação) e troca linhas cruas. Permissões e pareamento precisam estar concedidos.</string>

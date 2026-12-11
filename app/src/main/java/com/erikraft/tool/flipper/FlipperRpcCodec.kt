@@ -266,9 +266,14 @@ object FlipperRpcCodec {
 
     fun decodeMain(message: ByteArray): RpcFrame? {
         val fields = Proto.decode(message) ?: return null
-        val commandId = fields.lastOrNull { it.number == 1 }
-            ?.let { (it.value as? Proto.Value.Varint)?.value?.toInt() }
-            ?: return null
+        val commandField = fields.lastOrNull { it.number == 1 }
+        val commandId = if (commandField == null) {
+            // Screen frames and other unsolicited messages omit command_id; treat them as 0.
+            0
+        } else {
+            val value = commandField.value as? Proto.Value.Varint ?: return null
+            value.value.toInt()
+        }
         val status = fields.lastOrNull { it.number == 2 }
             ?.let { (it.value as? Proto.Value.Varint)?.value?.toInt() }
             ?: STATUS_OK
@@ -350,10 +355,37 @@ object FlipperRpcCodec {
         return ScreenFrame(data, orientation)
     }
 
-    fun decodeGpioValue(frame: RpcFrame): Int? =
-        (Proto.decode(frame.content)
-            ?.firstOrNull { it.number == 2 }
-            ?.value as? Proto.Value.Varint)?.value?.toInt()
+    /**
+     * Expands a Flipper framebuffer into ARGB pixels.
+     *
+     * The 128x64 display is stored as eight vertical pages of 128 bytes: the byte at
+     * `(y / 8) * 128 + x` holds the bit for row `y`, at bit position `y % 8`, LSB first. This is
+     * the layout the Flipper Zero uses in its GUI screen-frame RPC, not a row-major bitmap.
+     */
+    fun decodeScreenPixels(frame: ScreenFrame): IntArray? {
+        val width = 128
+        val height = 64
+        if (frame.data.size < width * height / 8) return null
+        val pixels = IntArray(width * height)
+        for (y in 0 until height) {
+            val pageOffset = (y / 8) * width
+            val bit = y % 8
+            for (x in 0 until width) {
+                val byte = frame.data[pageOffset + x].toInt() and 0xFF
+                val on = (byte ushr bit) and 1
+                pixels[y * width + x] = if (on != 0) 0xFFFFFFFF.toInt() else 0xFF101010.toInt()
+            }
+        }
+        return pixels
+    }
+
+    fun decodeGpioValue(frame: RpcFrame): Int? {
+        val fields = Proto.decode(frame.content) ?: return null
+        // A valid response that omits field 2 means LOW; malformed content still fails.
+        val field = fields.firstOrNull { it.number == 2 } ?: return 0
+        val value = field.value as? Proto.Value.Varint ?: return null
+        return value.value.toInt()
+    }
 }
 
 /**

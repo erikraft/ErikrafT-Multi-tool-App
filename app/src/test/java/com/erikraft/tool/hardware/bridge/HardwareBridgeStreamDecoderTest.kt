@@ -4,6 +4,7 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -97,5 +98,57 @@ class HardwareBridgeStreamDecoderTest {
         val badCrc = HardwareBridgeFrames.encode(1, HardwareBridgeFrames.Command.PING)
         badCrc[badCrc.lastIndex] = (badCrc.last().toInt() xor 0x55).toByte()
         assertNull(HardwareBridgeFrames.decode(badCrc))
+    }
+
+    @Test
+    fun txPayloadUsesEightBytePrefixAndExplicitCount() {
+        val timings = intArrayOf(500, 1000, 500)
+        val payload = HardwareBridgeFrames.cc1101TxPayload(
+            433_920_000L,
+            HardwareBridgeFrames.MODULATION_OOK,
+            repeat = 3,
+            timingsUs = timings,
+        )
+
+        assertEquals(8 + timings.size * 2, payload.size)
+        assertEquals(433_920_000L, HardwareBridgeFrames.readLe32(payload, 0))
+        assertEquals(0, payload[4].toInt())
+        assertEquals(3, payload[5].toInt())
+        assertEquals(timings.size, (payload[6].toInt() and 0xFF) or
+            ((payload[7].toInt() and 0xFF) shl 8))
+        timings.forEachIndexed { index, value ->
+            val stored = (payload[8 + index * 2].toInt() and 0xFF) or
+                ((payload[9 + index * 2].toInt() and 0xFF) shl 8)
+            assertEquals(value, stored)
+        }
+    }
+
+    @Test
+    fun rejectsFrequenciesInCc1101Gap() {
+        assertThrows(IllegalArgumentException::class.java) {
+            HardwareBridgeFrames.cc1101RxStartPayload(500_000_000L, 0)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            HardwareBridgeFrames.cc1101RxStartPayload(433_920_000L, 3)
+        }
+    }
+
+    @Test
+    fun streamDecoderResynchronisesAfterInvalidCandidate() {
+        val inner = HardwareBridgeFrames.encode(2, HardwareBridgeFrames.Command.PING)
+        val payload = ByteArray(20)
+        inner.copyInto(payload, 4)
+        val outer = HardwareBridgeFrames.encode(
+            1,
+            HardwareBridgeFrames.Command.CC1101_TX,
+            payload,
+        )
+        // Corrupt only the outer CRC so the embedded frame must be found by rescanning.
+        outer[outer.lastIndex] = (outer.last().toInt() xor 0xFF).toByte()
+
+        val decoded = HardwareBridgeStreamDecoder().append(outer)
+
+        assertEquals(1, decoded.size)
+        assertEquals(HardwareBridgeFrames.Command.PING, decoded.first().command)
     }
 }

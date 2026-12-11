@@ -1983,7 +1983,7 @@
     <string name="catalog_bluetooth_jammer_title">Bluetooth-глушитель</string>
     <string name="catalog_bluetooth_jammer_desc">Атака L2CAP flood.</string>
     <string name="catalog_smart_plug_desc">Управляйте виртуальной розеткой с помощью еженедельного расписания, неонового индикатора и уведомлений.</string>
-    <string name="catalog_zipbomb_desc">Создавайте ZIP-архивы с контролируемым распаковочным объёмом (от 100 МБ до 1 ЙБ) в папках Downloads/Documents.</string>
+    <string name="catalog_zipbomb_desc">Создавайте ZIP-архивы с контролируемым распаковочным объёмом (от 100 МБ до 1 ЙБ) в папке Downloads/DolphyZipBombs.</string>
     <string name="catalog_vuln_title">Уязвимости</string>
     <string name="catalog_vuln_desc">Проверка совместимости Android Beam, Quick Share и оборудования с журналом в реальном времени.</string>
     <string name="catalog_omg_title">Кабель O.MG</string>

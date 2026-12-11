@@ -26,12 +26,14 @@ Import sources:
 - an HTTP(S) URL;
 - the `Flipper-IRDB-main` library bundled in the APK (`Import IRDB`), bounded to 3000 files.
 
-Writes are atomic: a capture is written to a temporary file, flushed, then renamed over the
-destination, with the previous file kept as a backup until the rename succeeds. File names are
-sanitized and truncated deterministically (a short SHA-256 suffix is appended when a name has to be
-shortened), so two captures with long or unusual names can never collide silently. The list is
-rendered with a keyed `LazyColumn`, and the UI refreshes from a generation counter after every
-import, save or delete.
+A capture is written to a temporary file and committed with an atomic rename
+(`ATOMIC_MOVE` + `REPLACE_EXISTING`, with a plain replacement fallback on filesystems that do not
+support atomic moves); a failed write leaves the previous capture intact. File names are sanitized
+and truncated deterministically. The short SHA-256 suffix is derived from the name with its
+extension stripped, so the same capture imported from two different source folders (for example two
+`config.txt` files) maps to the same target inside one category and the later import replaces the
+earlier one. The list is rendered with a keyed `LazyColumn`, and the UI refreshes from a generation
+counter after every import, save or delete.
 
 The parser tolerates `#` comments and reports malformed lines as warnings instead of failing the
 whole file. Serialization is plain `key: value` text, so captures stay compatible with the Flipper
@@ -102,8 +104,11 @@ varint decoder that tolerates a message split across notifications. The bridge s
 - send d-pad/back/ok input;
 - send raw text over the serial profile.
 
-UTF-8 text split across two notifications is reassembled with a stateful decoder instead of being
-turned into replacement characters.
+In RPC mode, notifications are parsed as varint-length-prefixed protobuf; the 128×64 screen frame
+is expanded from the Flipper's eight vertical LSB-first pages, not row-major bitmap rows. The
+raw-send control switches the receive path to raw-text mode, where notifications are decoded
+incrementally as UTF-8 (including a character split across notifications) and logged as `RX`; RPC
+framing is not applied in that mode.
 
 ## EPH1 hardware bridge
 
@@ -144,9 +149,12 @@ Commands:
 | 0x21 | ONEWIRE_EMULATE | 8-byte ROM, or empty to stop |
 | 0x30 | SDR_TUNE | frequency (4 bytes LE) |
 
-Modulation values: `0` OOK/ASK, `1` 2-FSK, `2` GFSK, `3` MSK. The CC1101 payloads carry the
-frequency as a little-endian 32-bit integer in Hz, and the ESP32 captures/replays raw timings in
-microseconds — the same model the Flipper Zero uses for `.sub` files.
+Modulation values: `0` OOK/ASK, `1` 2-FSK, `2` GFSK. MSK requires packet mode and is rejected in
+async serial mode. Frequencies must fall inside the CC1101 bands of 300–348, 387–464 and
+779–928 MHz. `CC1101_TX` starts with an eight-byte prefix (frequency LE32, modulation, repeat,
+count LE16) and the firmware reads the timings from offset 8; `CC1101_RX_EVENT` keeps its seven-byte
+prefix (frequency LE32, modulation, count LE16). Durations are microseconds — the same model the
+Flipper Zero uses for `.sub` files.
 
 The existing USB-Serial transport (`UsbSerialSession`) carries the frames. The Hardware Bridge
 screen sends `PING`, `DEVICE_INFO`, `CC1101_RX_START`, `CC1101_RX_STOP`, `CC1101_TX` and

@@ -13,7 +13,7 @@ DS1990A iButton on a 1-Wire pin.
 
 | Part | Notes |
 | --- | --- |
-| ESP32 dev module | Classic ESP32 (WROOM-32) or ESP32-S3 with the same pin map |
+| ESP32 dev module | Classic ESP32 (WROOM-32). ESP32-S3 needs a separate pin map and build environment. |
 | CC1101 module | 315/433/868/915 MHz board with SPI + GDO0 exposed |
 | 4.7 kΩ resistor | 1-Wire pull-up to 3.3 V |
 | iButton reader | DS1990A contact reader, or a bare probe |
@@ -78,8 +78,9 @@ N..N+1 CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF) over bytes 0..N-1, LE
 | `0x21` | `ONEWIRE_EMULATE` | 8-byte ROM | echoed ROM; empty payload disables |
 | `0x30` | `SDR_TUNE` | freq LE32 | `no-sdr` (no SDR on this board) |
 
-Modulation values: `0` OOK/ASK, `1` 2-FSK, `2` GFSK, `3` MSK. Frequencies are
-limited to 300–1000 MHz; the firmware rejects anything outside that range.
+Modulation values: `0` OOK/ASK, `1` 2-FSK, `2` GFSK. MSK requires packet mode and is
+rejected with `bad-modulation` because the bridge uses asynchronous serial transfer.
+Frequencies are limited to the CC1101 bands of 300–348, 387–464 and 779–928 MHz.
 
 ### How RX works
 
@@ -97,9 +98,10 @@ be compared or replayed directly.
 ### How TX works
 
 `CC1101_TX` switches `GDO0` to the asynchronous data input, keys the transmitter and
-toggles the pin for each duration. `repeat` is clamped to 1–10 and every duration to
-at least 1 µs. TX is limited to the timings supplied in the request; there is no
-stored replay library on the board.
+toggles the pin for each duration. The request has an eight-byte prefix (frequency
+LE32, modulation, repeat, timing count LE16) followed by the durations. `repeat` is
+clamped to 1–10 and every duration to at least 1 µs. TX is limited to the timings
+supplied in the request; there is no stored replay library on the board.
 
 ### 1-Wire
 

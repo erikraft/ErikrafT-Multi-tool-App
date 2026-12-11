@@ -2020,7 +2020,7 @@
     <string name="catalog_bluetooth_jammer_title">Bluetooth Jammer</string>
     <string name="catalog_bluetooth_jammer_desc">L2CAP flood attack.</string>
     <string name="catalog_smart_plug_desc">Switch a simulated plug with weekly schedules, a neon indicator and notifications.</string>
-    <string name="catalog_zipbomb_desc">Generate controlled-expansion ZIP files (100 MB to 1 YB) under Downloads/Documents.</string>
+    <string name="catalog_zipbomb_desc">Generate controlled-expansion ZIP files (100 MB to 1 YB) under Downloads/DolphyZipBombs.</string>
     <string name="catalog_vuln_title">Vulnerabilities</string>
     <string name="catalog_vuln_desc">Android Beam, Quick Share and hardware compatibility probes with a live log.</string>
     <string name="catalog_omg_title">O.MG Cable</string>
@@ -2226,6 +2226,7 @@
     <string name="wifi_scanning">Scanning…</string>
     <string name="wifi_no_results">No access points yet.</string>
     <string name="wifi_permission">Location permission is required to read scan results.</string>
+    <string name="wifi_scan_failed">The system did not complete the Wi-Fi scan. Try again.</string>
     <!-- BLE serial bridge -->
     <string name="ble_bridge_title">BLE Serial Bridge</string>
     <string name="ble_bridge_desc">Connect to a BLE UART device (Flipper Zero BLE serial or any writable/notify GATT pair) and exchange raw lines. Permissions and pairing must already be granted.</string>

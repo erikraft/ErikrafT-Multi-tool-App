@@ -83,8 +83,8 @@ fun ZipBombScreen(navController: NavController) {
     }
 
     LaunchedEffect(Unit) {
-        log("Gerador de Zip Bomb pronto.")
-        log("Presets físicos até ${ZipGenerator.formatBytes(BigInteger.valueOf(ZipGenerator.REAL_LIMIT_BYTES))}; acima disso a amostra é demonstrativa.")
+        log("Gerador de Zip Bomb real pronto.")
+        log("Todos os presets gravam arquivos de verdade, sem limite artificial de tamanho.")
     }
 
     LaunchedEffect(logs.size) {
@@ -211,11 +211,9 @@ fun ZipBombScreen(navController: NavController) {
                             style = MaterialTheme.typography.titleMedium,
                         )
                         Text(
-                            if (selected.isRealGeneration) {
-                                "Modo real: o ZIP será gravado com uma entrada DEFLATE que expande para o tamanho exato."
-                            } else {
-                                "Modo demonstrativo: acima do limite físico o app grava uma amostra aninhada pequena e registra a expansão teórica no log e no plano interno."
-                            },
+                            "Modo real: o app grava uma bomba ZIP aninhada de verdade e adiciona camadas até alcançar o alvo " +
+                                "(a última camada pode ultrapassá-lo). Não há limite artificial de GB/MB: o único limite é o tempo, " +
+                                "a CPU e o armazenamento do aparelho. Presets muito grandes podem demorar horas ou parar quando o disco encher.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
