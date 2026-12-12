@@ -20,6 +20,9 @@ internal enum class PermissionAccess {
 
     /** Permission controlled by the separate Shizuku service. */
     SHIZUKU,
+
+    /** Access that must be configured manually with a trusted shell/ADB tool. */
+    MANUAL,
 }
 
 /**
@@ -39,6 +42,8 @@ internal data class PermissionGroup(
     val optional: Boolean = false,
     /** Partial access (for example selected photos only) still counts as enabled. */
     val grantedWhenAnyPermission: Boolean = false,
+    @StringRes val instructionsRes: Int? = null,
+    val commandRes: List<Int> = emptyList(),
 ) {
     fun isVisibleAt(sdkInt: Int): Boolean = sdkInt in minSdk..maxSdk
 }
@@ -231,6 +236,31 @@ internal object AppPermissionCatalog {
             rationaleRes = R.string.perm_onboarding_shizuku_why,
             access = PermissionAccess.SHIZUKU,
             permissions = listOf("rikka.shizuku.permission.API_V23", "moe.shizuku.privileged.api.permission.BIND_SHIZUKU_SERVICE"),
+            instructionsRes = R.string.perm_onboarding_shizuku_steps,
+            commandRes = listOf(R.string.perm_onboarding_shizuku_command),
+            optional = true,
+        ),
+        PermissionGroup(
+            id = "root",
+            titleRes = R.string.perm_onboarding_root_title,
+            rationaleRes = R.string.perm_onboarding_root_why,
+            access = PermissionAccess.MANUAL,
+            instructionsRes = R.string.perm_onboarding_root_steps,
+            commandRes = listOf(R.string.perm_onboarding_root_command),
+            optional = true,
+        ),
+        PermissionGroup(
+            id = "adb",
+            titleRes = R.string.perm_onboarding_adb_title,
+            rationaleRes = R.string.perm_onboarding_adb_why,
+            access = PermissionAccess.MANUAL,
+            instructionsRes = R.string.perm_onboarding_adb_steps,
+            commandRes = listOf(
+                R.string.perm_onboarding_adb_devices_command,
+                R.string.perm_onboarding_adb_shell_command,
+                R.string.perm_onboarding_adb_pair_command,
+                R.string.perm_onboarding_adb_connect_command,
+            ),
             optional = true,
         ),
         PermissionGroup(

@@ -1545,6 +1545,23 @@
     <string name="perm_onboarding_shizuku_why">Optional bridge for compatible advanced tools to run authorized shell commands through the Shizuku service. The service must be started separately.</string>
     <string name="perm_onboarding_shizuku_action">Request Shizuku access</string>
     <string name="perm_onboarding_shizuku_unavailable">Start the Shizuku service and return here to grant access. Install Shizuku first if it is not present.</string>
+    <string name="perm_onboarding_manual_info">Manual setup: Android does not provide a permission dialog for this access.</string>
+    <string name="perm_onboarding_command_label">Setup command</string>
+    <string name="perm_onboarding_copy_command">Copy command</string>
+    <string name="perm_onboarding_command_copied">Command copied.</string>
+    <string name="perm_onboarding_root_title">Root / Superuser (su)</string>
+    <string name="perm_onboarding_root_why">Optional access for tools that need superuser privileges on a device that is already rooted. Root is not an Android permission and the app cannot enable it.</string>
+    <string name="perm_onboarding_root_steps">How to verify on a device you have already rooted:\n1. Open a local terminal on the phone.\n2. Run the command below.\n3. When your root manager (for example, Magisk or KernelSU) shows a request, review the app and operation before allowing it.\n4. The expected output contains uid=0(root). If it does not, the device may not be rooted or access was denied.\nThe app does not unlock the bootloader or install root. Do not run commands from unknown sources.</string>
+    <string name="perm_onboarding_root_command">su -c id</string>
+    <string name="perm_onboarding_adb_title">ADB / USB and wireless debugging</string>
+    <string name="perm_onboarding_adb_why">Optional debugging bridge for managing your own device from a trusted computer. ADB provides the shell user; it is not root and is not a permission the app can request.</string>
+    <string name="perm_onboarding_adb_steps">How to set it up:\n1. Install Android SDK Platform-Tools on the computer.\n2. On the phone, enable Developer options and USB debugging.\n3. Connect with a data cable, run adb devices on the computer, and accept the RSA key on the phone.\n4. For wireless debugging (Android 11+), enable Wireless debugging, keep the phone and computer on the same network, and use the IP addresses and ports shown by Android in the pairing and connect commands below. The two ports are different.\n5. Authorize only your own or trusted computers and turn debugging off when finished.\nadb shell id normally returns uid=2000(shell), not uid=0(root). On Linux/macOS, use ./adb if the executable is not on PATH.</string>
+    <string name="perm_onboarding_adb_devices_command">adb devices</string>
+    <string name="perm_onboarding_adb_shell_command">adb shell id</string>
+    <string name="perm_onboarding_adb_pair_command">adb pair IP:PAIRING_PORT</string>
+    <string name="perm_onboarding_adb_connect_command">adb connect IP:DEBUG_PORT</string>
+    <string name="perm_onboarding_shizuku_steps">How to start:\n1. Install Shizuku from its official source.\n2. Android 11 or newer: enable Developer options and Wireless debugging. In Shizuku, choose Start via Wireless debugging, pair using the code shown by Android, and tap Start.\n3. Computer alternative (Shizuku v11.2.0+): connect through authorized USB ADB and run the command below. If your Shizuku version shows a different command in the app, use the command displayed there.\n4. When the service is running, return here and tap Request Shizuku access.\nADB-started mode uses shell privileges, not root. Android may require the service to be started again after a device reboot.</string>
+    <string name="perm_onboarding_shizuku_command">adb shell sh /sdcard/Android/data/moe.shizuku.privileged.api/start.sh</string>
     <string name="perm_onboarding_system_services_title">Android-managed services</string>
     <string name="perm_onboarding_system_services_why">Android controls binding to the NFC card-emulation service and Quick Settings tiles. These protected permissions are not granted manually by the user.</string>
     <string name="perm_onboarding_skip">Remind me later</string>
@@ -2101,6 +2118,7 @@
     <!-- OSINT console -->
     <string name="osint_title">OSINT Console</string>
     <string name="osint_hosted_note">Hosted pages load directly from their official sites.</string>
+    <string name="osint_open_commands">OSINT commands</string>
     <string name="osint_open_external">Open externally</string>
     <string name="osint_source_osiris">OSIRIS</string>
     <string name="osint_source_gods_eye">God\'s Eye View</string>

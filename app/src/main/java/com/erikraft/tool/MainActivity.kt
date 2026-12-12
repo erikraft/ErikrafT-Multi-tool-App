@@ -820,6 +820,7 @@ fun MainScaffold(
             composable("other/bluetooth_link_switcher") { com.erikraft.tool.bluetooth.link.BluetoothLinkSwitcherScreen(screenNavController) }
             composable("other/protocol_advisories") { com.erikraft.tool.vulnerabilities.ProtocolAdvisoriesScreen(screenNavController) }
             composable("other/osint_console") { com.erikraft.tool.osint.OsintConsoleScreen(screenNavController) }
+            composable("other/osint_commands") { com.erikraft.tool.osint.OsintCommandScreen(screenNavController) }
             composable("other/vulnerabilities") { VulnerabilitiesScreen(screenNavController) }
             composable("vulnerabilities") { VulnerabilitiesScreen(screenNavController) }
             composable("other/android_beam") { VulnerabilitiesScreen(screenNavController) }

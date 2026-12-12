@@ -61,3 +61,14 @@ Manual checks:
 5. Tap **Continue**: the app lands on its normal home section and the wizard does not
    reappear on the next cold start.
 6. Reopen the wizard from **Other → Permissions and onboarding**.
+
+
+## Root, ADB and Shizuku guidance
+
+The wizard also documents access paths that are **not Android runtime permissions**:
+
+- **Root / su** is available only when the owner has already rooted the device and approved the request in a root manager. The guide copies `su -c id` for an explicit, user-initiated check; the app never runs it during onboarding.
+- **ADB** is configured from a trusted computer through USB debugging or Android 11+ wireless debugging. The guide copies common `adb` commands and explains that `adb shell` normally runs as the Android `shell` user, not root.
+- **Shizuku** remains an explicit optional permission request. Its card now explains wireless-debugging startup and includes the official ADB startup command for Shizuku v11.2.0+. Use the command shown inside the installed Shizuku version if it differs.
+
+These cards are informational and optional. They do not add fictitious manifest permissions, do not request shell/root automatically, and do not change the runtime-permission progress count. Official Shizuku setup guide: https://shizuku.rikka.app/guide/setup/.
