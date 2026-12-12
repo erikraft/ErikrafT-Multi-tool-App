@@ -53,13 +53,16 @@ su -c 'svc bluetooth disable'
 su -c 'svc nfc enable; cmd nfc enable; settings put global nfc_on 1'
 su -c 'svc nfc disable; cmd nfc disable; settings put global nfc_on 0'
 su -c 'dumpsys wifi; cmd wifi status'
+su -c 'cmd wifi connect-network <SSID> wpa2 <PASSPHRASE>'
+su -c 'cmd wifi list-networks'
+su -c 'cmd wifi forget-network <NETWORK_ID>'
 su -c 'dumpsys bluetooth_manager'
 su -c 'dumpsys nfc; settings get global nfc_on'
 su -c 'iw dev <INTERFACE> scan 2>&1 | head -n 200 || iwlist <INTERFACE> scan 2>&1 | head -n 200'
 su -c 'hciconfig -a; btmgmt info'
 ```
 
-These operations depend on Android version, vendor services, available binaries and the Wi-Fi/Bluetooth/NFC hardware. A successful shell start does not guarantee that the requested subsystem accepts the operation.
+These operations depend on Android version, vendor services, available binaries and the Wi-Fi/Bluetooth/NFC hardware. A successful shell start does not guarantee that the requested subsystem accepts the operation. The Wi-Fi passphrase test uses cmd wifi connect-network, reads cmd wifi status and removes profile IDs created by that test with cmd wifi forget-network. Use the test only against a network you own or are authorized to assess; the supplied SSID and passphrase are passed as shell-quoted values.
 
 ### Packages, activities and settings
 
@@ -75,6 +78,8 @@ su -c 'pm grant <PACKAGE> <PERMISSION>'
 su -c 'pm revoke <PACKAGE> <PERMISSION>'
 su -c 'dumpsys activity activities'
 su -c 'am force-stop <PACKAGE>'
+su -c 'am kill-all'
+su -c 'input keyevent KEYCODE_HOME'
 su -c 'am start <COMPONENT_OR_ACTION>'
 su -c 'am broadcast -a <ACTION>'
 su -c 'settings get <NAMESPACE> <KEY>'
