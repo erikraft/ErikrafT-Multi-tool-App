@@ -80,6 +80,10 @@ first, then `su -c`, and refuses to report success when neither is available. La
 The tile subtitle shows the real result (`App encerrado: com.example…`, `Processos em segundo
 plano encerrados`, or the backend error). Results are also shown as a toast.
 
+The app's privileged command paths are intentionally separate: Shizuku is tried first, then Root; the Accessibility service is only a HOME-action fallback. The normal in-app Terminal runs as the application user and does not elevate. ADB is a computer-side debugging tool, not an app runtime backend. See [Root, ADB and Shizuku command reference](PRIVILEGED_ACCESS.md) for the full built-in command catalog and safety boundaries.
+
+
+
 ## 4. Certificate envelopes in arbitrary files
 
 **Screen:** Other → Certificate Tools → “Certificado em qualquer arquivo”.
