@@ -122,6 +122,7 @@
           <a href="#build-sdk"><span class="material-symbols-rounded" aria-hidden="true">build</span><span data-i18n="tocBuild">Build &amp; SDK</span></a>
           <a href="#dex-libraries"><span class="material-symbols-rounded" aria-hidden="true">deployed_code</span><span data-i18n="tocDex">DEX &amp; Libraries</span></a>
           <a href="#safety-gpl"><span class="material-symbols-rounded" aria-hidden="true">verified_user</span><span data-i18n="tocSafety">Safety &amp; GPL</span></a>
+          <a href="#privileged-access"><span class="material-symbols-rounded" aria-hidden="true">admin_panel_settings</span><span data-i18n="tocPrivileged">Root, ADB &amp; Shizuku</span></a>
         </div>
       </aside>
 
@@ -296,6 +297,18 @@ class HardwareLab(BasePlugin):
             <a class="button button-tonal" href="https://github.com/erikraft/ErikrafT-Multi-tool-App/blob/main/LICENSE" target="_blank" rel="noopener noreferrer"><span data-i18n="readLicense">Read license</span><span class="material-symbols-rounded" aria-hidden="true">open_in_new</span></a>
           </div>
           <div class="upstream-links"><a href="https://github.com/erikraft/ErikrafT-Multi-tool-App" target="_blank" rel="noopener noreferrer">ErikrafT Multi-tool · GitHub</a><a href="https://github.com/unvoiddd/Dolphy-App" target="_blank" rel="noopener noreferrer">Upstream · unvoiddd/Dolphy-App</a></div>
+        </section>
+        <section id="privileged-access" class="doc-section">
+          <span class="section-index" aria-hidden="true">12</span>
+          <div class="doc-heading"><span class="material-symbols-rounded" aria-hidden="true">admin_panel_settings</span><div><h2 data-i18n="privilegedTitle">Root, ADB and Shizuku are different access paths</h2><p data-i18n="privilegedLead">The app separates superuser execution, computer-side debugging and commands through the Shizuku service. They are not interchangeable permissions and none is silently enabled.</p></div></div>
+          <div class="requirements-grid">
+            <div><span class="material-symbols-rounded" aria-hidden="true">security</span><strong data-i18n="privilegedRootTitle">Root / Superuser (su)</strong><p data-i18n="privilegedRootBody">RootUtils and the HID/Ethernet modules use su for specific operations on devices that are already rooted. The root manager may ask for approval. The app does not install Root or add missing hardware or kernel support.</p></div>
+            <div><span class="material-symbols-rounded" aria-hidden="true">usb</span><strong data-i18n="privilegedAdbTitle">ADB on a computer</strong><p data-i18n="privilegedAdbBody">ADB comes from Android SDK Platform-Tools and runs on a trusted computer to pair, install builds, copy the Ethernet helper and start Shizuku. The app does not bundle adb; adb shell normally uses uid=2000(shell), not root.</p></div>
+            <div><span class="material-symbols-rounded" aria-hidden="true">terminal</span><strong data-i18n="privilegedShizukuTitle">Shizuku</strong><p data-i18n="privilegedShizukuBody">The app checks that the service is running and the user granted access before opening a remote shell. Compatible Quick Settings and diagnostic flows use Shizuku first; some flows use Root as a fallback.</p></div>
+          </div>
+          <div class="callout safe"><span class="material-symbols-rounded" aria-hidden="true">code</span><div><strong data-i18n="privilegedPluginTitle">Plugins and privileged commands</strong><p data-i18n="privilegedPluginBody">Trusted plugins can supply their own commands through rootExec, rootExecScript, shizukuExec or shellExecSmart. The fixed catalog documents built-in commands, not every arbitrary command plugin code may request.</p></div></div>
+          <div class="callout truth"><span class="material-symbols-rounded" aria-hidden="true">info</span><div><strong data-i18n="privilegedBackendTitle">No Upstash Redis</strong><p data-i18n="privilegedBackendBody">The Android app does not use Upstash Redis and does not require a Redis database, credentials or an Upstash account. Feature-specific HTTP APIs, local protocols and device services are independent integrations.</p></div></div>
+          <div class="upstream-links"><a href="https://github.com/erikraft/ErikrafT-Multi-tool-App/blob/main/docs/PRIVILEGED_ACCESS.md" target="_blank" rel="noopener noreferrer" data-i18n="privilegedReference">Open the full command reference</a><a href="https://shizuku.rikka.app/guide/setup/" target="_blank" rel="noopener noreferrer">Official Shizuku setup guide</a></div>
         </section>
       </article>
     </div>
