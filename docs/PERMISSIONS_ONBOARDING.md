@@ -65,10 +65,14 @@ Manual checks:
 
 ## Root, ADB and Shizuku guidance
 
-The wizard also documents access paths that are **not Android runtime permissions**:
+The wizard includes three optional access guides in addition to Android runtime and special-access groups:
 
-- **Root / su** is available only when the owner has already rooted the device and approved the request in a root manager. The guide copies `su -c id` for an explicit, user-initiated check; the app never runs it during onboarding.
-- **ADB** is configured from a trusted computer through USB debugging or Android 11+ wireless debugging. The guide copies common `adb` commands and explains that `adb shell` normally runs as the Android `shell` user, not root.
-- **Shizuku** remains an explicit optional permission request. Its card now explains wireless-debugging startup and includes the official ADB startup command for Shizuku v11.2.0+. Use the command shown inside the installed Shizuku version if it differs.
+- **Root / su** lists the built-in Root command templates used by the app's diagnostics, file/package operations, radio controls, system tools, USB HID and Ethernet helper. The app requests Root through su and the existing root manager. Root is not granted by Android's runtime permission dialog.
+- **ADB** lists commands for USB/wireless debugging, package installation and the Ethernet helper. They are run from Android SDK Platform-Tools on a trusted computer; the Android app does not bundle the adb executable. An adb shell normally has uid=2000(shell), not uid=0(root).
+- **Shizuku** lists its documented startup command and built-in shell operations used by Quick Settings and diagnostics. The app requests Shizuku access only after the service is running and the user explicitly approves it.
 
-These cards are informational and optional. They do not add fictitious manifest permissions, do not request shell/root automatically, and do not change the runtime-permission progress count. Official Shizuku setup guide: https://shizuku.rikka.app/guide/setup/.
+The three cards remain optional. Root and ADB have no runtime permission entries and do not contribute to permission progress. Shizuku service availability and the app's Shizuku grant are checked separately. Long command catalogs show a short preview first; the user can expand the card to copy the complete list.
+
+The onboarding commands are templates, not a script to run all at once. Replace placeholders, review root-manager prompts and use only operations you understand. Some package, file, process, mount and reboot commands can change or remove data or system state. Imported plugins can supply additional command strings through privileged plugin APIs, so the built-in catalog cannot enumerate every command a plugin might request.
+
+For the exact built-in Root, ADB, Shizuku, plugin API and helper-process list, see [Root, ADB and Shizuku command reference](PRIVILEGED_ACCESS.md). Official Shizuku setup guide: https://shizuku.rikka.app/guide/setup/.

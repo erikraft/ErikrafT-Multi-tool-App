@@ -136,3 +136,16 @@ The release signing key must remain consistent for future updates of `com.erikra
 3. Add session metadata and redacted export.
 4. Harden plugin boundaries before expanding plugin distribution.
 5. Add one hardware backend at a time with unit tests and a real-device compatibility record.
+
+
+## Implemented privileged command backends
+
+The current Android app has three distinct privileged or developer-access paths; they are not interchangeable:
+
+- **Root:** RootUtils probes and invokes su. Features such as RootHidController and RootPacketSink start their own su-backed helpers when the device and kernel support them.
+- **Shizuku:** ShizukuHelper checks the running service and explicit app grant before launching a remote shell. PluginDeviceApis exposes Root, Shizuku and smart-fallback APIs to trusted plugins. AppControlEngine tries Shizuku before Root for privileged Quick Settings operations; Accessibility can perform the HOME action without either backend.
+- **ADB:** The developer/user runs the adb executable from Android SDK Platform-Tools on a trusted computer. The Android application does not package adb. ADB is used for development/setup operations such as install, device pairing, copying the Ethernet helper and starting Shizuku.
+
+TerminalScreen is the normal app-process shell with bounded execution and no automatic privilege elevation. Root/ADB guides are informational and must not be modelled as Android runtime permissions. Shizuku is separately installed, started and authorized by the user.
+
+The Android app does not use Upstash Redis or require a Redis datastore. The app may communicate with feature-specific HTTP endpoints, devices and local network services; those are separate integrations and do not imply an Upstash dependency. See [the privileged access command reference](PRIVILEGED_ACCESS.md) for the built-in templates and trust boundaries.

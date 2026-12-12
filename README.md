@@ -69,6 +69,12 @@ See [docs/LOCAL_TOOLS.md](docs/LOCAL_TOOLS.md) for protocol details and limits.
 - **Smart Plug** — controls Tuya-compatible plugs over the local TCP 6668 protocol from Chaquopy, with device ID/IP/local-key settings, real on/off commands, state reads, and weekly schedules armed through `AlarmManager`. The local key stays on the device.
 - **Quick Settings tiles** — Minimizar, Fechar app, Matar processos and Encerrar tudo. The tiles identify the resumed package through `dumpsys activity activities` and act through Shizuku or root (`am force-stop`, `am kill-all`), falling back to the accessibility HOME action for minimizing.
 
+### Root, ADB and Shizuku
+
+Root-only operations use the device's existing su/root manager; Shizuku operations require its separately started service and an explicit app grant. ADB is run from Android SDK Platform-Tools on a trusted computer—the Android app does not bundle adb, and adb shell is not root. The app terminal runs with the normal application identity. See [the complete Root, ADB and Shizuku command reference](docs/PRIVILEGED_ACCESS.md) and [permissions onboarding](docs/PERMISSIONS_ONBOARDING.md).
+
+The Android app does not use Upstash Redis and does not require a Redis datastore or Upstash credentials. Feature-specific HTTP APIs, local protocols and device services are independent of that service.
+
 ### Important existing limitations
 
 - IR learning requires a compatible receiver. A phone with only an IR transmitter cannot capture incoming signals.

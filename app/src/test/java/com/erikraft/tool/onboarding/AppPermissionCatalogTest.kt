@@ -92,6 +92,30 @@ class AppPermissionCatalogTest {
     }
 
     @Test
+    fun privilegedAccessCardsExposeTheFullBuiltInCommandCatalogWithoutRuntimePermissions() {
+        val groups = AppPermissionCatalog.groups.associateBy { it.id }
+        val root = groups.getValue("root")
+        val adb = groups.getValue("adb")
+        val shizuku = groups.getValue("shizuku")
+
+        assertEquals(PermissionAccess.MANUAL, root.access)
+        assertEquals(PermissionAccess.MANUAL, adb.access)
+        assertTrue(root.permissions.isEmpty())
+        assertTrue(adb.permissions.isEmpty())
+        assertTrue(root.commandRes.size >= 60)
+        assertTrue(adb.commandRes.size >= 8)
+
+        assertEquals(PermissionAccess.SHIZUKU, shizuku.access)
+        assertTrue(shizuku.permissions.isNotEmpty())
+        assertTrue(shizuku.commandRes.size >= 8)
+
+        for (sdk in 26..36) {
+            assertFalse(root in AppPermissionCatalog.runtimeGroupsAt(sdk))
+            assertFalse(adb in AppPermissionCatalog.runtimeGroupsAt(sdk))
+        }
+    }
+
+    @Test
     fun catalogCoversEveryRuntimePermissionDeclaredByTheAppAcrossSupportedSdkLevels() {
         val catalogPermissions = (26..36)
             .flatMap { AppPermissionCatalog.requestablePermissionsAt(it) }
