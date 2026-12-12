@@ -282,6 +282,8 @@ private fun PermissionCard(
     onRequest: () -> Unit,
 ) {
     val context = LocalContext.current
+    var commandsExpanded by remember(group.id) { mutableStateOf(false) }
+    val visibleCommands = if (commandsExpanded) group.commandRes else group.commandRes.take(4)
     MaterialCard(
         modifier = Modifier.fillMaxWidth(),
         accentColor = accent,
@@ -314,7 +316,7 @@ private fun PermissionCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            group.commandRes.forEach { commandRes ->
+            visibleCommands.forEach { commandRes ->
                 val command = stringResource(commandRes)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
@@ -341,6 +343,17 @@ private fun PermissionCard(
                     ) {
                         Text(stringResource(R.string.perm_onboarding_copy_command))
                     }
+                }
+            }
+            if (group.commandRes.size > 4) {
+                TextButton(onClick = { commandsExpanded = !commandsExpanded }) {
+                    Text(
+                        stringResource(
+                            if (commandsExpanded) R.string.perm_onboarding_show_fewer_commands
+                            else R.string.perm_onboarding_show_all_commands,
+                            group.commandRes.size,
+                        ),
+                    )
                 }
             }
             if (group.access == PermissionAccess.MANUAL) {
