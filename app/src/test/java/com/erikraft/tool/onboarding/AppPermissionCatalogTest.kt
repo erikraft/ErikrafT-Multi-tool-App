@@ -69,6 +69,29 @@ class AppPermissionCatalogTest {
     }
 
     @Test
+    fun rootAndAdbAreManualGuidesNotRuntimePermissions() {
+        val groups = AppPermissionCatalog.groups.associateBy { it.id }
+        listOf("root", "adb").forEach { id ->
+            val group = groups.getValue(id)
+            assertEquals(PermissionAccess.MANUAL, group.access)
+            assertTrue(group.optional)
+            assertTrue(group.permissions.isEmpty())
+            assertTrue(group.instructionsRes != null)
+            assertTrue(group.commandRes.isNotEmpty())
+            assertFalse(group in AppPermissionCatalog.runtimeGroupsAt(34))
+        }
+        assertFalse(AppPermissionCatalog.requestablePermissionsAt(34).any { it == "su" || it == "adb" })
+    }
+
+    @Test
+    fun shizukuShowsStartupInstructionsAndAnAdbCommand() {
+        val group = AppPermissionCatalog.groups.first { it.id == "shizuku" }
+        assertEquals(PermissionAccess.SHIZUKU, group.access)
+        assertTrue(group.instructionsRes != null)
+        assertTrue(group.commandRes.isNotEmpty())
+    }
+
+    @Test
     fun catalogCoversEveryRuntimePermissionDeclaredByTheAppAcrossSupportedSdkLevels() {
         val catalogPermissions = (26..36)
             .flatMap { AppPermissionCatalog.requestablePermissionsAt(it) }

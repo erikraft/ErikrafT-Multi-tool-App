@@ -187,6 +187,23 @@
     <string name="perm_onboarding_shizuku_why">Ponte opcional para ferramentas avançadas compatíveis executarem comandos shell autorizados pelo serviço Shizuku. O serviço precisa ser iniciado separadamente.</string>
     <string name="perm_onboarding_shizuku_action">Solicitar acesso ao Shizuku</string>
     <string name="perm_onboarding_shizuku_unavailable">Inicie o serviço do Shizuku e volte aqui para conceder o acesso. Instale o Shizuku primeiro se ele não estiver disponível.</string>
+    <string name="perm_onboarding_manual_info">Orientação manual: o Android não oferece um diálogo para conceder este acesso.</string>
+    <string name="perm_onboarding_command_label">Comando de configuração</string>
+    <string name="perm_onboarding_copy_command">Copiar comando</string>
+    <string name="perm_onboarding_command_copied">Comando copiado.</string>
+    <string name="perm_onboarding_root_title">Root / Superusuário (su)</string>
+    <string name="perm_onboarding_root_why">Acesso opcional para ferramentas que precisam de privilégios de superusuário em um aparelho que já foi rooteado. Root não é uma permissão Android e não pode ser habilitado pelo app.</string>
+    <string name="perm_onboarding_root_steps">Como verificar em um aparelho que você já rooteou:\n1. Abra um terminal local no telefone.\n2. Execute o comando abaixo.\n3. Quando o gerenciador de root (por exemplo, Magisk ou KernelSU) mostrar uma solicitação, confira o app e a operação antes de permitir.\n4. O resultado esperado contém uid=0(root). Se não aparecer, o aparelho pode não estar rooteado ou o acesso foi negado.\nO app não desbloqueia o bootloader nem instala root. Não execute comandos de origem desconhecida.</string>
+    <string name="perm_onboarding_root_command">su -c id</string>
+    <string name="perm_onboarding_adb_title">ADB / Depuração USB e sem fio</string>
+    <string name="perm_onboarding_adb_why">Ponte de depuração opcional para administrar seu próprio aparelho por um computador confiável. ADB fornece o usuário shell; isso não significa root e não é uma permissão que o app possa solicitar.</string>
+    <string name="perm_onboarding_adb_steps">Como configurar:\n1. Instale Android SDK Platform-Tools no computador.\n2. No telefone, habilite Opções do desenvolvedor e Depuração USB.\n3. Conecte com um cabo de dados, execute adb devices no computador e aceite a chave RSA no telefone.\n4. Para depuração sem fio (Android 11+), ative Depuração sem fio, mantenha o telefone e o computador na mesma rede e use os IPs e as portas mostrados pelo Android nos comandos de pareamento e conexão abaixo. As duas portas são diferentes.\n5. Autorize somente computadores seus ou confiáveis e desligue a depuração quando terminar.\nadb shell id normalmente retorna uid=2000(shell), não uid=0(root). No Linux/macOS, use ./adb se o executável não estiver no PATH.</string>
+    <string name="perm_onboarding_adb_devices_command">adb devices</string>
+    <string name="perm_onboarding_adb_shell_command">adb shell id</string>
+    <string name="perm_onboarding_adb_pair_command">adb pair IP:PORTA_DE_PAREAMENTO</string>
+    <string name="perm_onboarding_adb_connect_command">adb connect IP:PORTA_DE_DEPURACAO</string>
+    <string name="perm_onboarding_shizuku_steps">Como iniciar:\n1. Instale o Shizuku pela fonte oficial.\n2. Android 11 ou superior: habilite Opções do desenvolvedor e Depuração sem fio. No Shizuku, escolha Iniciar via Depuração sem fio, faça o pareamento usando o código exibido pelo Android e toque em Iniciar.\n3. Alternativa por computador (Shizuku v11.2.0+): conecte por ADB USB autorizado e execute o comando abaixo. Se sua versão mostrar outro comando no próprio Shizuku, use o comando exibido lá.\n4. Quando o serviço estiver ativo, volte aqui e toque em Solicitar acesso ao Shizuku.\nO modo iniciado por ADB usa privilégios shell, não root. Por limitações do Android, pode ser necessário iniciar o serviço novamente após reiniciar o telefone.</string>
+    <string name="perm_onboarding_shizuku_command">adb shell sh /sdcard/Android/data/moe.shizuku.privileged.api/start.sh</string>
     <string name="perm_onboarding_system_services_title">Serviços gerenciados pelo Android</string>
     <string name="perm_onboarding_system_services_why">O Android controla a vinculação ao serviço de emulação de cartão NFC e aos blocos das Configurações rápidas. O usuário não concede manualmente essas permissões protegidas.</string>
     <string name="perm_onboarding_skip">Lembrar depois</string>
@@ -2037,6 +2054,7 @@
     <string name="advisories_unknown">DESCONHECIDO</string>
     <string name="osint_title">Console OSINT</string>
     <string name="osint_hosted_note">As páginas são carregadas diretamente dos sites oficiais.</string>
+    <string name="osint_open_commands">Comandos OSINT</string>
     <string name="osint_open_external">Abrir externamente</string>
     <string name="osint_source_osiris">OSIRIS</string>
     <string name="osint_source_dork_search">Busca Dork</string>

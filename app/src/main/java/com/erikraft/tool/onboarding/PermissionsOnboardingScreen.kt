@@ -1,5 +1,7 @@
 package com.erikraft.tool.onboarding
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -95,6 +97,7 @@ fun PermissionsOnboardingScreen(
         PermissionAccess.SHIZUKU -> runCatching {
             Shizuku.pingBinder() && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
         }.getOrDefault(false)
+        PermissionAccess.MANUAL -> false
         PermissionAccess.AUTOMATIC, PermissionAccess.SYSTEM -> true
     }
 
@@ -153,6 +156,7 @@ fun PermissionsOnboardingScreen(
                         .onFailure { Toast.makeText(context, R.string.perm_onboarding_shizuku_unavailable, Toast.LENGTH_LONG).show() }
                 }
             }
+            PermissionAccess.MANUAL -> Unit
             PermissionAccess.AUTOMATIC, PermissionAccess.SYSTEM -> refreshKey++
         }
     }
@@ -277,6 +281,7 @@ private fun PermissionCard(
     accent: androidx.compose.ui.graphics.Color,
     onRequest: () -> Unit,
 ) {
+    val context = LocalContext.current
     MaterialCard(
         modifier = Modifier.fillMaxWidth(),
         accentColor = accent,
@@ -302,7 +307,50 @@ private fun PermissionCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (granted) {
+            group.instructionsRes?.let { instructionsRes ->
+                Text(
+                    stringResource(instructionsRes),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            group.commandRes.forEach { commandRes ->
+                val command = stringResource(commandRes)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        command,
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                    )
+                    TextButton(
+                        onClick = {
+                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                            clipboard?.setPrimaryClip(
+                                ClipData.newPlainText(
+                                    context.getString(R.string.perm_onboarding_command_label),
+                                    command,
+                                ),
+                            )
+                            Toast.makeText(
+                                context,
+                                R.string.perm_onboarding_command_copied,
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                        },
+                    ) {
+                        Text(stringResource(R.string.perm_onboarding_copy_command))
+                    }
+                }
+            }
+            if (group.access == PermissionAccess.MANUAL) {
+                Text(
+                    stringResource(R.string.perm_onboarding_manual_info),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            } else if (granted) {
                 Text(
                     stringResource(
                         when (group.access) {
@@ -331,7 +379,6 @@ private fun PermissionCard(
         }
     }
 }
-
 private fun isComponentEnabled(context: Context, settingName: String, className: String): Boolean {
     val expected = ComponentName(context.packageName, className)
     val enabled = Settings.Secure.getString(context.contentResolver, settingName).orEmpty()
