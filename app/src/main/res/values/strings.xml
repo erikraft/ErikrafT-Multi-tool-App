@@ -173,6 +173,8 @@
     <string name="bt_jammer_found">Found: %1$d</string>
     <string name="bt_jammer_tap_hint">Tap a device to attack</string>
     <string name="bt_jammer_target">TARGET</string>
+    <string name="bt_jammer_silent_pair">Silent connection</string>
+    <string name="bt_jammer_silent_pair_desc">Auto-confirms pairing requests while jamming, with no PIN or dialog.</string>
     <string name="settings_quick_startup">Quick Startup</string>
     <string name="settings_performance_mode">Performance Mode</string>
     <string name="settings_performance_mode_summary">Disables blur, animated background and heavy effects for low-end devices</string>
