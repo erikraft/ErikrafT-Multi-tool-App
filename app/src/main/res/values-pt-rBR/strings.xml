@@ -288,6 +288,11 @@
     <string name="perm_onboarding_shizuku_cmd_wifi_status">dumpsys wifi; cmd wifi status</string>
     <string name="perm_onboarding_shizuku_cmd_bluetooth_status">dumpsys bluetooth_manager</string>
     <string name="perm_onboarding_shizuku_cmd_nfc_status">dumpsys nfc; settings get global nfc_on</string>
+    <string name="perm_onboarding_root_cmd_wifi_connect_network">su -c 'cmd wifi connect-network &lt;SSID&gt; wpa2 &lt;PASSPHRASE&gt;'</string>
+    <string name="perm_onboarding_root_cmd_wifi_list_networks">su -c 'cmd wifi list-networks'</string>
+    <string name="perm_onboarding_root_cmd_wifi_forget_network">su -c 'cmd wifi forget-network &lt;NETWORK_ID&gt;'</string>
+    <string name="perm_onboarding_root_cmd_activity_kill_all">su -c 'am kill-all'</string>
+    <string name="perm_onboarding_root_cmd_activity_input_home">su -c 'input keyevent KEYCODE_HOME'</string>
     <string name="perm_onboarding_system_services_title">Serviços gerenciados pelo Android</string>
     <string name="perm_onboarding_system_services_why">O Android controla a vinculação ao serviço de emulação de cartão NFC e aos blocos das Configurações rápidas. O usuário não concede manualmente essas permissões protegidas.</string>
     <string name="perm_onboarding_skip">Lembrar depois</string>
