@@ -275,6 +275,7 @@ fun BluetoothJammerAttackScreen(
     val context = LocalContext.current
     val engine = remember { BluetoothJammerEngine(context) }
     var isAttacking by remember { mutableStateOf(false) }
+    var silentPairing by remember { mutableStateOf(true) }
     var logText by remember { mutableStateOf("") }
     val scrollState = rememberScrollState()
     val scope = rememberCoroutineScope()
@@ -298,7 +299,7 @@ fun BluetoothJammerAttackScreen(
     LaunchedEffect(Unit) {
         isAttacking = true
         appendLog(context.getString(R.string.bt_jammer_starting, device.name))
-        engine.startJamming(device.address) { msg ->
+        engine.startJamming(device.address, silentPairing) { msg ->
             appendLog(msg)
         }
     }
@@ -370,6 +371,39 @@ fun BluetoothJammerAttackScreen(
                         device.address,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
+
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.bt_jammer_silent_pair),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            text = stringResource(R.string.bt_jammer_silent_pair_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(
+                        checked = silentPairing,
+                        onCheckedChange = { enabled ->
+                            silentPairing = enabled
+                            engine.setSilentPairing(enabled) { message -> appendLog(message) }
+                        },
                     )
                 }
             }

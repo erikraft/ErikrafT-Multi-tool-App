@@ -824,6 +824,8 @@
     <string name="bt_jammer_found">Encontrados: %1$d</string>
     <string name="bt_jammer_tap_hint">Toque em um dispositivo para iniciar o teste</string>
     <string name="bt_jammer_target">ALVO</string>
+    <string name="bt_jammer_silent_pair">Conexão silenciosa</string>
+    <string name="bt_jammer_silent_pair_desc">Confirma automaticamente os pedidos de pareamento durante a interferência, sem PIN ou diálogo.</string>
     <string name="settings_quick_startup">Inicialização rápida</string>
     <string name="settings_performance_mode">Modo de desempenho</string>
     <string name="settings_performance_mode_summary">Desativa desfoque, plano de fundo animado e efeitos pesados em dispositivos mais simples</string>
