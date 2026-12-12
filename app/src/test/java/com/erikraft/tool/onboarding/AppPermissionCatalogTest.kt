@@ -208,6 +208,13 @@ class AppPermissionCatalogTest {
             } else if (group.access == PermissionAccess.SPECIAL) {
                 assertTrue("Special group ${group.id} has no permissions", group.permissions.isNotEmpty())
                 assertTrue("Special group ${group.id} needs a settings action", !group.settingsAction.isNullOrBlank())
+            } else if (group.access == PermissionAccess.MANUAL) {
+                assertTrue(
+                    "Manual group ${group.id} must not declare runtime permissions",
+                    group.permissions.isEmpty(),
+                )
+                assertTrue("Manual group ${group.id} needs instructions", group.instructionsRes != null)
+                assertTrue("Manual group ${group.id} needs at least one command", group.commandRes.isNotEmpty())
             } else {
                 assertTrue("${group.access} group ${group.id} has no permissions", group.permissions.isNotEmpty())
             }
